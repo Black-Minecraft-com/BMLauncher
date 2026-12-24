@@ -371,7 +371,7 @@ dependencies = [
 
 [[package]]
 name = "blau_launcher"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "ammonia",
  "base64 0.22.1",
