@@ -62,7 +62,7 @@ function clip(text, max) {
 	if (text.length <= max) return text;
 	const cut = text.slice(0, max);
 	const sp = cut.lastIndexOf(' ');
-	const base = (sp > max * 0.5 ? cut.slice(0, sp) : cut).replace(/(?:[\s,;:.\-–—(«"]+|\s[а-яёa-z]{1,2})+$/i, '');
+	const base = (sp > max * 0.5 ? cut.slice(0, sp) : cut).replace(/(?:[\s,;:.\-–—(«"]|\s[а-яёa-z]{1,2})+$/i, '');
 	return `${base}…`;
 }
 

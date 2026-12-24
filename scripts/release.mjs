@@ -282,7 +282,7 @@ const R2_LIST = join('src', 'lib', 'r2-files.json');
 
 function shellArgs(list) {
 	if (process.platform !== 'win32') return list;
-	return list.map((a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a));
+	return list.map((a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/(\\*)("|$)/g, (_, slashes, quote) => slashes + slashes + (quote && '\\"'))}"` : a));
 }
 
 function wranglerOpts(o) {
