@@ -11,6 +11,7 @@ const SITE_URL = 'https://b0b0b0.dev/launcher';
 const WWW_URL = 'https://playbm.app';
 const FILES = 'files';
 const NOTES = 'release-notes.json';
+const WHATS_NEW = 'src-tauri/whats-new.json';
 const SCAN = 'src/lib/scan.json';
 const BUILD_REPO = 'Black-Minecraft-com/BMLauncher';
 const BUILD_KEYS = ['BM_CURSEFORGE_KEY', 'BM_GOOGLE_CLIENT_ID', 'BM_GOOGLE_CLIENT_SECRET', 'BM_DROPBOX_CLIENT_ID', 'BM_YANDEX_CLIENT_ID'];
@@ -23,7 +24,7 @@ const SITE_REDIRECTS = [
 
 function args() {
 	const a = process.argv.slice(2);
-	const o = { bump: 'patch', version: null, required: false, push: false, site: null, www: null, key: null, dirty: false, linux: true, mac: true, publish: false, virustotal: false };
+	const o = { bump: 'patch', version: null, required: false, push: false, site: null, www: null, key: null, dirty: false, linux: true, mac: true, publish: false, virustotal: false, local: false };
 	for (let i = 0; i < a.length; i++) {
 		const v = a[i];
 		if (v === '--required') o.required = true;
@@ -32,6 +33,7 @@ function args() {
 		else if (v === '--virustotal') o.virustotal = true;
 		else if (v === '--no-push') o.push = false;
 		else if (v === '--dirty') o.dirty = true;
+		else if (v === '--local') o.local = true;
 		else if (v === '--no-linux') o.linux = false;
 		else if (v === '--no-mac') o.mac = false;
 		else if (v === '--mac') o.macOnly = true;
@@ -418,24 +420,34 @@ function openTag(version) {
 	return list.status === 0 && list.stdout.split(/\s+/).includes(`refs/tags/v${version}`);
 }
 
-function openCode(version) {
-	if (openTag(version)) return true;
+function openGit(...list) {
+	const copy = resolve(process.env.BM_OPEN ?? join(ROOT, '../BMLauncher'));
+	return spawnSync('git', list, { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function sendOpen(ref, version) {
+	const git = openGit;
 	const failed = (text) => {
 		console.log(`  ⚠ Открытая копия не обновилась: ${text}`);
-		return false;
+		return null;
 	};
-	const copy = resolve(process.env.BM_OPEN ?? join(ROOT, '../BMLauncher'));
-	const git = (...list) => spawnSync('git', list, { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-	const made = spawnSync(process.execPath, [join(ROOT, 'scripts/open.mjs'), `v${version}`], { cwd: ROOT, encoding: 'utf8' });
+	const made = spawnSync(process.execPath, [join(ROOT, 'scripts/open.mjs'), ref], { cwd: ROOT, encoding: 'utf8' });
 	if (made.status !== 0) return failed(made.stderr);
 	const home = git('remote', 'get-url', 'origin').stdout?.trim() ?? '';
-	if (!home.endsWith(`/${BUILD_REPO}.git`)) return failed(`${copy} смотрит не на ${BUILD_REPO}`);
+	if (!home.endsWith(`/${BUILD_REPO}.git`)) return failed(`папка открытой копии смотрит не на ${BUILD_REPO}`);
 	if (git('add', '-A').status !== 0) return failed('git add не сработал');
 	const sent = git('up', `BM Launcher ${version}`);
 	if (sent.status !== 0) return failed(`${sent.stdout}\n${sent.stderr}`);
-	git('tag', '-f', `v${version}`);
-	const tagged = git('push', '-q', 'origin', `refs/tags/v${version}`);
-	return tagged.status === 0 || failed(tagged.stderr);
+	return git('rev-parse', 'HEAD').stdout?.trim() || failed('не вижу последний коммит');
+}
+
+function openCode(version) {
+	if (openTag(version)) return true;
+	if (!sendOpen(`v${version}`, version)) return false;
+	openGit('tag', '-f', `v${version}`);
+	const tagged = openGit('push', '-q', 'origin', `refs/tags/v${version}`);
+	if (tagged.status !== 0) console.log(`  ⚠ Тег открытой копии не ушёл: ${tagged.stderr}`);
+	return tagged.status === 0;
 }
 
 function missingKeys() {
@@ -446,14 +458,19 @@ function missingKeys() {
 }
 
 function dispatchBuild(workflow, version) {
+	return startBuild(workflow, () => openCode(version) && `v${version}`);
+}
+
+function startBuild(workflow, prepare) {
 	const missing = missingKeys();
 	if (missing.length) {
 		console.log(`  ⚠ Не запускаю ${workflow}: в ${BUILD_REPO} нет ключей ${missing.join(', ')}. Положить: npm run build:keys`);
 		return null;
 	}
-	if (!openCode(version)) return null;
+	const ref = prepare();
+	if (!ref) return null;
 	const before = builds(workflow);
-	const r = gh(['workflow', 'run', workflow, '--ref', 'main', '-f', `ref=v${version}`]);
+	const r = gh(['workflow', 'run', workflow, '--ref', 'main', '-f', `ref=${ref}`]);
 	if (r.status !== 0) {
 		console.log(`  ⚠ GitHub не запустил сборку ${workflow}:\n${r.stderr}`);
 		return null;
@@ -471,6 +488,19 @@ function dispatchBuild(workflow, version) {
 function builds(workflow) {
 	const l = gh(['run', 'list', '--workflow', workflow, '--event', 'workflow_dispatch', '--json', 'databaseId', '--limit', '10']);
 	return l.status === 0 ? JSON.parse(l.stdout || '[]').map((r) => String(r.databaseId)) : null;
+}
+
+async function windowsBuild(version) {
+	step('Собираю установщик на GitHub из открытого кода');
+	const id = startBuild('windows.yml', () => sendOpen('HEAD', version))?.id();
+	if (!id) fail('GitHub не начал сборку Windows. Наружу ничего не вышло, запусти ту же команду ещё раз');
+	const link = `https://github.com/${BUILD_REPO}/actions/runs/${id}`;
+	console.log(`  Сборка: ${link}`);
+	if (!(await watchRun(id, 'Windows'))) fail(`Сборка Windows упала: ${link}\n  Наружу ничего не вышло. После починки запусти ту же команду ещё раз`);
+	const dir = join(ROOT, 'src-tauri', 'target', 'github');
+	const got = await downloadArtifact('скачиваю установщик с GitHub', id, 'windows', dir);
+	if (got.status !== 0) fail(`Не смог скачать установщик с GitHub: ${got.stderr}`);
+	return dir;
 }
 
 async function macRelease(o, version, siteDir, build) {
@@ -650,7 +680,6 @@ function ensureKey(o, confPath) {
 		conf.plugins.updater.pubkey = pub;
 		writeKeepingEol(confPath, JSON.stringify(conf, null, '\t') + '\n');
 	}
-	return readFileSync(o.key, 'utf8').trim();
 }
 
 function setVersion(version) {
@@ -714,15 +743,13 @@ function changesSince(commit) {
 		.filter((s) => s && !/^(Выпустил версию |Bump |Merge )/u.test(s));
 }
 
-function findInstaller(version) {
-	const dir = join(ROOT, 'src-tauri', 'target', 'release', 'bundle', 'nsis');
+function findInstaller(version, dir) {
 	if (!existsSync(dir)) fail(`Нет папки ${dir} — сборка не положила установщик`);
 	const exe = readdirSync(dir)
 		.filter((f) => f.endsWith('-setup.exe') && f.includes(`_${version}_`))
 		.map((f) => join(dir, f))
 		.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
 	if (!exe) fail(`Не нашёл установщик версии ${version} в ${dir}`);
-	if (!existsSync(`${exe}.sig`)) fail(`Нет подписи ${exe}.sig — сборка шла без ключа?`);
 	return exe;
 }
 
@@ -730,7 +757,7 @@ const o = args();
 const confPath = join(ROOT, 'src-tauri', 'tauri.conf.json');
 const siteDir = join(o.site, 'apps', 'web', 'public', 'launcher');
 const manifestPath = join(siteDir, 'manifest.json');
-const bumpFiles = ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', NOTES].filter((f) =>
+const bumpFiles = ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', WHATS_NEW].filter((f) =>
 	existsSync(join(ROOT, f))
 );
 
@@ -781,10 +808,10 @@ if (o.virustotal) {
 	console.log(`\n✔ Итог VirusTotal для ${built.version} записан${o.push ? ' и выложен' : ' и закоммичен (выложить: git push в playbm.app)'}\n`);
 	process.exit(0);
 }
-if (!o.dirty && out('git', ['status', '--porcelain', '--', '.', ...bumpFiles.map((f) => `:(exclude)${f}`)]))
+if (!o.dirty && out('git', ['status', '--porcelain', '--', '.', ...[...bumpFiles, NOTES].map((f) => `:(exclude)${f}`)]))
 	fail('В лаунчере есть незакоммиченные правки — сначала закоммить их (или --dirty)');
 
-const privateKey = ensureKey(o, confPath);
+ensureKey(o, confPath);
 
 let old = null;
 try {
@@ -818,16 +845,23 @@ for (const line of changes.ru) console.log(`  • ${line}`);
 writeFileSync(join(ROOT, NOTES), JSON.stringify(changes, null, '\t') + '\n');
 
 setVersion(version);
+writeFileSync(join(ROOT, WHATS_NEW), JSON.stringify(changes, null, '\t') + '\n');
 
-step('Собираю установщик с подписью');
-const extra = join(tmpdir(), `bm-release-${process.pid}.json`);
-writeFileSync(extra, JSON.stringify({ bundle: { createUpdaterArtifacts: true } }));
-tauri(['build', '--bundles', 'nsis', '--config', extra], {
-	env: { ...process.env, TAURI_SIGNING_PRIVATE_KEY: privateKey, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? '' }
-});
+step('Коммичу версию в лаунчере');
+const versionFiles = [...new Set([...bumpFiles, WHATS_NEW])];
+run('git', [...QUIET, 'add', '-A', '--', ...versionFiles]);
+if (out('git', ['status', '--porcelain', '--', ...versionFiles])) run('git', [...QUIET, 'commit', '-q', '-m', `Выпустил версию ${version}`, '--', ...versionFiles]);
+else console.log(`  Версия ${version} уже закоммичена`);
 
-const exe = findInstaller(version);
-const signature = readFileSync(`${exe}.sig`, 'utf8').trim();
+let built = join(ROOT, 'src-tauri', 'target', 'release', 'bundle', 'nsis');
+if (o.local) {
+	step('Собираю установщик на этом компьютере');
+	tauri(['build', '--bundles', 'nsis']);
+} else built = await windowsBuild(version);
+
+const exe = findInstaller(version, built);
+const signature = signUpdate(o, exe, version, 'установщик Windows');
+if (!signature) fail('Без подписи обновление у игроков не встанет, дальше не иду');
 
 const file = `BM-Launcher-setup-${version}.exe`;
 step(`Кладу ${file} на playbm.app, а manifest.json — на b0b0b0.dev`);
@@ -873,12 +907,7 @@ const manifest = {
 };
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
-step('Коммичу версию в лаунчере');
 rmSync(join(ROOT, NOTES), { force: true });
-const versionFiles = bumpFiles.filter((f) => existsSync(join(ROOT, f)) || out('git', ['ls-files', '--', f]));
-run('git', [...QUIET, 'add', '-A', '--', ...versionFiles]);
-if (out('git', ['status', '--porcelain', '--', ...versionFiles])) run('git', [...QUIET, 'commit', '-q', '-m', `Выпустил версию ${version}`, '--', ...versionFiles]);
-else console.log(`  Версия ${version} уже закоммичена — ставлю только тег`);
 run('git', ['tag', '-a', `v${version}`, '-m', `BM Launcher ${version}`]);
 
 step('Коммичу установщик на playbm.app и манифест на b0b0b0.dev');

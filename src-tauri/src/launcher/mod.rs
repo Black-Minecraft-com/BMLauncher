@@ -90,6 +90,7 @@ mod neoforge_meta;
 mod msa;
 mod nick_gen;
 mod offline_uuid;
+mod old_logs;
 mod official_vanilla;
 mod pack_export;
 mod packs;

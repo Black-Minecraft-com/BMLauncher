@@ -257,6 +257,7 @@ async fn run_vanilla_client_inner(
 
     let profile_home = mc.version_home_path(version_id);
     let game_dir = game_dir_override.unwrap_or_else(|| profile_home.clone());
+    crate::launcher::old_logs::sweep_before_launch(game_dir.clone());
     if forge_signals::is_forge_version_id(version_id) {
         forge_client_jar::try_delete_stale_forge_client_jars_before_launch(profile_home.as_path());
     }

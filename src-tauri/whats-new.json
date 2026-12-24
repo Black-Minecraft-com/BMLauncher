@@ -1,0 +1,82 @@
+{
+	"ru": [
+		"Я стал внимательнее: скачиваю библиотеки игры и сверяю их с контрольной суммой. Битый или подменённый файл не пройдёт",
+		"Обновил детали внутри лаунчера, в которых нашли уязвимости",
+		"Спасибо игроку, который написал нам об этом на GitHub!"
+	],
+	"en": [
+		"I got more careful: I download the game libraries and check them against their checksums. A broken or swapped file won't get through",
+		"Updated the parts inside the launcher where vulnerabilities had been found",
+		"Thanks to the player who told us about it on GitHub!"
+	],
+	"uk": [
+		"Я став уважнішим: завантажую бібліотеки гри та звіряю їх із контрольною сумою. Пошкоджений або підмінений файл не пройде",
+		"Оновив деталі всередині лаунчера, у яких знайшли вразливості",
+		"Дякую гравцеві, який написав нам про це на GitHub!"
+	],
+	"be": [
+		"Я стаў больш уважлівым: спампоўваю бібліятэкі гульні і звяраю іх з кантрольнай сумай. Пашкоджаны або падменены файл не пройдзе",
+		"Абнавіў дэталі ўнутры лаўнчара, у якіх знайшлі ўразлівасці",
+		"Дзякуй гульцу, які напісаў нам пра гэта на GitHub!"
+	],
+	"orv": [
+		"Азъ внимательнѣе сталъ: книгохранилища игры приношу и по числу завѣтному свѣряю. Битый или подмѣненный свитокъ не пройдетъ",
+		"Обновихъ части внутри лаунчера, въ нихъ же слабины обрѣтоша",
+		"Благодарствую игроку, иже написа намъ о семъ на GitHub!"
+	],
+	"de": [
+		"Ich passe jetzt besser auf: Ich lade die Spielbibliotheken herunter und vergleiche sie mit ihrer Prüfsumme. Eine kaputte oder ausgetauschte Datei kommt nicht durch",
+		"Teile im Launcher aktualisiert, in denen Sicherheitslücken gefunden wurden",
+		"Danke an den Spieler, der uns das auf GitHub gemeldet hat!"
+	],
+	"fr": [
+		"Je fais plus attention : je télécharge les bibliothèques du jeu et je vérifie leur somme de contrôle. Un fichier abîmé ou remplacé ne passera pas",
+		"J'ai mis à jour les composants du launcher dans lesquels des failles avaient été trouvées",
+		"Merci au joueur qui nous l'a signalé sur GitHub !"
+	],
+	"es": [
+		"Ahora tengo más cuidado: descargo las bibliotecas del juego y compruebo su suma de verificación. Un archivo dañado o cambiado no pasará",
+		"Actualicé las piezas del launcher en las que se habían encontrado vulnerabilidades",
+		"¡Gracias al jugador que nos avisó en GitHub!"
+	],
+	"it": [
+		"Sono diventato più attento: scarico le librerie del gioco e ne controllo il checksum. Un file rovinato o sostituito non passerà",
+		"Ho aggiornato le parti del launcher in cui erano state trovate vulnerabilità",
+		"Grazie al giocatore che ce l'ha segnalato su GitHub!"
+	],
+	"pt": [
+		"Fiquei mais atento: baixo as bibliotecas do jogo e confiro a soma de verificação. Um arquivo corrompido ou trocado não passa",
+		"Atualizei as peças do launcher em que foram encontradas vulnerabilidades",
+		"Obrigado ao jogador que nos avisou no GitHub!"
+	],
+	"pl": [
+		"Jestem teraz uważniejszy: pobieram biblioteki gry i sprawdzam ich sumę kontrolną. Uszkodzony lub podmieniony plik nie przejdzie",
+		"Zaktualizowałem części launchera, w których znaleziono luki",
+		"Dzięki graczowi, który napisał nam o tym na GitHubie!"
+	],
+	"sv": [
+		"Jag har blivit noggrannare: jag laddar ner spelets bibliotek och jämför dem med kontrollsumman. En trasig eller utbytt fil släpps inte igenom",
+		"Uppdaterade delar i launchern där sårbarheter hade hittats",
+		"Tack till spelaren som berättade om det på GitHub!"
+	],
+	"lv": [
+		"Esmu kļuvis uzmanīgāks: lejupielādēju spēles bibliotēkas un salīdzinu tās ar kontrolsummu. Bojāts vai apmainīts fails netiks cauri",
+		"Atjaunināju palaidēja daļas, kurās bija atrastas ievainojamības",
+		"Paldies spēlētājam, kurš mums par to uzrakstīja GitHub!"
+	],
+	"vi": [
+		"Mình cẩn thận hơn rồi: mình tải thư viện của game và đối chiếu với mã kiểm tra. Tệp bị hỏng hoặc bị tráo sẽ không lọt qua",
+		"Đã cập nhật các thành phần trong launcher từng bị phát hiện lỗ hổng",
+		"Cảm ơn bạn người chơi đã báo cho chúng mình trên GitHub!"
+	],
+	"ja": [
+		"もっと注意深くなったよ。ゲームのライブラリをダウンロードしたら、チェックサムと照らし合わせるんだ。壊れたファイルやすり替えられたファイルは通さないよ",
+		"脆弱性が見つかったランチャー内部の部品を更新したよ",
+		"GitHubで知らせてくれたプレイヤーさん、ありがとう！"
+	],
+	"zh": [
+		"我变得更细心了：下载游戏库文件后会核对校验和，损坏或被调包的文件过不了关",
+		"更新了启动器内部曾被发现漏洞的组件",
+		"感谢在 GitHub 上告诉我们的玩家！"
+	]
+}

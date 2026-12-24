@@ -4,7 +4,12 @@ fn write_release_notes() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_else(|_| ".".into()));
     let file = PathBuf::from("..").join("release-notes.json");
     println!("cargo:rerun-if-changed={}", file.display());
-    let notes = std::fs::read_to_string(&file).unwrap_or_default();
+    println!("cargo:rerun-if-changed=whats-new.json");
+    let release = std::env::var("PROFILE").is_ok_and(|p| p == "release");
+    let notes = std::fs::read_to_string(&file)
+        .ok()
+        .or_else(|| release.then(|| std::fs::read_to_string("whats-new.json").ok()).flatten())
+        .unwrap_or_default();
     let _ = std::fs::write(out_dir.join("release_notes.json"), notes.trim());
 }
 

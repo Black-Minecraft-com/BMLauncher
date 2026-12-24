@@ -19,6 +19,7 @@ use crate::launcher::{cosmetics, launcher_log, offline_uuid, paths};
 const WEARERS_URL: &str = "https://playbm.app/api/wearers";
 const SKINS_URL: &str = "https://playbm.app/api/skins";
 const MOJANG_CERTIFICATE: &str = "https://api.minecraftservices.com/player/certificates";
+const MOJANG_PROFILE: &str = "https://sessionserver.mojang.com/session/minecraft/profile";
 const ELY_JOIN: &str = "https://authserver.ely.by/api/authlib-injector/sessionserver/session/minecraft/join";
 const LOOK_EVERY: Duration = Duration::from_secs(10);
 const RETRY_AFTER: Duration = Duration::from_secs(600);
@@ -40,6 +41,7 @@ struct Player {
     id: String,
     name: String,
     token: String,
+    licence: Option<Box<Player>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -137,6 +139,15 @@ fn sign(private_pem: &str, message: &[u8]) -> Result<String, String> {
     Ok(STANDARD.encode(seal))
 }
 
+fn signed_profile(profile: &Value) -> Result<Value, String> {
+    let sealed = profile["properties"]
+        .as_array()
+        .and_then(|all| all.iter().find(|one| one["name"] == "textures"))
+        .filter(|one| one["value"].is_string() && one["signature"].is_string())
+        .ok_or("Mojang не подписал профиль игрока")?;
+    Ok(json!({ "value": sealed["value"], "signature": sealed["signature"] }))
+}
+
 fn licensed_claim(id: &str, certificate: &Value, key: &str, items: &Items) -> Result<Value, String> {
     let text = |path: &str| certificate.pointer(path).and_then(Value::as_str).ok_or_else(|| format!("в сертификате Mojang нет {path}"));
     let expires = chrono::DateTime::parse_from_rfc3339(text("/expiresAt")?).map_err(|e| e.to_string())?.timestamp_millis();
@@ -161,12 +172,14 @@ impl Player {
         let Ok(owner) = Owner::of_auth(auth) else {
             return Vec::new();
         };
-        let offline = Self { owner: owner.clone(), kind: Kind::Offline, id: offline_uuid::offline_player_uuid(&auth.name).replace('-', ""), name: auth.name.clone(), token: String::new() };
+        let offline = Self { owner: owner.clone(), kind: Kind::Offline, id: offline_uuid::offline_player_uuid(&auth.name).replace('-', ""), name: auth.name.clone(), token: String::new(), licence: None };
         let Some(uuid) = &auth.uuid else {
             return vec![offline];
         };
         let kind = if auth.ely { Kind::Ely } else { Kind::Microsoft };
-        vec![Self { owner, kind, id: uuid.replace('-', ""), name: auth.name.clone(), token: auth.token.clone() }, offline]
+        let licensed = Self { owner, kind, id: uuid.replace('-', ""), name: auth.name.clone(), token: auth.token.clone(), licence: None };
+        let offline = Self { licence: Some(Box::new(licensed.clone())), ..offline };
+        vec![licensed, offline]
     }
 
     async fn claim(&self, key: &str, items: &Items, skin: Option<&SentSkin>, bm: bool) -> Result<Value, String> {
@@ -205,6 +218,26 @@ impl Player {
         }
     }
 
+    async fn ownership(&self, key: &str, items: &Items) -> Result<Value, String> {
+        let mut proof = self.bare_claim(key, items, None).await?;
+        if self.kind == Kind::Microsoft {
+            let reply = http(Service::Microsoft)?.get(format!("{MOJANG_PROFILE}/{}?unsigned=false", self.id)).send().await.map_err(|e| e.to_string())?;
+            if !reply.status().is_success() {
+                return Err(format!("Mojang не отдал профиль игрока: {}", reply.status()));
+            }
+            proof["profile"] = signed_profile(&reply.json().await.map_err(|e| e.to_string())?)?;
+        }
+        if let Some(fields) = proof.as_object_mut() {
+            fields.remove("key");
+            fields.remove("items");
+        }
+        Ok(proof)
+    }
+
+    async fn post(claim: &Value) -> Result<reqwest::Response, String> {
+        http(Service::Minecraft)?.post(WEARERS_URL).json(claim).send().await.map_err(|e| e.to_string())
+    }
+
     async fn upload(skin: &SharedSkin) -> Result<(), String> {
         let reply = http(Service::Minecraft)?
             .put(format!("{SKINS_URL}/{}", skin.hash))
@@ -223,8 +256,15 @@ impl Player {
         if let Some(skin) = &look.skin {
             Self::upload(skin).await?;
         }
-        let claim = self.claim(key, &look.items, look.skin_mark().as_ref(), look.bm).await?;
-        let reply = http(Service::Minecraft)?.post(WEARERS_URL).json(&claim).send().await.map_err(|e| e.to_string())?;
+        let mut claim = self.claim(key, &look.items, look.skin_mark().as_ref(), look.bm).await?;
+        let mut reply = Self::post(&claim).await?;
+        if let (409, Some(licence)) = (reply.status().as_u16(), &self.licence) {
+            claim["owner"] = licence.ownership(key, &look.items).await?;
+            reply = Self::post(&claim).await?;
+            if reply.status().is_success() {
+                launcher_log::append_line("Ник был занят другим игроком — вернул его владельцу");
+            }
+        }
         match reply.status().as_u16() {
             200 => Ok(()),
             409 => Err("этот ник уже занят другим игроком".into()),
@@ -358,7 +398,17 @@ mod tests {
         assert_eq!(licensed[0].owner, licensed[1].owner);
         assert_ne!(licensed[1].owner, offline[0].owner);
         assert!(licensed[1].token.is_empty());
+        assert!(offline[0].licence.is_none());
+        assert_eq!(licensed[1].licence.as_ref().map(|own| own.kind), Some(Kind::Microsoft));
         assert_eq!(Player::of(&LaunchAuth { ely: true, ..auth })[0].kind, Kind::Ely);
+    }
+
+    #[test]
+    fn takes_only_a_signed_profile() {
+        let profile = json!({ "id": "x", "properties": [{ "name": "other" }, { "name": "textures", "value": "dg==", "signature": "cw==", "extra": 1 }] });
+        assert_eq!(signed_profile(&profile).unwrap(), json!({ "value": "dg==", "signature": "cw==" }));
+        assert!(signed_profile(&json!({ "properties": [{ "name": "textures", "value": "dg==" }] })).is_err());
+        assert!(signed_profile(&json!({})).is_err());
     }
 
     #[tokio::test]

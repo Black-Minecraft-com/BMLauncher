@@ -1,0 +1,67 @@
+name: Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Тег, ветка или коммит для сборки
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Файлы, которых нет в открытом коде
+        run: |
+          node scripts/default-skins.mjs
+          mkdir -p static/sounds
+          curl -fsSL --retry 3 https://playbm.app/sounds/kitten-purr.mp3 -o static/sounds/kitten-purr.mp3
+
+      - name: Сборка установщика
+        run: npx tauri build --bundles nsis
+        env:
+          BM_CURSEFORGE_KEY: ${{ secrets.BM_CURSEFORGE_KEY }}
+          BM_GOOGLE_CLIENT_ID: ${{ secrets.BM_GOOGLE_CLIENT_ID }}
+          BM_GOOGLE_CLIENT_SECRET: ${{ secrets.BM_GOOGLE_CLIENT_SECRET }}
+          BM_DROPBOX_CLIENT_ID: ${{ secrets.BM_DROPBOX_CLIENT_ID }}
+          BM_YANDEX_CLIENT_ID: ${{ secrets.BM_YANDEX_CLIENT_ID }}
+
+      - name: Контрольная сумма
+        run: sha256sum src-tauri/target/release/bundle/nsis/*-setup.exe
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
