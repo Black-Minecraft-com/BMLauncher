@@ -1,6 +1,6 @@
 [package]
 name = "blau_launcher"
-version = "1.4.17"
+version = "1.5.0"
 description = "Minecraft launcher with mods and modpacks"
 authors = ["BM"]
 license = "GPL-3.0-only"

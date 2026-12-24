@@ -7,13 +7,14 @@
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
 	import { openExternal } from '#lib/ui/externalLink.svelte.ts';
 	import { errorText } from '#lib/ui/home/describe.ts';
+	import WriteUs from '#lib/ui/report/WriteUs.svelte';
 	import { logUi } from '#lib/ui/uiLog.ts';
 
 	type Service = 'mclogs' | 'hastebin' | 'pastegg';
 
 	const KEY = 'log-paste-service';
 
-	let { text, onclose }: { text: () => string; onclose: () => void } = $props();
+	let { text, build = '', onclose }: { text: () => string; build?: string; onclose: () => void } = $props();
 
 	function saved(): Service {
 		try {
@@ -80,6 +81,8 @@
 			<button type="button" class="ui-btn" onclick={copy}><Copy size={14} /> {copied ? t('logs.copied') : t('logs.upload.copy')}</button>
 			<button type="button" class="ui-btn" onclick={() => url && openExternal(url)}><ExternalLink size={14} /> {t('logs.upload.open')}</button>
 		</div>
+		<p class="text ours">{t('report.ours')}</p>
+		<WriteUs log={url} {build} />
 	{:else}
 		<p class="text">{t('logs.upload.text')}</p>
 		<div class="ui-label">
@@ -107,6 +110,11 @@
 		color: var(--ui-text-soft);
 		font-size: 13px;
 		line-height: 1.5;
+	}
+
+	.ours {
+		color: var(--ui-text);
+		font-weight: 700;
 	}
 
 	.link {

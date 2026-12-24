@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -661,6 +661,34 @@ async fn ely_png(client: &reqwest::Client, url: &str) -> Result<Option<Vec<u8>>,
     }
 }
 
+fn ely_files(dir: &Path, name: &str) -> Option<[PathBuf; 2]> {
+    let key = name.to_lowercase();
+    let safe = !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    safe.then(|| ["classic", "slim"].map(|variant| dir.join(format!("ely-{key}-{variant}.png"))))
+}
+
+fn keep_ely_skin(dir: &Path, name: &str, skin: Option<&[u8]>, slim: bool) {
+    let Some(files) = ely_files(dir, name) else { return };
+    let kept = skin.map(|bytes| (&files[usize::from(slim)], bytes));
+    if let Some((file, bytes)) = kept {
+        if std::fs::write(file, bytes).is_err() {
+            return;
+        }
+    }
+    for file in files.iter().filter(|file| kept.is_none_or(|(own, _)| own != *file)) {
+        let _ = std::fs::remove_file(file);
+    }
+}
+
+fn kept_ely_skin_in(dir: &Path, name: &str) -> Option<(Vec<u8>, bool)> {
+    let files = ely_files(dir, name)?;
+    files.iter().enumerate().find_map(|(at, file)| std::fs::read(file).ok().filter(|b| png_size(b).is_some()).map(|b| (b, at == 1)))
+}
+
+pub fn kept_ely_skin(name: &str) -> Option<(Vec<u8>, bool)> {
+    kept_ely_skin_in(&cache_dir().ok()?, name)
+}
+
 #[tauri::command]
 pub async fn skins_ely(name: String) -> Result<ProfileDto, String> {
     let name = name.trim().to_string();
@@ -687,6 +715,9 @@ pub async fn skins_ely(name: String) -> Result<ProfileDto, String> {
     let skin_url = textures["SKIN"]["url"].as_str().unwrap_or_default().to_string();
     let variant = if textures["SKIN"]["metadata"]["model"].as_str() == Some("slim") { "slim" } else { "classic" };
     let skin = if skin_url.is_empty() { None } else { ely_png(&client, &skin_url).await? };
+    if let Ok(dir) = cache_dir() {
+        keep_ely_skin(&dir, &name, skin.as_deref(), variant == "slim");
+    }
     let cape_url = textures["CAPE"]["url"].as_str().unwrap_or_default().to_string();
     let cape = if cape_url.is_empty() { None } else { ely_png(&client, &cape_url).await.unwrap_or_default() };
     let dto = ProfileDto {
@@ -708,6 +739,22 @@ pub async fn skins_ely(name: String) -> Result<ProfileDto, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_ely_skin_stays_on_disk_for_a_day_without_network() {
+        let dir = std::env::temp_dir().join(format!("bm-ely-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = include_bytes!("../../../static/skins/slim/claw.png");
+        assert!(kept_ely_skin_in(&dir, "Vasya").is_none());
+        keep_ely_skin(&dir, "Vasya", Some(png), true);
+        assert_eq!(kept_ely_skin_in(&dir, "vasya"), Some((png.to_vec(), true)));
+        keep_ely_skin(&dir, "Vasya", Some(png), false);
+        assert_eq!(kept_ely_skin_in(&dir, "Vasya"), Some((png.to_vec(), false)));
+        keep_ely_skin(&dir, "Vasya", None, false);
+        assert!(kept_ely_skin_in(&dir, "Vasya").is_none());
+        assert!(kept_ely_skin_in(&dir, "../evil").is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn session_skin_reads_textures_property() {

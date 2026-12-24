@@ -257,7 +257,7 @@ pub fn lend_skin(owner: &Owner, auth: &LaunchAuth) -> Result<bool, String> {
     if !auth.unplugged {
         return pseudo_skin::take_back(&file).map(|()| false);
     }
-    let Some((bytes, slim)) = (!auth.ely).then(|| skins::kept_skin(uuid)).flatten() else { return Ok(false) };
+    let Some((bytes, slim)) = (if auth.ely { skins::kept_ely_skin(&auth.name) } else { skins::kept_skin(uuid) }) else { return Ok(false) };
     pseudo_skin::lend(&file, &bytes, slim).map(|()| true)
 }
 

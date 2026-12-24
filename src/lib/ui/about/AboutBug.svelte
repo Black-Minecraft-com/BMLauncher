@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { Bug, Check, Copy, ExternalLink } from '@lucide/svelte';
+	import { Bug, Check, Copy, ExternalLink, Lightbulb } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { openExternal } from '#lib/ui/externalLink.svelte.ts';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
+	import { ASK } from '#lib/ui/report/reportLink.ts';
+	import WriteUs from '#lib/ui/report/WriteUs.svelte';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import AboutBlock from './AboutBlock.svelte';
 	import type { LogReport } from './logReport.svelte.ts';
@@ -15,9 +17,12 @@
 <AboutBlock title={t('about.bug.title')}>
 	<PixelSays>{t('about.bug.pixel')}</PixelSays>
 	<div class="bug">
-		<button type="button" class="ui-btn ui-btn--accent" disabled={report.state === 'sending'} onclick={() => log.send()}>
-			<Bug size={16} />{t(report.state === 'sending' ? 'about.bug.sending' : 'about.bug.send')}
-		</button>
+		<div class="bug__row">
+			<button type="button" class="ui-btn" class:ui-btn--accent={report.state !== 'done'} disabled={report.state === 'sending'} onclick={() => log.send()}>
+				<Bug size={16} />{t(report.state === 'sending' ? 'about.bug.sending' : 'about.bug.send')}
+			</button>
+			<button type="button" class="ui-btn" onclick={() => openExternal(ASK)}><Lightbulb size={16} />{t('report.ask')}</button>
+		</div>
 		{#if report.state === 'done'}
 			<div class="bug__done">
 				<input class="ui-input bug__url" readonly value={report.url} onfocus={(e) => e.currentTarget.select()} />
@@ -29,6 +34,7 @@
 				</button>
 			</div>
 			<p class="bug__note">{t(report.copied ? 'about.bug.copied' : 'about.bug.ready')}</p>
+			<WriteUs log={report.url} />
 		{:else if report.state === 'error'}
 			<p class="bug__error">{report.text}</p>
 		{/if}
@@ -47,6 +53,12 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
+	}
+
+	.bug__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 
 	.bug__done {

@@ -352,7 +352,7 @@ fn open_notice(app: &AppHandle, kind: &str) -> bool {
     }
     let built = WebviewWindowBuilder::new(app, NOTICE_LABEL, WebviewUrl::App(format!("kidnotice?why={kind}").into()))
         .title("BM Launcher")
-        .inner_size(460.0, 400.0)
+        .inner_size(460.0, 470.0)
         .resizable(false)
         .decorations(false)
         .always_on_top(true)

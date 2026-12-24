@@ -14,7 +14,7 @@ const LOOK = 'v4';
 const SHOT_RATIO = 3;
 const SHOT_OUT = 2;
 
-type View = { turn: number; zoom: number; y: number; x?: number };
+type View = { turn: number; zoom: number; y: number; x?: number; roll?: number };
 
 const FRONT: View = { turn: -0.45, zoom: 1.5, y: -14 };
 const VIEWS: Record<Slot, View> = {
@@ -24,7 +24,7 @@ const VIEWS: Record<Slot, View> = {
 	shoulder: { turn: -0.2, zoom: 1.6, y: -9 },
 	back: { turn: Math.PI - 0.35, zoom: 0.78, y: -3 },
 	tail: { turn: Math.PI - 0.75, zoom: 1.35, y: 5 },
-	wrist: { turn: 0.5, zoom: 2.2, y: 1, x: 5 },
+	wrist: { turn: 1.15, zoom: 3, y: -3.4, x: 0, roll: -Math.PI / 2 },
 	aura: { turn: -0.38, zoom: 0.8, y: 0 }
 };
 
@@ -55,13 +55,13 @@ async function dressSkin(booth: Booth, url: string, variant: Variant) {
 
 async function stand(booth: Booth, url: string, variant: Variant, outfit: Outfit, view: View) {
 	const { viewer, outfitter } = booth;
-	viewer.playerWrapper.rotation.y = view.turn;
+	viewer.playerWrapper.rotation.set(0, view.turn, view.roll ?? 0, 'ZYX');
 	viewer.playerWrapper.position.x = view.x ?? 0;
 	viewer.playerWrapper.position.y = view.y;
 	viewer.zoom = view.zoom;
 	await Promise.all([dressSkin(booth, url, variant), outfitter.wear(outfit)]);
 	for (let i = 0; i < 30; i++) outfitter.update(0.05);
-	room(viewer, outfitter, view.zoom, view.y);
+	if (!view.roll) room(viewer, outfitter, view.zoom, view.y);
 }
 
 function room(viewer: SkinViewer, outfitter: Outfitter, zoom: number, shift: number) {

@@ -133,7 +133,8 @@ async fn launch_vanilla(
         }
     }
 
-    let (run_version, over) = match costume::step(&app, vid, &home, &nick, true).await? {
+    let auth = launch_auth(&home, &nick).await?;
+    let (run_version, over) = match costume::step(&app, vid, &home, &nick, &auth, true).await? {
         Step::Launch { version, over } => (version, over),
         Step::Ask(offer) => return Ok(LaunchVanillaOutcome::Costume(offer)),
     };
@@ -150,7 +151,6 @@ async fn launch_vanilla(
         }
     }
     let own_dir = if over { Some(paths::version_home_path(vid, mc_ov)?) } else { None };
-    let auth = launch_auth(&home, &nick).await?;
     costume::launching();
     crate::launcher::wearer::playing(&auth);
     let run = vanilla_launch::run_vanilla_client(&app, &run_version, &auth, &home, own_dir, over, vid, None).await;
@@ -334,7 +334,8 @@ async fn launch_row(
         }
     }
 
-    let (run_version, over) = match costume::step(&app, &vid, &home, &nick, kid.is_none()).await? {
+    let auth = launch_auth(&home, &nick).await?;
+    let (run_version, over) = match costume::step(&app, &vid, &home, &nick, &auth, kid.is_none()).await? {
         Step::Launch { version, over } => (version, over),
         Step::Ask(offer) => return Ok(LaunchVanillaOutcome::Costume(offer)),
     };
@@ -361,7 +362,6 @@ async fn launch_row(
             home.quit_when_game_closed = true;
         }
     }
-    let auth = launch_auth(&home, &nick).await?;
     if let Some(rules) = &kid {
         crate::launcher::kid_guard::arm(rid, rules, kid_world.as_deref());
     }

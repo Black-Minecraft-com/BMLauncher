@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
+	import Pixel from '#lib/ui/about/Pixel.svelte';
 
 	const why = page.url.searchParams.get('why') ?? 'time';
 	const key = why === 'net' ? 'net' : why === 'over' ? 'over' : 'time';
@@ -18,7 +19,7 @@
 </script>
 
 <div class="notice" data-tauri-drag-region>
-	<img class="pixel" src="/shortcut/pixel.png" alt="" width="128" height="128" data-tauri-drag-region />
+	<Pixel size={150} follow pet />
 	<h1 class="title" data-tauri-drag-region>{t(`kid.notice.${key}Title`)}</h1>
 	<p class="text" data-tauri-drag-region>{t(`kid.notice.${key}Text`)}</p>
 	<button type="button" class="ui-btn ui-btn--accent ok" use:focusOnMount onclick={close}>{t('kid.notice.ok')}</button>
@@ -40,10 +41,10 @@
 		user-select: none;
 	}
 
-	.pixel {
-		width: 128px;
-		height: 128px;
-		image-rendering: pixelated;
+	@media (min-height: 370px) {
+		.notice {
+			padding-top: 56px;
+		}
 	}
 
 	.title {

@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -9,9 +10,11 @@ use tauri::AppHandle;
 use crate::launcher::cosmetics::Owner;
 use crate::launcher::home::HomePersist;
 use crate::launcher::loader_version::LoaderKind;
+use crate::launcher::vanilla_launch::LaunchAuth;
 use crate::launcher::{cosmetics, cosmetics_mod, install_control, launcher_log, loader_upgrade, official_vanilla, paths, vanilla_install};
 
 static SKIP_ONCE: AtomicBool = AtomicBool::new(false);
+static TRIED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -127,12 +130,63 @@ async fn dress(app: &AppHandle, version: &str, refresh: bool, home: &HomePersist
     install(app, version, refresh, home).await
 }
 
-pub async fn step(app: &AppHandle, version: &str, home: &HomePersist, nick: &str, can_ask: bool) -> Result<Step, String> {
+fn borrow_skin(owner: &Owner, auth: &LaunchAuth) -> bool {
+    match cosmetics::lend_skin(owner, auth) {
+        Ok(true) => {
+            launcher_log::append_line("Скин: интернета нет, беру скин аккаунта с диска");
+            true
+        }
+        Ok(false) => false,
+        Err(e) => {
+            launcher_log::append_line(&format!("Скин: скин аккаунта с диска не взялся — {e}"));
+            false
+        }
+    }
+}
+
+fn hidden_target(memo: &Memo, version: &str, supports: impl Fn(&str) -> bool) -> Option<String> {
+    let agreed = Memo { agreed: true, ..memo.clone() };
+    match decide(true, &agreed, version, supports, |_| false) {
+        Verdict::Dress { version, .. } => Some(version),
+        _ => None,
+    }
+}
+
+fn at_hand(version: &str, mc: Option<&str>) -> bool {
+    cosmetics_mod::stored(version).is_some() && official_vanilla::all_minecraft_profiles_present(version, mc).unwrap_or(false) && !old_loader(version, mc)
+}
+
+async fn prepare_ahead(app: &AppHandle, version: &str, home: &HomePersist) -> Result<(), String> {
+    if let Err(e) = cosmetics_mod::refresh(false).await {
+        launcher_log::append_line(&format!("Скин: запас для игры без интернета не готов — {e}"));
+        return Ok(());
+    }
+    let mc = home.minecraft_directory.as_deref();
+    let Some(target) = hidden_target(&read_memo(), version, cosmetics_mod::supports).filter(|target| !at_hand(target, mc)) else {
+        return Ok(());
+    };
+    if !TRIED.lock().map(|mut tried| tried.insert(target.clone())).unwrap_or(false) {
+        return Ok(());
+    }
+    match dress(app, &target, false, home).await {
+        Ok(()) => launcher_log::append_line(&format!("Скин: {target} готова, скин аккаунта будет и без интернета")),
+        Err(e) if install_control::cancel_requested() => return Err(e),
+        Err(e) => launcher_log::append_line(&format!("Скин: запас {target} не скачался — {e}")),
+    }
+    Ok(())
+}
+
+pub async fn step(app: &AppHandle, version: &str, home: &HomePersist, nick: &str, auth: &LaunchAuth, can_ask: bool) -> Result<Step, String> {
     let plain = || Step::Launch { version: version.to_string(), over: false };
+    let lent = borrow_skin(&Owner::of_auth(auth)?, auth);
     if SKIP_ONCE.load(Ordering::SeqCst) {
         return Ok(plain());
     }
     let mc = home.minecraft_directory.as_deref();
+    if auth.unplugged {
+        let target = lent.then(|| hidden_target(&read_memo(), version, cosmetics_mod::supports)).flatten().filter(|target| at_hand(target, mc));
+        return Ok(target.map_or_else(plain, |version| Step::Launch { version, over: true }));
+    }
     let owner = Owner::of_launch(home, nick)?;
     if let Err(e) = cosmetics::ensure_skin(&owner) {
         launcher_log::append_line(&format!("Скин: «Коготь» не надет — {e}"));
@@ -140,6 +194,10 @@ pub async fn step(app: &AppHandle, version: &str, home: &HomePersist, nick: &str
     let skin = !cosmetics::visible(&owner);
     let ask = |reason| if can_ask { Step::Ask(CostumeOffer { version: version.to_string(), reason, skin }) } else { plain() };
     let visible = cosmetics::dressed(&owner);
+    if !visible && auth.uuid.is_some() {
+        prepare_ahead(app, version, home).await?;
+        return Ok(plain());
+    }
     let memo = read_memo();
     if visible && !memo.skipped.contains(version) {
         if let Err(e) = cosmetics_mod::refresh(true).await {
@@ -214,6 +272,16 @@ pub fn costume_answer(version: String, reason: String, answer: Answer) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_build_borrows_fabric_for_the_skin_unless_told_not_to() {
+        let memo = Memo::default();
+        assert_eq!(hidden_target(&memo, "26.3", known).as_deref(), Some("26.3-fabric"));
+        assert_eq!(hidden_target(&memo, "1.21.1-neoforge", known), None);
+        assert_eq!(hidden_target(&memo, "1.7.10", known), None);
+        let skipped = Memo { skipped: ["26.3".to_string()].into(), ..Default::default() };
+        assert_eq!(hidden_target(&skipped, "26.3", known), None);
+    }
 
     fn fresh(_: &str) -> bool {
         false

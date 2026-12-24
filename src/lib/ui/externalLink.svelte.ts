@@ -1,4 +1,5 @@
 import { invoke } from '#lib/packages/core-bridge/index.ts';
+import { OUR_GITHUB } from './report/reportLink.ts';
 import { logUi } from './uiLog';
 
 const OUR_SITES = ['modrinth.black', 'playbm.app', 'b0b0b0.dev'];
@@ -30,6 +31,7 @@ export function setExternalWarn(on: boolean) {
 
 function isOurSite(url: string): boolean {
 	if (TRUSTED_LINKS.includes(url.replace(/\/+$/, ''))) return true;
+	if (url.startsWith(OUR_GITHUB)) return true;
 	try {
 		const host = new URL(url).hostname.toLowerCase();
 		return OUR_SITES.some((s) => host === s || host.endsWith(`.${s}`));

@@ -299,6 +299,9 @@ pub fn ensure(file: &Path) -> Result<bool, String> {
 }
 
 pub fn lend(file: &Path, bytes: &[u8], slim: bool) -> Result<(), String> {
+    if !skins::png_size(bytes).is_some_and(|(w, h)| fits(w, h)) {
+        return Err("сохранённый скин не того размера".into());
+    }
     put(file, bytes, slim)?;
     let mut config = cosmetics::read_config(file);
     if let Some(entry) = config.get_mut(KEY).and_then(Value::as_object_mut) {
@@ -427,6 +430,8 @@ mod tests {
         let file = folder("lend").join("ms-one").join("cosmetics.json");
         take_back(&file).unwrap();
         assert!(!file.exists());
+        assert!(lend(&file, &header(50, 50), true).is_err());
+        assert!(!present(&file));
         lend(&file, &header(64, 64), true).unwrap();
         assert!(present(&file));
         assert!(is_lent(&file));

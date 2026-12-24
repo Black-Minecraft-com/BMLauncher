@@ -529,11 +529,6 @@ async fn run_vanilla_client_inner(
         Ok(false) => {}
         Err(e) => console_bus::push(app, format!("Скин: «Коготь» не надет — {e}")),
     }
-    match cosmetics::lend_skin(&wearer, auth) {
-        Ok(true) => console_bus::push(app, "Скин: интернета нет, беру скин аккаунта с диска"),
-        Ok(false) => {}
-        Err(e) => console_bus::push(app, format!("Скин: скин аккаунта с диска не взялся — {e}")),
-    }
     if let Err(e) = cosmetics::bring(app, version_id, &cosmetics_mods, &wearer).await {
         console_bus::push(app, format!("Косметика: мод не скачался — {e}"));
     }

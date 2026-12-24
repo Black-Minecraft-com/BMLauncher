@@ -370,7 +370,7 @@
 </div>
 
 {#if uploading}
-	<LogUpload text={() => doc.shownText(picked)} onclose={() => (uploading = false)} />
+	<LogUpload text={() => doc.shownText(picked)} build={rowId} onclose={() => (uploading = false)} />
 {/if}
 
 <style>
