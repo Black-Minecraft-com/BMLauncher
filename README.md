@@ -2,7 +2,7 @@
 
 # BM Launcher
 
-Лаунчер Minecraft для Windows, Linux и macOS. Скачать готовый: [playbm.app](https://playbm.app)
+Лаунчер Minecraft на Rust для Windows, Linux и macOS. Скачать готовый: [playbm.app](https://playbm.app)
 
 [English below](#english)
 
@@ -45,7 +45,7 @@ BM Launcher не связан с Mojang и Microsoft. Minecraft принадле
 
 ## English
 
-A Minecraft launcher for Windows, Linux and macOS. Get the ready build at [playbm.app](https://playbm.app).
+A Minecraft launcher written in Rust for Windows, Linux and macOS. Get the ready build at [playbm.app](https://playbm.app).
 
 All of the launcher’s code is here. Microsoft sign-in happens on Microsoft’s own page in your browser, so the launcher never sees that password. You can also play with just a nickname, without signing in to Microsoft; servers that check the licence will not let such a player in.
 
