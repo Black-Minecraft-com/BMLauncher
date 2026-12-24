@@ -7,6 +7,7 @@ macro_rules! art {
 const ART: [(u32, &[u8]); 14] = art![16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 60, 64, 72, 96];
 
 const TRAY: f64 = 16.0;
+#[cfg(any(windows, test))]
 const TASKBAR: f64 = 24.0;
 
 fn nearest(px: u32) -> (u32, &'static [u8]) {

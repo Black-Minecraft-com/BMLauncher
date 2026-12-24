@@ -8,7 +8,7 @@ fn write_release_notes() {
     let _ = std::fs::write(out_dir.join("release_notes.json"), notes.trim());
 }
 
-fn curseforge_key() {
+fn curseforge_key() -> bool {
     println!("cargo:rerun-if-env-changed=BM_CURSEFORGE_KEY");
     let file = PathBuf::from("secrets").join("curseforge.key");
     println!("cargo:rerun-if-changed={}", file.display());
@@ -17,15 +17,15 @@ fn curseforge_key() {
         .or_else(|| std::fs::read_to_string(&file).ok())
         .map(|k| k.trim().to_string())
         .filter(|k| !k.is_empty());
-    match key {
-        Some(k) => println!("cargo:rustc-env=BM_CURSEFORGE_KEY={k}"),
-        None => println!("cargo:warning=Нет ключа CurseForge: ни BM_CURSEFORGE_KEY, ни src-tauri/secrets/curseforge.key — каталог CurseForge будет выключен"),
+    if let Some(k) = &key {
+        println!("cargo:rustc-env=BM_CURSEFORGE_KEY={k}");
     }
+    key.is_some()
 }
 
 const CLOUD_KEYS: [&str; 4] = ["BM_GOOGLE_CLIENT_ID", "BM_GOOGLE_CLIENT_SECRET", "BM_DROPBOX_CLIENT_ID", "BM_YANDEX_CLIENT_ID"];
 
-fn cloud_keys() {
+fn cloud_keys() -> bool {
     let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from);
     let file = home.map(|h| h.join(".tauri").join("bm-cloud.env"));
     let mut text = String::new();
@@ -43,22 +43,22 @@ fn cloud_keys() {
             .filter_map(|l| l.split_once('='))
             .find_map(|(k, v)| if k.trim() == name { clean(v) } else { None })
     };
-    let mut missing = Vec::new();
+    let mut whole = true;
     for name in CLOUD_KEYS {
         println!("cargo:rerun-if-env-changed={name}");
         match std::env::var(name).ok().and_then(|v| clean(&v)).or_else(|| written(name)) {
             Some(v) => println!("cargo:rustc-env={name}={v}"),
-            None => missing.push(name),
+            None => whole = false,
         }
     }
-    if !missing.is_empty() {
-        println!("cargo:warning=Облака для копий миров: нет {} — эти сервисы будут скрыты", missing.join(", "));
-    }
+    whole
 }
 
 fn main() {
     write_release_notes();
-    curseforge_key();
-    cloud_keys();
+    let whole = [curseforge_key(), cloud_keys()].iter().all(|ready| *ready);
+    if !whole {
+        println!("cargo:warning=Собираю без служебных ключей, это нормально: CurseForge и облачные диски будут выключены, остальное работает");
+    }
     tauri_build::build()
 }
