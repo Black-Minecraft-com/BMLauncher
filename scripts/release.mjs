@@ -12,7 +12,8 @@ const WWW_URL = 'https://playbm.app';
 const FILES = 'files';
 const NOTES = 'release-notes.json';
 const SCAN = 'src/lib/scan.json';
-const BUILD_REPO = 'Black-Minecraft-com/bm-launcher';
+const BUILD_REPO = 'Black-Minecraft-com/BMLauncher';
+const BUILD_KEYS = ['BM_CURSEFORGE_KEY', 'BM_GOOGLE_CLIENT_ID', 'BM_GOOGLE_CLIENT_SECRET', 'BM_DROPBOX_CLIENT_ID', 'BM_YANDEX_CLIENT_ID'];
 const INSTALLER = 'BM-Launcher-setup.exe';
 const SITE_REDIRECTS = [
 	['/launcher/download', `${WWW_URL}/download`],
@@ -412,14 +413,47 @@ async function linuxRelease(o, version, siteDir, redirectsPath, build) {
 
 const MAC = { dmg: (v) => `BM-Launcher-${v}-universal.dmg`, update: (v) => `BM-Launcher-${v}-universal.app.tar.gz`, route: '/download/mac' };
 
+function openTag(version) {
+	const list = gh(['api', `repos/${BUILD_REPO}/git/matching-refs/tags/v${version}`, '--jq', '.[].ref']);
+	return list.status === 0 && list.stdout.split(/\s+/).includes(`refs/tags/v${version}`);
+}
+
+function openCode(version) {
+	if (openTag(version)) return true;
+	const failed = (text) => {
+		console.log(`  ⚠ Открытая копия не обновилась: ${text}`);
+		return false;
+	};
+	const copy = resolve(process.env.BM_OPEN ?? join(ROOT, '../BMLauncher'));
+	const git = (...list) => spawnSync('git', list, { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+	const made = spawnSync(process.execPath, [join(ROOT, 'scripts/open.mjs'), `v${version}`], { cwd: ROOT, encoding: 'utf8' });
+	if (made.status !== 0) return failed(made.stderr);
+	const home = git('remote', 'get-url', 'origin').stdout?.trim() ?? '';
+	if (!home.endsWith(`/${BUILD_REPO}.git`)) return failed(`${copy} смотрит не на ${BUILD_REPO}`);
+	if (git('add', '-A').status !== 0) return failed('git add не сработал');
+	const sent = git('up', `BM Launcher ${version}`);
+	if (sent.status !== 0) return failed(`${sent.stdout}\n${sent.stderr}`);
+	git('tag', '-f', `v${version}`);
+	const tagged = git('push', '-q', 'origin', `refs/tags/v${version}`);
+	return tagged.status === 0 || failed(tagged.stderr);
+}
+
+function missingKeys() {
+	const list = gh(['secret', 'list', '--json', 'name', '--jq', '.[].name']);
+	if (list.status !== 0) return BUILD_KEYS;
+	const known = list.stdout.split(/\s+/);
+	return BUILD_KEYS.filter((name) => !known.includes(name));
+}
+
 function dispatchBuild(workflow, version) {
-	const sent = spawnSync('git', ['push', '-q', `https://github.com/${BUILD_REPO}.git`, 'master', `refs/tags/v${version}`], { cwd: ROOT, encoding: 'utf8' });
-	if (sent.status !== 0) {
-		console.log(`  ⚠ Не смог залить код в ${BUILD_REPO}:\n${sent.stderr}`);
+	const missing = missingKeys();
+	if (missing.length) {
+		console.log(`  ⚠ Не запускаю ${workflow}: в ${BUILD_REPO} нет ключей ${missing.join(', ')}. Положить: npm run build:keys`);
 		return null;
 	}
+	if (!openCode(version)) return null;
 	const before = builds(workflow);
-	const r = gh(['workflow', 'run', workflow, '--ref', 'master', '-f', `ref=v${version}`]);
+	const r = gh(['workflow', 'run', workflow, '--ref', 'main', '-f', `ref=v${version}`]);
 	if (r.status !== 0) {
 		console.log(`  ⚠ GitHub не запустил сборку ${workflow}:\n${r.stderr}`);
 		return null;

@@ -8,6 +8,9 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: read
+
 concurrency:
   group: linux-${{ github.ref }}
   cancel-in-progress: true
@@ -41,6 +44,12 @@ jobs:
           workspaces: src-tauri
 
       - run: npm ci
+
+      - name: Файлы, которых нет в открытом коде
+        run: |
+          node scripts/default-skins.mjs
+          mkdir -p static/sounds
+          curl -fsSL --retry 3 https://playbm.app/sounds/kitten-purr.mp3 -o static/sounds/kitten-purr.mp3
 
       - name: Сборка .deb, .rpm и AppImage
         run: npx tauri build --bundles deb,rpm,appimage
