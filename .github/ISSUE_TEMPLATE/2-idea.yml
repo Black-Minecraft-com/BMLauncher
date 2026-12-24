@@ -1,0 +1,17 @@
+name: 'Идея / Idea'
+description: 'Чего не хватает в лаунчере. / What is missing.'
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 'Чего не хватает? / What is missing?'
+      description: 'Что должно появиться или работать иначе. / What should appear or work differently.'
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 'Зачем это тебе? / Why do you need it?'
+    validations:
+      required: false

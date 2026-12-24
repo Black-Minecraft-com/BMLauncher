@@ -134,6 +134,9 @@ pub async fn step(app: &AppHandle, version: &str, home: &HomePersist, nick: &str
     }
     let mc = home.minecraft_directory.as_deref();
     let owner = Owner::of_launch(home, nick)?;
+    if let Err(e) = cosmetics::ensure_skin(&owner) {
+        launcher_log::append_line(&format!("Скин: «Коготь» не надет — {e}"));
+    }
     let skin = !cosmetics::visible(&owner);
     let ask = |reason| if can_ask { Step::Ask(CostumeOffer { version: version.to_string(), reason, skin }) } else { plain() };
     let visible = cosmetics::dressed(&owner);

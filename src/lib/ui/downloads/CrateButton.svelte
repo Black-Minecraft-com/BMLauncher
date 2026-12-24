@@ -75,7 +75,7 @@
 	class:box--still={still}
 	aria-expanded={downloads.open}
 	aria-label={[t('crate.nav'), count ? title : '', status].filter(Boolean).join('. ')}
-	use:tip={{ text: downloads.open ? '' : count ? `${title}: ${facts}` : narrow ? status : '', side: 'right' }}
+	use:tip={{ text: downloads.open ? '' : count ? `${title}: ${facts}` : narrow ? `${title} · ${status}` : '', side: 'right' }}
 	onclick={() => downloads.show(!downloads.open)}
 >
 	{#key downloads.hops}

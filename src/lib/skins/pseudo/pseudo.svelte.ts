@@ -4,8 +4,7 @@ import type { ActiveAccount } from '#lib/ui/account.ts';
 import { accountKey } from '#lib/ui/accountKey.ts';
 import { t } from '#lib/i18n/index.svelte.ts';
 import { errorText } from '#lib/ui/home/describe.ts';
-import { logUi } from '#lib/ui/uiLog.ts';
-import { greeterUrl, toBase64, type SavedSkin, type Variant } from '../api.ts';
+import { toBase64, type SavedSkin, type Variant } from '../api.ts';
 
 export type LibrarySkin = { id: string; dataUrl: string; variant: Variant };
 
@@ -70,16 +69,6 @@ class NickFaces {
 
 export const nickFaces = new NickFaces();
 
-export async function greetNick(nick: string): Promise<void> {
-	try {
-		const pngBase64 = await toBase64(greeterUrl());
-		const stored = await invoke<Stored>('pseudo_skin_greet', { account: { name: nick, kind: 'offline' }, pngBase64 });
-		nickFaces.put(nick, stored.dataUrl);
-	} catch (e) {
-		logUi(`Скин новичка не надет: ${errorText(e)}`);
-	}
-}
-
 class Pseudo {
 	dataUrl = $state<string | null>(null);
 	variant = $state<Variant>('classic');
@@ -100,6 +89,10 @@ class Pseudo {
 
 	get offline(): boolean {
 		return this.account?.kind === 'offline';
+	}
+
+	get bare(): boolean {
+		return this.offline && !this.loading && !this.dataUrl;
 	}
 
 	async follow(account: ActiveAccount | null): Promise<void> {

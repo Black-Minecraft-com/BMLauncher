@@ -29,7 +29,7 @@ pub struct PlayableEly {
     pub uuid_hyphens: String,
     pub name: String,
     pub token: String,
-    pub agent: String,
+    pub agent: Option<String>,
 }
 
 fn http() -> Result<reqwest::Client, String> {
@@ -128,12 +128,19 @@ pub async fn login(username: &str, password: &str, totp: Option<&str>) -> Result
 
 pub async fn ensure_playable(stored: StoredAccount) -> Result<PlayableEly, String> {
     let client = http()?;
-    let (status, body) = post(
+    let answer = post(
         &client,
         "refresh",
         json!({ "accessToken": stored.minecraft_token, "clientToken": stored.client_token, "requestUser": false }),
     )
-    .await?;
+    .await;
+    let (status, body) = match answer {
+        Ok((status, body)) if status < 500 => (status, body),
+        Err(e) if stored.name.is_empty() => return Err(e),
+        _ => {
+            return Ok(PlayableEly { uuid_hyphens: hyphenate(&stored.uuid), name: stored.name, token: stored.minecraft_token, agent: None });
+        }
+    };
     if status != 200 {
         return Err(format!("Вход в Ely.by устарел — войди заново. ({})", error_text(&body)));
     }
@@ -147,7 +154,7 @@ pub async fn ensure_playable(stored: StoredAccount) -> Result<PlayableEly, Strin
         uuid_hyphens: hyphenate(&fresh.uuid),
         name: fresh.name,
         token: fresh.minecraft_token,
-        agent: format!("-javaagent:{}=ely.by", paths::path_for_display(agent.as_path())),
+        agent: Some(format!("-javaagent:{}=ely.by", paths::path_for_display(agent.as_path()))),
     })
 }
 

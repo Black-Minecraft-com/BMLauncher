@@ -31,7 +31,7 @@ use launcher::{
     launcher_update_check, launcher_update_download, launcher_update_install, launcher_update_set_auto, launcher_update_set_watch, launcher_update_state, instance_recent_servers, controls_apply, controls_forget, controls_plan, controls_remember, controls_state,
     launch_tweaks_check, launch_tweaks_disable, launch_tweaks_get, launch_tweaks_set, launch_tweaks_skip_once,
     shader_help, doctor_checkup, doctor_history, doctor_take_step, doctor_troubles,
-    cosmetics_first_version, cosmetics_loaders, cosmetics_save, cosmetics_state, pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_greet, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant, costume_answer, kid_mod_installed,
+    cosmetics_first_version, cosmetics_loaders, cosmetics_save, cosmetics_state, pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant, costume_answer, kid_mod_installed,
     skins_add, skins_apply, skins_open_folder, skins_profile, skins_remove, skins_reset, skins_select_local, skins_state,
     skins_update, skins_ely, skins_face,
     tray_sync, instance_prefs_get, instance_prefs_set_discord, instance_prefs_set_update_channel, instances_duplicate, instance_lock_set, instance_prefs_set_overrides, instance_prefs_set_java,
@@ -244,7 +244,6 @@ fn main() {
             cosmetics_save,
             cosmetics_first_version,
             cosmetics_loaders,
-            pseudo_skin_greet,
             pseudo_skin_state,
             pseudo_skin_set,
             pseudo_skin_variant,
@@ -329,6 +328,7 @@ fn main() {
         })
         .setup(|app| {
             launcher::pulse::start();
+            launcher::stock_cosmetics_mod();
             launcher::sweep_stale_uploads();
             launcher::log_launcher_started(&app.package_info().version.to_string());
             launcher::ely::rename_old_helper();

@@ -1,0 +1,9 @@
+name: 'Другое / Other'
+description: 'Если это не баг, не идея и не вопрос. / Not a bug, an idea or a question.'
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: 'О чём речь? / What is it about?'
+    validations:
+      required: true

@@ -11,7 +11,7 @@ use tauri::AppHandle;
 use crate::launcher::home::{self, HomePersist};
 use crate::launcher::loader_version;
 use crate::launcher::vanilla_launch::LaunchAuth;
-use crate::launcher::{account_store, cosmetics_mod, costume, launcher_log, offline_uuid, paths, pseudo_skin};
+use crate::launcher::{account_store, cosmetics_mod, costume, launcher_log, offline_uuid, paths, pseudo_skin, skins};
 
 const MOD_FILE: &str = "bm-cosmetics.jar";
 const MOD_OFF_FILE: &str = "bm-cosmetics.jar.disabled";
@@ -90,7 +90,7 @@ impl Owner {
 
     pub fn of_auth(auth: &LaunchAuth) -> Result<Self, String> {
         match &auth.uuid {
-            Some(uuid) => Self::new(if auth.agent.is_some() { "ely" } else { "ms" }, uuid),
+            Some(uuid) => Self::new(if auth.ely { "ely" } else { "ms" }, uuid),
             None => Ok(Self::offline(&auth.name)),
         }
     }
@@ -241,7 +241,24 @@ pub fn visible(owner: &Owner) -> bool {
 }
 
 fn pseudo_wanted(file: &Path, owner: &Owner) -> bool {
-    owner.is_offline() && pseudo_skin::present(file)
+    pseudo_skin::present(file) && (owner.is_offline() || pseudo_skin::is_lent(file))
+}
+
+pub fn ensure_skin(owner: &Owner) -> Result<bool, String> {
+    if !owner.is_offline() {
+        return Ok(false);
+    }
+    pseudo_skin::ensure(&config_path(owner)?)
+}
+
+pub fn lend_skin(owner: &Owner, auth: &LaunchAuth) -> Result<bool, String> {
+    let Some(uuid) = auth.uuid.as_deref() else { return Ok(false) };
+    let file = config_path(owner)?;
+    if !auth.unplugged {
+        return pseudo_skin::take_back(&file).map(|()| false);
+    }
+    let Some((bytes, slim)) = (!auth.ely).then(|| skins::kept_skin(uuid)).flatten() else { return Ok(false) };
+    pseudo_skin::lend(&file, &bytes, slim).map(|()| true)
 }
 
 pub fn dressed(owner: &Owner) -> bool {
@@ -502,9 +519,9 @@ mod tests {
 
     #[test]
     fn screen_and_game_agree_on_the_owner() {
-        let mut auth = LaunchAuth { name: "Vasya".into(), uuid: Some(UUID.into()), token: String::new(), agent: None };
+        let mut auth = LaunchAuth { name: "Vasya".into(), uuid: Some(UUID.into()), token: String::new(), agent: None, ely: false, unplugged: false };
         assert_eq!(Owner::of_auth(&auth).unwrap(), account("microsoft", "Old name", Some(&UUID.replace('-', "").to_uppercase())));
-        auth.agent = Some("-javaagent".into());
+        auth.ely = true;
         assert_eq!(Owner::of_auth(&auth).unwrap(), account("ely", "Vasya", Some(UUID)));
         assert_eq!(Owner::of_auth(&LaunchAuth::offline("Vasya")).unwrap(), account("offline", "Vasya", None));
         assert!(Owner::new("ms", "../../evil").is_err());

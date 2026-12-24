@@ -11,6 +11,7 @@ use crate::launcher::home::HomePersist;
 use crate::launcher::install_control;
 use crate::launcher::cosmetics::{self, Owner, Placed};
 use crate::launcher::costume;
+use crate::launcher::pseudo_skin;
 use crate::launcher::instance_launch::{GameHooks, InstanceLaunch};
 use crate::launcher::instance_media;
 use crate::launcher::instance_prefs::JoinTarget;
@@ -173,6 +174,8 @@ pub struct LaunchAuth {
     pub uuid: Option<String>,
     pub token: String,
     pub agent: Option<String>,
+    pub ely: bool,
+    pub unplugged: bool,
 }
 
 fn server_address(raw: &str) -> Option<String> {
@@ -192,7 +195,7 @@ pub fn is_reserved_nick(nick: &str) -> bool {
 
 impl LaunchAuth {
     pub fn offline(nick: &str) -> Self {
-        Self { name: nick.to_string(), uuid: None, token: "0".into(), agent: None }
+        Self { name: nick.to_string(), uuid: None, token: "0".into(), agent: None, ely: false, unplugged: false }
     }
 }
 
@@ -375,7 +378,7 @@ async fn run_vanilla_client_inner(
         .uuid
         .clone()
         .unwrap_or_else(|| offline_uuid::offline_player_uuid(&auth.name));
-    let user_type = if auth.agent.is_some() {
+    let user_type = if auth.ely {
         "mojang"
     } else if auth.uuid.is_some() {
         "msa"
@@ -521,6 +524,16 @@ async fn run_vanilla_client_inner(
         argv.insert(1, format!("-Dfabric.modsFolder={}", paths::path_for_display(&cosmetics_mods)));
     }
     let wearer = Owner::of_auth(auth)?;
+    match cosmetics::ensure_skin(&wearer) {
+        Ok(true) => console_bus::push(app, "Скин: у ника не было скина, надет «Коготь»"),
+        Ok(false) => {}
+        Err(e) => console_bus::push(app, format!("Скин: «Коготь» не надет — {e}")),
+    }
+    match cosmetics::lend_skin(&wearer, auth) {
+        Ok(true) => console_bus::push(app, "Скин: интернета нет, беру скин аккаунта с диска"),
+        Ok(false) => {}
+        Err(e) => console_bus::push(app, format!("Скин: скин аккаунта с диска не взялся — {e}")),
+    }
     if let Err(e) = cosmetics::bring(app, version_id, &cosmetics_mods, &wearer).await {
         console_bus::push(app, format!("Косметика: мод не скачался — {e}"));
     }
@@ -533,6 +546,9 @@ async fn run_vanilla_client_inner(
             }
             if let Some(argument) = argument {
                 console_bus::push(app, "Косметика: мод на месте");
+                if let Err(e) = pseudo_skin::stock(&game_abs) {
+                    console_bus::push(app, format!("Скин: запас скинов лаунчера не положен — {e}"));
+                }
                 argv.insert(1, argument);
                 argv.splice(1..1, crate::launcher::kid_guard::mod_args(stat_key));
             }

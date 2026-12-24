@@ -152,8 +152,9 @@ pub fn log_launcher_started(app_version: &str) {
     launcher_log::catch_panics();
 }
 
+pub use cosmetics_mod::stock_installed as stock_cosmetics_mod;
 pub use cosmetics::{cosmetics_first_version, cosmetics_loaders, cosmetics_save, cosmetics_state, kid_mod_installed};
-pub use pseudo_skin::{pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_greet, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant};
+pub use pseudo_skin::{pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant};
 pub use snap_layouts::window_snap_layouts;
 pub use costume::costume_answer;
 pub use skins::{

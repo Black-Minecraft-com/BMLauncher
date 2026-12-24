@@ -1,0 +1,58 @@
+name: 'Баг / Bug'
+description: 'Что-то в лаунчере работает не так. / Something in the launcher is broken.'
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 'Что не так? / What is wrong?'
+      description: 'Что видишь и что должно быть. / What you see and what you expected.'
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 'Как повторить? / How to repeat it?'
+      description: 'Что нажать, чтобы это появилось снова. / What to click to see it again.'
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 'Система / System'
+      options:
+        - 'Windows'
+        - 'Linux'
+        - 'macOS'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 'Версия лаунчера / Launcher version'
+      description: 'Настройки, раздел «О лаунчере». / Settings, About.'
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: 'Сборка / Instance'
+      description: 'Если баг в игре: версия Minecraft и загрузчик. / If it is in the game: Minecraft version and loader.'
+      placeholder: 'Fabric, Forge, NeoForge, Quilt'
+    validations:
+      required: false
+  - type: input
+    id: log
+    attributes:
+      label: 'Ссылка на журнал / Log link'
+      description: 'В том же разделе кнопка «Отправить лог лаунчера»: она сама скопирует ссылку. / The send log button in About copies the link.'
+      placeholder: 'https://mclo.gs/...'
+    validations:
+      required: false
+  - type: textarea
+    id: shots
+    attributes:
+      label: 'Скриншоты / Screenshots'
+      description: 'Перетащи картинку сюда. / Drop an image here.'
+    validations:
+      required: false

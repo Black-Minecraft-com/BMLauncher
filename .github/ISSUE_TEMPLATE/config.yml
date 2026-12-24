@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 'Мод косметики / Cosmetics mod'
+    url: https://github.com/Black-Minecraft-com/BM-Cosmetics/issues/new/choose
+    about: 'Крылья, шляпы, часы и другие вещи в игре. / Wings, hats, watches and other items in the game.'
+  - name: 'Telegram'
+    url: https://t.me/blackmcom
+    about: 'Новости и обсуждение. / News and chat.'

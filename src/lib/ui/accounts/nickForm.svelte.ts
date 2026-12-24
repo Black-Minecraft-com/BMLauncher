@@ -1,5 +1,4 @@
 import { t } from '#lib/i18n/index.svelte.ts';
-import { greetNick } from '#lib/skins/pseudo/pseudo.svelte.ts';
 import { navigateApp } from '#lib/navigateApp.ts';
 import { isReservedNick, NICK_RE } from '../account.ts';
 import { randomNick } from '../nickname.ts';
@@ -41,7 +40,6 @@ export class NickForm {
 		store.error = null;
 		this.draft = '';
 		const { nicks } = store.home;
-		if (!nicks.includes(nick)) await greetNick(nick);
 		await store.save({ nicks: nicks.includes(nick) ? nicks : [...nicks, nick], selectedNick: nick, selectedAccount: null });
 		if (play && !store.error) void navigateApp('/');
 		else store.goPlayIfFirst(wasEmpty);

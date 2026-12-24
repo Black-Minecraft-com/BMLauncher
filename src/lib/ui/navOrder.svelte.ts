@@ -7,7 +7,7 @@ export const MOVABLE_NAV = ['/mods', '/instances', '/servers'] as const;
 
 export type MovableNav = (typeof MOVABLE_NAV)[number];
 
-export const HIDEABLE_NAV: readonly MovableNav[] = ['/servers'];
+export const HIDEABLE_NAV: readonly MovableNav[] = ['/mods', '/servers'];
 
 function valid(list: unknown): list is MovableNav[] {
 	return (

@@ -28,6 +28,8 @@
 	import { accAvatar } from './accAvatar.svelte';
 	import { quickButton, quickLauncher, quickPlay, quickRow } from './quickPlay.svelte';
 	import { sidebarFold, setSidebarFolded } from './sidebarFold.svelte';
+	import SidebarEdge from './SidebarEdge.svelte';
+	import type { SidebarPull } from './sidebarPull.ts';
 	import { displayName } from './home/describe';
 	import CrateButton from './downloads/CrateButton.svelte';
 	import { activeWork, launchingNow } from '#lib/stores/activeWork.ts';
@@ -58,7 +60,9 @@
 	const NARROW_WINDOW = 900;
 	let windowWidth = $state(1200);
 	const tightWindow = $derived(windowWidth <= NARROW_WINDOW);
-	const narrow = $derived(sidebarFold.folded || tightWindow);
+	let pull = $state.raw<SidebarPull | null>(null);
+	const named = (text: string) => ({ text: narrow && !pull ? text : '', side: 'right' as const });
+	const narrow = $derived(tightWindow || (pull?.narrow ?? sidebarFold.folded));
 	const FIGURE_NEEDS = 150;
 	let room = $state(FIGURE_NEEDS);
 	const tightRoom = $derived(room < FIGURE_NEEDS);
@@ -142,7 +146,7 @@
 		class="nav__item skinbtn"
 		class:nav__item--active={onSkins}
 		aria-label={t('skins.editMine')}
-		use:tip={{ text: narrow ? t('skins.editMine') : '', side: 'right' }}
+		use:tip={named(t('skins.editMine'))}
 		onclick={() => navigateApp('/skins')}
 	>
 		<span class="skinbtn__face">
@@ -153,9 +157,9 @@
 	</button>
 {/snippet}
 
-<nav class="side" class:side--narrow={narrow} aria-label={t('nav.sections')}>
+<nav class="side" class:side--narrow={narrow} class:side--pulled={!!pull} style:width={pull ? `${pull.width}px` : null} aria-label={t('nav.sections')}>
 	<div class="acc" class:acc--noface={accAvatar.hidden} bind:this={root}>
-		<button type="button" class="acc__card" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
+		<button type="button" class="acc__card" aria-haspopup="menu" aria-expanded={open} use:tip={named(open ? '' : (account?.name ?? t('account.notSignedIn')))} onclick={() => (open = !open)}>
 			<span class="acc__face">
 				{#if account?.kind === 'microsoft' && account.uuid}
 					<AccountHead account={{ uuid: account.uuid, name: account.name, kind: 'microsoft' }} current size={36} radius={8} />
@@ -209,7 +213,14 @@
 		{#each mainItems as item (item.href)}
 			{@const active = item.match(page.url.pathname) && !(item.href === '/' && currentRow)}
 			<li class="nav__row" animate:flip={{ duration: 220 }}>
-				<a class="nav__item" class:nav__item--active={active} href={appHref(item.href)} aria-current={active ? 'page' : undefined}>
+				<a
+					class="nav__item"
+					class:nav__item--active={active}
+					href={appHref(item.href)}
+					aria-current={active ? 'page' : undefined}
+					aria-label={t(item.label)}
+					use:tip={named(t(item.label))}
+				>
 					<item.icon size={19} strokeWidth={1.8} />
 					<span class="nav__label">{t(item.label)}</span>
 				</a>
@@ -232,6 +243,8 @@
 			<button
 				type="button"
 				class="nav__item"
+				aria-label={t('instances.new')}
+				use:tip={named(t('instances.new'))}
 				onclick={() => {
 					createDialog.show();
 				}}
@@ -287,7 +300,14 @@
 
 	<div class="nav nav--bottom">
 		<CrateButton {narrow} />
-		<button type="button" class="nav__item" class:nav__item--active={settingsDialog.open} onclick={() => openSettings()}>
+		<button
+			type="button"
+			class="nav__item"
+			class:nav__item--active={settingsDialog.open}
+			aria-label={t('nav.settings')}
+			use:tip={named(t('nav.settings'))}
+			onclick={() => openSettings()}
+		>
 			<Settings size={19} strokeWidth={1.8} />
 			<span class="nav__label">{t('nav.settings')}</span>
 		</button>
@@ -296,7 +316,7 @@
 				type="button"
 				class="nav__item"
 				aria-label={t(narrow ? 'nav.unfold' : 'nav.fold')}
-				use:tip={{ text: narrow ? t('nav.unfold') : '', side: 'right' }}
+				use:tip={named(t('nav.unfold'))}
 				onclick={() => setSidebarFolded(!sidebarFold.folded)}
 			>
 				{#if narrow}<PanelLeftOpen size={19} strokeWidth={1.8} />{:else}<PanelLeftClose size={19} strokeWidth={1.8} />{/if}
@@ -305,6 +325,7 @@
 		{/if}
 	</div>
 </nav>
+{#if !tightWindow}<SidebarEdge bind:pull />{/if}
 
 <style>
 	.side {
@@ -674,6 +695,11 @@
 	.side.side--narrow {
 		width: 64px;
 		padding: 12px 8px 10px;
+	}
+
+	.side--pulled {
+		transition: none;
+		overflow: hidden;
 	}
 
 	.side--narrow .acc__card {

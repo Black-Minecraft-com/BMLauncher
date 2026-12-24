@@ -31,22 +31,26 @@ async fn launch_auth(home: &HomePersist, nick: &str) -> Result<vanilla_launch::L
                 }
                 launcher_log::append_line("Вход: аккаунт Ely.by, проверяю");
                 let acc = ely::ensure_playable(stored).await?;
-                launcher_log::append_line(&format!("Вход: Ely.by, ник {}", acc.name));
+                launcher_log::append_line(&format!("Вход: Ely.by, ник {}{}", acc.name, if acc.agent.is_none() { ", без интернета" } else { "" }));
                 return Ok(vanilla_launch::LaunchAuth {
                     name: acc.name,
                     uuid: Some(acc.uuid_hyphens),
                     token: acc.token,
-                    agent: Some(acc.agent),
+                    unplugged: acc.agent.is_none(),
+                    agent: acc.agent,
+                    ely: true,
                 });
             }
             launcher_log::append_line("Вход: аккаунт Microsoft, проверяю");
-            let acc = msa::ensure_playable(uuid).await?;
-            launcher_log::append_line(&format!("Вход: Microsoft, ник {}", acc.name));
+            let (acc, unplugged) = msa::for_launch(uuid).await?;
+            launcher_log::append_line(&format!("Вход: Microsoft, ник {}{}", acc.name, if unplugged { ", без интернета" } else { "" }));
             Ok(vanilla_launch::LaunchAuth {
                 name: acc.name,
                 uuid: Some(acc.uuid_hyphens),
                 token: acc.token,
                 agent: None,
+                ely: false,
+                unplugged,
             })
         }
         None if option_env!("BLAU_NO_OFFLINE").is_none() => {

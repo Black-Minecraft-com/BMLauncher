@@ -33,7 +33,7 @@ class CurrentSkin {
 
 	private readonly own = $derived<Skin | undefined>(this.book[this.owner]);
 
-	readonly url = $derived(pseudo.worn?.url ?? this.own?.url ?? (SIGNED_IN.test(this.owner) ? defaultUrl('steve', 'classic') : greeterUrl()));
+	readonly url = $derived(pseudo.worn?.url ?? this.own?.url ?? (SIGNED_IN.test(this.owner) || pseudo.bare ? defaultUrl('steve', 'classic') : greeterUrl()));
 	readonly variant = $derived<Variant>(pseudo.worn?.variant ?? (this.own?.url ? this.own.variant : 'classic'));
 	readonly cape = $derived(this.own?.cape ?? null);
 

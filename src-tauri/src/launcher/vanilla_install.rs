@@ -75,6 +75,7 @@ pub async fn ensure_vanilla_client(
     );
     let res = ensure_vanilla_client_inner(app, version_id, home).await;
     if res.is_ok() {
+        crate::launcher::cosmetics_mod::stock(version_id).await;
         console_bus::emit_progress_with_variant(
             app,
             "install",

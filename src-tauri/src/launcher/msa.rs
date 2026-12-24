@@ -22,6 +22,7 @@ const XBL_URL: &str = "https://user.auth.xboxlive.com/user/authenticate";
 const XSTS_URL: &str = "https://xsts.auth.xboxlive.com/xsts/authorize";
 const MC_LOGIN_URL: &str = "https://api.minecraftservices.com/launcher/login";
 const MC_PROFILE_URL: &str = "https://api.minecraftservices.com/minecraft/profile";
+const SESSION_URL: &str = "https://sessionserver.mojang.com/";
 const SCOPE: &str = "XboxLive.SignIn XboxLive.offline_access";
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(300);
 const TOKEN_SAFETY_SECS: i64 = 180;
@@ -304,24 +305,52 @@ async fn wait_for_code(listener: TcpListener, state: &str, text: &AuthPageText) 
     }
 }
 
+enum Trouble {
+    Lost(String),
+    Refused(String),
+}
+
+impl From<String> for Trouble {
+    fn from(text: String) -> Self {
+        Self::Refused(text)
+    }
+}
+
+impl From<&str> for Trouble {
+    fn from(text: &str) -> Self {
+        Self::Refused(text.into())
+    }
+}
+
+impl From<Trouble> for String {
+    fn from(trouble: Trouble) -> Self {
+        match trouble {
+            Trouble::Lost(text) | Trouble::Refused(text) => text,
+        }
+    }
+}
+
 struct MsaTokens {
     access: String,
     refresh: String,
 }
 
-async fn token_request(client: &reqwest::Client, form: String) -> Result<MsaTokens, String> {
+async fn token_request(client: &reqwest::Client, form: String) -> Result<MsaTokens, Trouble> {
     let resp = client
         .post(TOKEN_URL)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(form)
         .send()
         .await
-        .map_err(|e| format!("Microsoft недоступен: {e}"))?;
+        .map_err(|e| Trouble::Lost(format!("Microsoft недоступен: {e}")))?;
     let status = resp.status();
+    if status.is_server_error() {
+        return Err(Trouble::Lost(format!("Microsoft недоступен: {status}")));
+    }
     let body: Value = resp.json().await.map_err(|e| e.to_string())?;
     if !status.is_success() {
         let msg = body["error_description"].as_str().or(body["error"].as_str()).unwrap_or("неизвестная ошибка");
-        return Err(format!("Microsoft: {msg}"));
+        return Err(format!("Microsoft: {msg}").into());
     }
     let access = body["access_token"].as_str().ok_or("Microsoft не выдал токен")?.to_string();
     let refresh = body["refresh_token"].as_str().unwrap_or_default().to_string();
@@ -339,18 +368,21 @@ fn xsts_message(body: &Value) -> String {
     }
 }
 
-async fn post_json(client: &reqwest::Client, url: &str, body: Value, xbl: bool) -> Result<(bool, Value), String> {
+async fn post_json(client: &reqwest::Client, url: &str, body: Value, xbl: bool) -> Result<(bool, Value), Trouble> {
     let mut req = client.post(url).header("Accept", "application/json").json(&body);
     if xbl {
         req = req.header("x-xbl-contract-version", "1");
     }
-    let resp = req.send().await.map_err(|e| format!("Сервер недоступен: {e}"))?;
+    let resp = req.send().await.map_err(|e| Trouble::Lost(format!("Сервер недоступен: {e}")))?;
+    if resp.status().is_server_error() {
+        return Err(Trouble::Lost(format!("Сервер недоступен: {}", resp.status())));
+    }
     let ok = resp.status().is_success();
     let value = resp.json::<Value>().await.unwrap_or(Value::Null);
     Ok((ok, value))
 }
 
-async fn minecraft_session(client: &reqwest::Client, msa: &MsaTokens, client_id: &str) -> Result<StoredAccount, String> {
+async fn minecraft_session(client: &reqwest::Client, msa: &MsaTokens, client_id: &str) -> Result<StoredAccount, Trouble> {
     let (ok, xbl) = post_json(
         client,
         XBL_URL,
@@ -379,7 +411,7 @@ async fn minecraft_session(client: &reqwest::Client, msa: &MsaTokens, client_id:
     )
     .await?;
     if !ok {
-        return Err(xsts_message(&xsts));
+        return Err(xsts_message(&xsts).into());
     }
     let xsts_token = xsts["Token"].as_str().ok_or("Xbox не выдал токен")?;
     let uhs = xsts["DisplayClaims"]["xui"][0]["uhs"].as_str().ok_or("Xbox не выдал данные игрока")?;
@@ -393,7 +425,7 @@ async fn minecraft_session(client: &reqwest::Client, msa: &MsaTokens, client_id:
     .await?;
     if !ok {
         let msg = mc["errorMessage"].as_str().or(mc["detail"].as_str()).unwrap_or("сервер Minecraft отказал");
-        return Err(format!("Minecraft: {msg}"));
+        return Err(format!("Minecraft: {msg}").into());
     }
     let mc_token = mc["access_token"].as_str().ok_or("Minecraft не выдал токен")?.to_string();
     let expires_in = mc["expires_in"].as_i64().unwrap_or(86_400);
@@ -403,12 +435,15 @@ async fn minecraft_session(client: &reqwest::Client, msa: &MsaTokens, client_id:
         .bearer_auth(&mc_token)
         .send()
         .await
-        .map_err(|e| format!("Minecraft недоступен: {e}"))?;
+        .map_err(|e| Trouble::Lost(format!("Minecraft недоступен: {e}")))?;
+    if resp.status().is_server_error() {
+        return Err(Trouble::Lost(format!("Minecraft недоступен: {}", resp.status())));
+    }
     if resp.status().as_u16() == 404 {
         return Err("На этом аккаунте нет Minecraft: Java Edition.".into());
     }
     if !resp.status().is_success() {
-        return Err(format!("Minecraft не отдал профиль (HTTP {}).", resp.status().as_u16()));
+        return Err(format!("Minecraft не отдал профиль (HTTP {}).", resp.status().as_u16()).into());
     }
     let profile: Value = resp.json().await.map_err(|e| e.to_string())?;
     let uuid = profile["id"].as_str().ok_or("В профиле нет id")?.replace('-', "");
@@ -478,37 +513,73 @@ pub async fn login(page_text: AuthPageText) -> Result<AccountDto, String> {
     Ok(dto)
 }
 
+async fn renew(stored: &StoredAccount) -> Result<StoredAccount, Trouble> {
+    let client = http()?;
+    let client_id = if stored.msa_client_id.is_empty() { client_id()? } else { stored.msa_client_id.clone() };
+    let msa = token_request(
+        &client,
+        form_encode(&[
+            ("client_id", &client_id),
+            ("grant_type", "refresh_token"),
+            ("refresh_token", &stored.refresh_token),
+            ("scope", SCOPE),
+        ]),
+    )
+    .await
+    .map_err(|e| match e {
+        Trouble::Refused(text) => Trouble::Refused(format!("Вход устарел, войди в аккаунт заново. ({text})")),
+        lost => lost,
+    })?;
+    let msa = MsaTokens {
+        refresh: if msa.refresh.is_empty() { stored.refresh_token.clone() } else { msa.refresh },
+        access: msa.access,
+    };
+    let renewed = minecraft_session(&client, &msa, &client_id).await?;
+    account_store::upsert(renewed.clone())?;
+    Ok(renewed)
+}
+
+fn playable(account: StoredAccount) -> PlayableAccount {
+    PlayableAccount {
+        uuid_hyphens: hyphenate(&account.uuid),
+        name: account.name,
+        token: account.minecraft_token,
+    }
+}
+
+fn still_valid(account: &StoredAccount) -> bool {
+    account.minecraft_expires_at - TOKEN_SAFETY_SECS > Utc::now().timestamp()
+}
+
+fn without_network(stored: StoredAccount, trouble: Trouble) -> Result<PlayableAccount, String> {
+    match trouble {
+        Trouble::Lost(_) if !stored.name.is_empty() => Ok(playable(stored)),
+        other => Err(other.into()),
+    }
+}
+
+async fn session_server_answers() -> bool {
+    let Ok(client) = http() else { return false };
+    client.get(SESSION_URL).timeout(std::time::Duration::from_secs(4)).send().await.is_ok()
+}
+
 pub async fn ensure_playable(uuid: &str) -> Result<PlayableAccount, String> {
     let stored = account_store::get(uuid).ok_or("Аккаунт не найден — войди заново.")?;
-    let fresh = if stored.minecraft_expires_at - TOKEN_SAFETY_SECS > Utc::now().timestamp() {
-        stored
-    } else {
-        let client = http()?;
-        let client_id = if stored.msa_client_id.is_empty() { client_id()? } else { stored.msa_client_id.clone() };
-        let msa = token_request(
-            &client,
-            form_encode(&[
-                ("client_id", &client_id),
-                ("grant_type", "refresh_token"),
-                ("refresh_token", &stored.refresh_token),
-                ("scope", SCOPE),
-            ]),
-        )
-        .await
-        .map_err(|e| format!("Вход устарел, войди в аккаунт заново. ({e})"))?;
-        let msa = MsaTokens {
-            refresh: if msa.refresh.is_empty() { stored.refresh_token.clone() } else { msa.refresh },
-            access: msa.access,
-        };
-        let renewed = minecraft_session(&client, &msa, &client_id).await?;
-        account_store::upsert(renewed.clone())?;
-        renewed
-    };
-    Ok(PlayableAccount {
-        uuid_hyphens: hyphenate(&fresh.uuid),
-        name: fresh.name,
-        token: fresh.minecraft_token,
-    })
+    if still_valid(&stored) {
+        return Ok(playable(stored));
+    }
+    Ok(playable(renew(&stored).await?))
+}
+
+pub async fn for_launch(uuid: &str) -> Result<(PlayableAccount, bool), String> {
+    let stored = account_store::get(uuid).ok_or("Аккаунт не найден — войди заново.")?;
+    if still_valid(&stored) {
+        return Ok((playable(stored), !session_server_answers().await));
+    }
+    match renew(&stored).await {
+        Ok(fresh) => Ok((playable(fresh), false)),
+        Err(trouble) => without_network(stored, trouble).map(|account| (account, true)),
+    }
 }
 
 fn hyphenate(hex: &str) -> String {
@@ -524,6 +595,31 @@ pub fn accounts() -> Vec<AccountDto> {
 
 pub fn remove(uuid: &str) -> Result<(), String> {
     account_store::remove(uuid)
+}
+
+#[cfg(test)]
+mod launch_tests {
+    use super::*;
+
+    fn stored(name: &str) -> StoredAccount {
+        StoredAccount {
+            uuid: "069a79f444e94726a5befca90e38aaf5".into(),
+            name: name.into(),
+            minecraft_token: "old".into(),
+            minecraft_expires_at: 0,
+            refresh_token: String::new(),
+            provider: String::new(),
+            client_token: String::new(),
+            msa_client_id: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_lost_network_still_lets_a_known_account_play() {
+        assert_eq!(without_network(stored("Vasya"), Trouble::Lost("сеть".into())).ok().unwrap().name, "Vasya");
+        assert!(without_network(stored("Vasya"), Trouble::Refused("вход отозван".into())).is_err());
+        assert!(without_network(stored(""), Trouble::Lost("сеть".into())).is_err());
+    }
 }
 
 #[cfg(test)]

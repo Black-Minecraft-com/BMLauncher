@@ -7,16 +7,25 @@ use sha2::{Digest, Sha256};
 use serde_json::{json, Value};
 
 use crate::launcher::cosmetics::{self, AccountRef, Owner};
+use crate::launcher::launcher_log;
 use crate::launcher::skins;
 
 const SKIN_FILE: &str = "pseudo-skin.png";
 const KEY: &str = "pseudoSkin";
+const LENT: &str = "lent";
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SIDE: u32 = 4096;
 const SHARE_SIDE: u32 = 1024;
 const LIBRARY_DIR: &str = "pseudo-skins";
 const LIBRARY_INDEX: &str = "index.json";
 const LIBRARY_MAX: usize = 200;
+const GREETER: &[u8] = include_bytes!("../../../static/skins/wide/claw.png");
+const OFFICIAL: [&[u8]; 4] = [
+    GREETER,
+    include_bytes!("../../../static/skins/slim/claw.png"),
+    include_bytes!("../../../static/skins/wide/scratch.png"),
+    include_bytes!("../../../static/skins/slim/scratch.png"),
+];
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -269,9 +278,62 @@ pub fn pseudo_skin_share(account: AccountRef, share: bool) -> Result<PseudoSkinD
     set_share(&offline_file(&account)?, share)
 }
 
+fn lost(file: &Path) -> bool {
+    if matches!(file.try_exists(), Ok(false)) {
+        return true;
+    }
+    if slim_in(&cosmetics::read_config(file)).is_none() {
+        return false;
+    }
+    match std::fs::read(png_beside(file)) {
+        Ok(bytes) => !skins::png_size(&bytes).is_some_and(|(w, h)| fits(w, h)),
+        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+    }
+}
+
+pub fn ensure(file: &Path) -> Result<bool, String> {
+    if !lost(file) {
+        return Ok(false);
+    }
+    put(file, GREETER, false).map(|_| true)
+}
+
+pub fn lend(file: &Path, bytes: &[u8], slim: bool) -> Result<(), String> {
+    put(file, bytes, slim)?;
+    let mut config = cosmetics::read_config(file);
+    if let Some(entry) = config.get_mut(KEY).and_then(Value::as_object_mut) {
+        entry.insert("share".into(), Value::Bool(false));
+        entry.insert(LENT.into(), Value::Bool(true));
+    }
+    store(file, config)
+}
+
+pub fn is_lent(file: &Path) -> bool {
+    cosmetics::read_config(file).get(KEY).and_then(|entry| entry.get(LENT)).and_then(Value::as_bool).unwrap_or(false)
+}
+
+pub fn take_back(file: &Path) -> Result<(), String> {
+    if file.exists() { drop_skin(file) } else { Ok(()) }
+}
+
+pub fn stock(game: &Path) -> Result<(), String> {
+    let dir = game.join("bm-cosmetics").join("skins");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    for bytes in OFFICIAL {
+        let file = dir.join(format!("{}.png", content_hash(bytes)));
+        if std::fs::read(&file).ok().as_deref() != Some(bytes) {
+            cosmetics::write_atomic(&file, bytes)?;
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn pseudo_skin_state(account: AccountRef) -> Result<PseudoSkinDto, String> {
     let file = offline_file(&account)?;
+    if let Err(e) = ensure(&file) {
+        launcher_log::append_line(&format!("Скин: «Коготь» не надет — {e}"));
+    }
     if let Ok(dir) = library_dir() {
         remember_current(&dir, &file);
     }
@@ -299,18 +361,6 @@ pub fn pseudo_skin_set(account: AccountRef, png_base64: String, variant: String)
         let _ = remember(&dir, &bytes, slim);
     }
     Ok(dto)
-}
-
-fn greet(file: &Path, bytes: &[u8]) -> Result<PseudoSkinDto, String> {
-    if file.exists() {
-        return Ok(read(file));
-    }
-    put(file, bytes, false)
-}
-
-#[tauri::command]
-pub fn pseudo_skin_greet(account: AccountRef, png_base64: String) -> Result<PseudoSkinDto, String> {
-    greet(&offline_file(&account)?, &decode(&png_base64)?)
 }
 
 #[tauri::command]
@@ -343,16 +393,63 @@ mod tests {
     }
 
     #[test]
-    fn greeting_dresses_only_a_brand_new_nick() {
-        let file = folder("greet").join("offline-new").join("cosmetics.json");
-        let first = header(64, 64);
-        assert!(greet(&file, &first).unwrap().data_url.is_some());
+    fn a_nick_without_a_skin_gets_the_claw_and_keeps_its_own_choice() {
+        let file = folder("ensure").join("offline-new").join("cosmetics.json");
+        assert!(ensure(&file).unwrap());
         assert!(present(&file));
-        put(&file, &header(128, 128), true).unwrap();
-        assert_eq!(greet(&file, &first).unwrap().variant, "slim");
+        assert_eq!(std::fs::read(png_beside(&file)).unwrap(), GREETER);
+        assert!(!ensure(&file).unwrap());
+        let own = header(128, 128);
+        put(&file, &own, true).unwrap();
+        assert!(!ensure(&file).unwrap());
+        assert_eq!(std::fs::read(png_beside(&file)).unwrap(), own);
         drop_skin(&file).unwrap();
-        assert!(greet(&file, &first).unwrap().data_url.is_none());
+        assert!(!ensure(&file).unwrap());
         assert!(!present(&file));
+    }
+
+    #[test]
+    fn a_missing_or_broken_picture_is_put_back() {
+        let file = folder("repair").join("offline-old").join("cosmetics.json");
+        for broken in [None, Some(&b""[..]), Some(&b"not a picture"[..])] {
+            put(&file, &header(64, 64), true).unwrap();
+            match broken {
+                Some(bytes) => std::fs::write(png_beside(&file), bytes).unwrap(),
+                None => std::fs::remove_file(png_beside(&file)).unwrap(),
+            }
+            assert!(ensure(&file).unwrap());
+            assert_eq!(std::fs::read(png_beside(&file)).unwrap(), GREETER);
+        }
+    }
+
+    #[test]
+    fn a_licensed_skin_is_lent_only_while_there_is_no_network() {
+        let file = folder("lend").join("ms-one").join("cosmetics.json");
+        take_back(&file).unwrap();
+        assert!(!file.exists());
+        lend(&file, &header(64, 64), true).unwrap();
+        assert!(present(&file));
+        assert!(is_lent(&file));
+        assert!(!shared_in(&cosmetics::read_config(&file)));
+        take_back(&file).unwrap();
+        assert!(!present(&file));
+    }
+
+    #[test]
+    fn official_skins_wait_in_the_game_without_the_network() {
+        let game = folder("stock");
+        stock(&game).unwrap();
+        let dir = game.join("bm-cosmetics").join("skins");
+        for bytes in OFFICIAL {
+            assert!(shareable(bytes));
+            let file = dir.join(format!("{}.png", content_hash(bytes)));
+            assert_eq!(std::fs::read(&file).unwrap(), bytes);
+            std::fs::write(&file, b"broken").unwrap();
+        }
+        stock(&game).unwrap();
+        for bytes in OFFICIAL {
+            assert_eq!(std::fs::read(dir.join(format!("{}.png", content_hash(bytes)))).unwrap(), bytes);
+        }
     }
 
     #[test]

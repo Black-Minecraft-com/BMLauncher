@@ -165,7 +165,7 @@ impl Player {
         let Some(uuid) = &auth.uuid else {
             return vec![offline];
         };
-        let kind = if auth.agent.is_some() { Kind::Ely } else { Kind::Microsoft };
+        let kind = if auth.ely { Kind::Ely } else { Kind::Microsoft };
         vec![Self { owner, kind, id: uuid.replace('-', ""), name: auth.name.clone(), token: auth.token.clone() }, offline]
     }
 
@@ -351,14 +351,14 @@ mod tests {
         assert!(!offline[0].claim("k", &crown(), None, false).await.unwrap().to_string().contains("Vasya"));
         let mark = SentSkin { hash: "ab".into(), slim: true };
         assert_eq!(offline[0].claim("k", &crown(), Some(&mark), false).await.unwrap()["skin"]["slim"], true);
-        let auth = LaunchAuth { name: "Vasya".into(), uuid: Some("069a79f4-44e9-4726-a5be-fca90e38aaf5".into()), token: "SECRET".into(), agent: None };
+        let auth = LaunchAuth { name: "Vasya".into(), uuid: Some("069a79f4-44e9-4726-a5be-fca90e38aaf5".into()), token: "SECRET".into(), agent: None, ely: false, unplugged: false };
         let licensed = Player::of(&auth);
         assert_eq!(licensed.iter().map(|p| p.kind).collect::<Vec<_>>(), [Kind::Microsoft, Kind::Offline]);
         assert_eq!(licensed[1].id, offline[0].id);
         assert_eq!(licensed[0].owner, licensed[1].owner);
         assert_ne!(licensed[1].owner, offline[0].owner);
         assert!(licensed[1].token.is_empty());
-        assert_eq!(Player::of(&LaunchAuth { agent: Some("-javaagent".into()), ..auth })[0].kind, Kind::Ely);
+        assert_eq!(Player::of(&LaunchAuth { ely: true, ..auth })[0].kind, Kind::Ely);
     }
 
     #[tokio::test]

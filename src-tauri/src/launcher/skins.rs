@@ -213,6 +213,19 @@ fn texture_key(url: &str) -> String {
     url.rsplit('/').next().unwrap_or(url).to_string()
 }
 
+pub fn kept_skin(uuid: &str) -> Option<(Vec<u8>, bool)> {
+    let bare = uuid.replace('-', "");
+    let profile = cached_profile(&bare, None).or_else(|| cached_profile(uuid, None))?;
+    let (url, variant) = active_skin(&profile)?;
+    let key = texture_key(&url);
+    if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let bytes = std::fs::read(cache_dir().ok()?.join(format!("{key}.png"))).ok()?;
+    png_size(&bytes)?;
+    Some((bytes, variant == "slim"))
+}
+
 async fn texture_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
     let key = texture_key(url);
     let safe = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric());

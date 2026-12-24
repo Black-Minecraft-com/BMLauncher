@@ -241,7 +241,10 @@ pub async fn refresh(retry: bool) -> Result<(), String> {
         Some((at, false)) if !retry && at.elapsed() < REST_AFTER_FAILURE => return if known { Ok(()) } else { Err("списка мода ещё нет".into()) },
         _ => {}
     }
-    let got = fetch(LIST_URL, LIST_LIMIT).await.and_then(|raw| ModList::parse(&raw));
+    let mut got = fetch(LIST_URL, LIST_LIMIT).await.and_then(|raw| ModList::parse(&raw));
+    if got.is_err() && !known {
+        got = fetch(LIST_URL, LIST_LIMIT).await.and_then(|raw| ModList::parse(&raw));
+    }
     let outcome = match got {
         Ok(list) => shelf(|s, dir| s.accept(dir, list))?,
         Err(e) => Err(e),
@@ -278,6 +281,39 @@ pub async fn bring(app: &AppHandle, version_id: &str) -> Result<(), String> {
         }
         Err(e) => Err(e),
     }
+}
+
+pub async fn stock(version_id: &str) {
+    if loader_of(version_id).is_none() || stored(version_id).is_some() {
+        return;
+    }
+    let got = async {
+        refresh(false).await?;
+        let Some(file) = shelf(|s, _| s.list.as_ref().and_then(|list| list.pick(version_id)).map(|(file, _)| file.clone()))? else {
+            return Ok(false);
+        };
+        let bytes = download(&file).await?;
+        write_atomic(&folder()?.join(&file.file), &bytes).map(|()| true)
+    }
+    .await;
+    match got {
+        Ok(true) => launcher_log::append_line(&format!("Косметика: мод для {version_id} скачан заранее, скин будет и без интернета")),
+        Ok(false) => {}
+        Err::<bool, String>(e) => launcher_log::append_line(&format!("Косметика: мод для {version_id} заранее не скачался — {e}")),
+    }
+}
+
+pub fn stock_installed() {
+    tauri::async_runtime::spawn(async {
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        let Ok(home) = crate::launcher::home::load_home() else { return };
+        let Ok(root) = crate::launcher::paths::resolve_minecraft_data_root(home.minecraft_directory.as_deref()) else { return };
+        let Ok(entries) = std::fs::read_dir(root.join("versions")) else { return };
+        let versions: Vec<String> = entries.flatten().filter_map(|entry| entry.file_name().into_string().ok()).collect();
+        for version in versions {
+            stock(&version).await;
+        }
+    });
 }
 
 pub fn stored(version_id: &str) -> Option<(Vec<u8>, String)> {

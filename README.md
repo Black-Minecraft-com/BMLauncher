@@ -19,6 +19,10 @@
 
 Мод косметики лежит отдельно: [BM-Cosmetics](https://github.com/Black-Minecraft-com/BM-Cosmetics)
 
+## Вопросы, баги, идеи
+
+[Написать нам](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose): выбери, что у тебя, и заполни пару полей.
+
 ## Собрать самому
 
 Нужны Node.js, Rust и [то, что просит Tauri](https://tauri.app/start/prerequisites/).
@@ -54,3 +58,5 @@ To build it: `npm ci`, then `node scripts/default-skins.mjs` (downloads the defa
 The code is under [GPL-3.0](LICENSE). The licence does not cover the BM Launcher name, the logo, Pixel, the “Claw” and “Scratch” skins, the team photos or the cosmetics art. A fork needs its own name, logo and Microsoft app ID (`BLAU_MSA_CLIENT_ID`).
 
 BM Launcher is not affiliated with Mojang or Microsoft. Minecraft belongs to Mojang.
+
+**Questions, bugs, ideas:** [write to us](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose).
