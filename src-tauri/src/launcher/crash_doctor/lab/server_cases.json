@@ -1,0 +1,15 @@
+[
+  { "name": "плагину не хватает другого", "log": ["[ERROR]: Could not load 'plugins/ShopPlus.jar' in folder 'plugins'", "org.bukkit.plugin.UnknownDependencyException: Unknown/missing dependency plugins: [Vault]."], "kind": "missingPlugin", "who": "ShopPlus" },
+  { "name": "плагину нужна java новее", "log": ["[ERROR]: Could not load 'plugins/Warps.jar' in folder 'plugins'", "java.lang.UnsupportedClassVersionError: net/warps/Warps has been compiled by a more recent version of the Java Runtime (class file version 65.0)"], "kind": "oldJava", "who": "Warps" },
+  { "name": "два файла одного плагина", "log": ["[ERROR]: Ambiguous plugin name `Homes' for files `plugins/Homes-1.jar' and `plugins/Homes-2.jar' in `plugins'"], "kind": "samePlugin", "who": "plugins/Homes-1.jar" },
+  { "name": "мод вместо плагина", "log": ["[ERROR]: Could not load 'plugins/lamps-fabric.jar' in folder 'plugins'", "org.bukkit.plugin.InvalidPluginException: Jar does not contain plugin.yml"], "kind": "notPlugin", "who": "lamps-fabric" },
+  { "name": "плагин не включился", "log": ["[ERROR]: Error occurred while enabling Homes v2.1 (Is it up to date?)", "java.lang.NullPointerException"], "kind": "pluginError", "who": "Homes" },
+  { "name": "плагин ошибся в игре", "log": ["[ERROR]: Could not pass event PlayerJoinEvent to Warps v1.0", "java.lang.IllegalStateException"], "kind": "pluginError", "who": "Warps" },
+  { "name": "порт занят", "log": ["[WARN]: **** FAILED TO BIND TO PORT!", "[WARN]: The exception was: java.net.BindException: Address already in use"], "kind": "portBusy" },
+  { "name": "не приняты правила", "log": ["[INFO]: You need to agree to the EULA in order to run the server. Go to eula.txt for more info."], "kind": "eula" },
+  { "name": "зашли мимо velocity", "log": ["[INFO]: Disconnecting Vasya: This server requires you to connect with Velocity."], "kind": "proxyForwarding" },
+  { "name": "bungee без пересылки адресов", "log": ["[INFO]: Disconnecting Vasya: If you wish to use IP forwarding, please enable it in your BungeeCord config as well!"], "kind": "proxyForwarding" },
+  { "name": "битый чанк на сервере", "log": ["[ERROR]: Exception loading chunk", "java.io.EOFException"], "kind": "brokenWorld" },
+  { "name": "обычный запуск", "log": ["[INFO]: Enabling Homes v2.1", "[INFO]: Done (4.1s)! For help, type \"help\""] },
+  { "name": "игрок написал про порт", "log": ["[INFO]: <Vasya> у меня FAILED TO BIND TO PORT"] }
+]

@@ -1,0 +1,17 @@
+[
+  {"id":"quiet","name":{"ru_ru":"Без эффектов","en_us":"No effects"},"particle":"","motion":"scatter","rate":0,"color":"#6b5a64"},
+  {"id":"glitter","name":{"ru_ru":"Блёстки","en_us":"Glitter"},"particle":"dust","motion":"scatter","rate":0.9,"color":"#ffe9a0"},
+  {"id":"spiral","name":{"ru_ru":"Спираль","en_us":"Spiral"},"particle":"dust","motion":"swirl","rate":1.6,"color":"#c9a0ff"},
+  {"id":"hearts","name":{"ru_ru":"Сердечки","en_us":"Hearts"},"particle":"heart","motion":"scatter","rate":0.12,"color":"#e8305a","stamp":{"art":[".aa...aa.","abba.abba","abbbbbbba","abbbbbbba",".abbbbba.","..abbba..","...aba...","....a...."],"colors":{"a":"#a8123a","b":"#ff5a86"}}},
+  {"id":"stars","name":{"ru_ru":"Звёздочки","en_us":"Stars"},"particle":"end_rod","motion":"scatter","rate":0.22,"color":"#fffdf0"},
+  {"id":"comets","name":{"ru_ru":"Кометы","en_us":"Comets"},"particle":"end_rod","motion":"swirl","rate":0.8,"color":"#9fd0ff"},
+  {"id":"embers","name":{"ru_ru":"Угольки","en_us":"Embers"},"particle":"small_flame","motion":"scatter","rate":0.4,"color":"#ff9d2b","stamp":{"art":["....a....","...aba...","...aba...","aaabcbaaa",".abcccba.","..abcba..",".abaaaba.",".aa...aa.",".a.....a."],"colors":{"a":"#3a1608","b":"#ff6a1a","c":"#ffd34a"}}},
+  {"id":"firering","name":{"ru_ru":"Огненное кольцо","en_us":"Ring of fire"},"particle":"small_flame","motion":"swirl","rate":1.2,"color":"#e0480c"},
+  {"id":"souls","name":{"ru_ru":"Огоньки душ","en_us":"Soul fire"},"particle":"soul_fire_flame","motion":"swirl","rate":0.8,"color":"#3fd2f0"},
+  {"id":"petals","name":{"ru_ru":"Лепестки","en_us":"Petals"},"particle":"cherry_leaves","motion":"scatter","rate":0.25,"color":"#f7b6d0"},
+  {"id":"frost","name":{"ru_ru":"Снежинки","en_us":"Snowflakes"},"particle":"snowflake","motion":"scatter","rate":0.4,"color":"#d8f2ff","stamp":{"art":["....a....",".a..a..a.","..a.a.a..","...aaa...","aaaabaaaa","...aaa...","..a.a.a..",".a..a..a.","....a...."],"colors":{"a":"#7fd3ff","b":"#ffffff"}}},
+  {"id":"sparks","name":{"ru_ru":"Разряды","en_us":"Sparks"},"particle":"electric_spark","motion":"scatter","rate":0.6,"color":"#b8f0ff"},
+  {"id":"luck","name":{"ru_ru":"Удача","en_us":"Luck"},"particle":"happy_villager","motion":"scatter","rate":0.3,"color":"#59d84a"},
+  {"id":"magic","name":{"ru_ru":"Колдовство","en_us":"Witchcraft"},"particle":"witch","motion":"swirl","rate":0.8,"color":"#b04ae0"},
+  {"id":"music","name":{"ru_ru":"Нотки","en_us":"Music"},"particle":"note","motion":"scatter","rate":0.12,"color":"#7dff8c"}
+]

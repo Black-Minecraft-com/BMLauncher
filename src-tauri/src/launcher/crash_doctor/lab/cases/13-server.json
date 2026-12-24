@@ -1,0 +1,23 @@
+[
+{"name":"сервер на другой версии","source":"fabric-disconnect","loader":"fabric","game":"1.21.1","exit":0,"played":200,
+ "log":["[Render thread/INFO]: Connecting to play.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Outdated client! Please use 1.21.4","[Render thread/INFO]: Stopping!"],
+ "expect":{"kind":"serverVersion","need":"1.21.4"}},
+{"name":"у сервера версия старее","source":"fabric-disconnect","loader":"fabric","game":"1.21.1","exit":0,"played":200,
+ "log":["[Render thread/INFO]: Connecting to play.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Outdated server! I'm still on 1.20.1","[Render thread/INFO]: Stopping!"],
+ "expect":{"kind":"serverVersion","need":"1.20.1"}},
+{"name":"сервер просит моды","source":"neoforge-messages","loader":"neoforge","game":"1.21.1","exit":0,"played":200,
+ "log":["[Render thread/INFO]: Connecting to play.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Incompatible client! Please install the following mods to join this server: gearlib","[Render thread/INFO]: Stopping!"],
+ "expect":{"kind":"serverMods"}},
+{"name":"вход устарел","source":"login-verify","loader":"fabric","game":"1.21.1","exit":0,"played":200,
+ "log":["[Render thread/INFO]: Connecting to play.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Failed to log in: Invalid session (Try restarting your game and the launcher)","[Render thread/INFO]: Stopping!"],
+ "expect":{"kind":"loginStale"}},
+{"name":"потом зашёл нормально","source":"own","loader":"fabric","game":"1.21.1","exit":0,"played":2000,
+ "log":["[Render thread/INFO]: Connecting to a.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Outdated client! Please use 1.21.4","[Render thread/INFO]: Connecting to b.example.test, 25565","[Render thread/INFO]: [CHAT] привет","[Render thread/INFO]: Stopping!"]},
+{"name":"сервер перезапустился","source":"fabric-disconnect","loader":"fabric","game":"1.21.1","exit":0,"played":2000,
+ "log":["[Render thread/INFO]: Connecting to a.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Server closed","[Render thread/INFO]: Stopping!"]},
+{"name":"кикнул админ","source":"fabric-disconnect","loader":"fabric","game":"1.21.1","exit":0,"played":2000,
+ "log":["[Render thread/INFO]: Connecting to a.example.test, 25565","[Render thread/WARN]: Client disconnected with reason: Kicked by an operator","[Render thread/INFO]: Stopping!"]},
+{"name":"сервер не отвечает","source":"minecraft-crash","loader":"fabric","game":"1.21.1","exit":0,"played":100,
+ "log":["[Render thread/INFO]: Connecting to a.example.test, 25565","[Server Connector #1/ERROR]: Couldn't connect to server","io.netty.channel.AbstractChannel$AnnotatedConnectException: Connection refused: getsockopt: a.example.test/10.0.0.1:25565","[Render thread/INFO]: Stopping!"]},
+{"name":"у сервера есть вещи из модов, которых нет у игрока","source":"fabric-registry-sync","loader":"fabric","game":"1.21.1","exit":0,"played":300,"log":["[Render thread/INFO]: Sound engine started","[Render thread/INFO]: Connecting to play.example.org, 25565","[Render thread/WARN]: Client disconnected with reason: Received 12 registry entries that are unknown to this client.","This is usually caused by a mismatched mod set between the client and server. See the client logs for more details.","[Render thread/INFO]: Stopping!"],"expect":{"kind":"serverMods","sure":"likely"}}
+]

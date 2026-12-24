@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BM Launcher</title>
+<style>
+:root {
+	--bg: #16181c;
+	--surface: #202329;
+	--text: #e6e6e6;
+	--strong: #ffffff;
+	--soft: #a3a8b0;
+	--muted: #6d727b;
+	--accent: #ec7fab;
+	--ok: #3fcf6e;
+	--bad: #f07178;
+	--pixel-bg: #3a3125;
+	--pixel-fg: #f2c98a;
+	--glass: inset 0 1px 3px rgb(255 255 255 / 0.1), inset 0 16px 28px -18px rgb(255 255 255 / 0.12), 0 18px 50px -20px rgb(0 0 0 / 0.6);
+}
+@media (prefers-color-scheme: light) {
+	:root {
+		--bg: #f3f4f6;
+		--surface: #ffffff;
+		--text: #23262b;
+		--strong: #0d0f12;
+		--soft: #4c525b;
+		--muted: #80868f;
+		--accent: #e0659f;
+		--ok: #1f9d55;
+		--bad: #d64550;
+		--pixel-bg: #f6e7cf;
+		--pixel-fg: #8a5a17;
+		--glass: inset 0 1px 3px rgb(255 255 255 / 0.9), 0 18px 50px -24px rgb(20 24 30 / 0.25), 0 0 0 1px rgb(20 24 30 / 0.04);
+	}
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 22px;
+	margin: 0;
+	padding: 24px 16px;
+	background: var(--bg);
+	color: var(--text);
+	font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--strong);
+	font-size: 18px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+.brand img { width: 30px; height: 30px; }
+.card {
+	width: 100%;
+	max-width: 420px;
+	padding: 30px 28px 26px;
+	border-radius: 18px;
+	background: var(--surface);
+	box-shadow: var(--glass);
+	text-align: center;
+	animation: rise 0.35s ease both;
+}
+.mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 58px;
+	height: 58px;
+	margin-bottom: 14px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--tone) 16%, transparent);
+	color: var(--tone);
+}
+.mark svg { width: 28px; height: 28px; }
+.card--ok { --tone: var(--ok); }
+.card--fail { --tone: var(--bad); }
+h1 {
+	margin: 0 0 6px;
+	color: var(--strong);
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+.lead { margin: 0; color: var(--soft); }
+.pixel {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 22px;
+	padding: 8px 14px 8px 8px;
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--pixel-bg) 45%, transparent);
+	color: var(--soft);
+	font-size: 13px;
+	text-align: left;
+}
+.pixel__face {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background: var(--pixel-bg);
+	color: var(--pixel-fg);
+}
+.pixel__face svg { width: 17px; height: 17px; }
+.foot { color: var(--muted); font-size: 12px; }
+@keyframes rise {
+	from { opacity: 0; transform: translateY(8px); }
+	to { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="brand"><img src="data:image/png;base64,{{LOGO}}" alt="">BM Launcher</div>
+<main class="card card--{{KIND}}">
+	<div class="mark" aria-hidden="true">{{ICON}}</div>
+	<h1>{{TITLE}}</h1>
+	<p class="lead">{{TEXT}}</p>
+	<div class="pixel">
+		<span class="pixel__face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg></span>
+		<span>{{PIXEL}}</span>
+	</div>
+</main>
+<div class="foot">{{CLOSE}}</div>
+</body>
+</html>

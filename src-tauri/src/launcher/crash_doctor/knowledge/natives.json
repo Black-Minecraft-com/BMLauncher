@@ -1,0 +1,12 @@
+[
+  { "starts": "atio6axx", "who": "AMD", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "atioglxx", "who": "AMD", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "amdxx64", "who": "AMD", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "nvoglv", "who": "NVIDIA", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "libnvidia", "who": "NVIDIA", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "libGLX_nvidia", "who": "NVIDIA", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "ig", "ends": "icd64.dll", "who": "Intel", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "ig", "ends": "icd32.dll", "who": "Intel", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "libgallium", "who": "Mesa", "kind": "graphics", "source": "sodium-drivers" },
+  { "starts": "RTSSHooks", "who": "RivaTuner", "kind": "overlay", "source": "sodium-known" }
+]

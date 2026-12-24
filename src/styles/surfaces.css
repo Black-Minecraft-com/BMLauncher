@@ -1,0 +1,32 @@
+.app-bg {
+	position: fixed;
+	inset: 0;
+	background: var(--ui-bg);
+	pointer-events: none;
+	z-index: 0;
+}
+
+.surface-card {
+	position: relative;
+	z-index: 1;
+	padding: var(--space-lg) var(--space-lg) 22px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	backdrop-filter: blur(var(--blur-surface));
+	-webkit-backdrop-filter: blur(var(--blur-surface));
+	box-shadow: var(--shadow-card);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+	width: 100%;
+}
+
+.surface-card--compact {
+	max-width: 520px;
+}
+
+.surface-card--fluid {
+	flex: 1;
+	align-self: stretch;
+	min-height: 120px;
+}

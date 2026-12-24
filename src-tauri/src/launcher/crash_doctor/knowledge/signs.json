@@ -1,0 +1,13 @@
+[
+  { "id": "no-opengl", "kind": "graphics", "any": ["GLFW error 65542", "The driver does not appear to support OpenGL", "Pixel format not accelerated"], "sure": "sure", "source": "glfw-65542" },
+  { "id": "old-opengl", "kind": "graphics", "any": ["GLFW error 65543"], "sure": "likely", "source": "glfw-65542" },
+  { "id": "antivirus", "kind": "antivirus", "any": ["contains a virus or potentially unwanted software", "содержит вирус или потенциально нежелательную программу"], "sure": "sure", "source": "antivirus-mod" },
+  { "id": "disk-full", "kind": "diskFull", "any": ["There is not enough space on the disk", "No space left on device", "Недостаточно места на диске"], "sure": "sure", "source": "windows-codes" },
+  { "id": "system-memory", "kind": "systemMemory", "any": ["insufficient memory for the Java Runtime Environment", "unable to create native thread", "paging file is too small", "Файл подкачки слишком мал", "errno=1455"], "sure": "sure", "source": "native-memory" },
+  { "id": "session-lock", "kind": "fileBusy", "any": ["session.lock: already locked"], "sure": "sure", "source": "session-lock" },
+  { "id": "file-busy", "kind": "fileBusy", "any": ["it is being used by another process", "этот файл занят другим процессом"], "sure": "sure", "source": "windows-codes" },
+  { "id": "no-access", "kind": "noAccess", "any": ["java.nio.file.AccessDeniedException", "(Access is denied)", "(Отказано в доступе)", "(Permission denied)"], "sure": "likely", "source": "windows-codes" },
+  { "id": "shader", "kind": "shaders", "any": ["ShaderCompileException"], "sure": "likely", "source": "iris-shaders" },
+  { "id": "level-dat", "kind": "brokenWorld", "any": ["level.dat"], "also": ["Exception"], "sure": "likely", "source": "region-fixer" },
+  { "id": "chunk", "kind": "brokenWorld", "any": ["Exception loading chunk", "Unexpected end of ZLIB input stream", "Failed to load world data"], "sure": "likely", "source": "region-fixer" }
+]

@@ -1,0 +1,21 @@
+[
+{"name":"не хватило кучи","source":"codex","loader":"fabric","game":"1.21.1",
+ "log":["Exception in thread \"Render thread\" java.lang.OutOfMemoryError: Java heap space"],
+ "expect":{"kind":"outOfMemory","step":"moreMemory","auto":true}},
+{"name":"не хватило памяти в отчёте","source":"codex","loader":"forge","game":"1.20.1","played":4000,
+ "report":["---- Minecraft Crash Report ----","Description: Exception in server tick loop","java.lang.OutOfMemoryError: Java heap space"],
+ "expect":{"kind":"outOfMemory","step":"moreMemory","auto":false}},
+{"name":"попросили больше чем есть","source":"minecraft-crash","loader":"fabric","game":"1.21.1",
+ "log":["Error occurred during initialization of VM","Could not reserve enough space for 33554432KB object heap"],
+ "expect":{"kind":"tooMuchMemory","step":"lessMemory","auto":true}},
+{"name":"кончилась память компьютера","source":"native-memory","loader":"neoforge","game":"1.21.1",
+ "log":["[Worker-Main-3/INFO]: Loading"],
+ "jvm":["#","# There is insufficient memory for the Java Runtime Environment to continue.","# Native memory allocation (mmap) failed to map 264241152 bytes. Error detail: G1 virtual space"],
+ "expect":{"kind":"systemMemory","sure":"sure"}},
+{"name":"мал файл подкачки","source":"native-memory","loader":"fabric","game":"1.21.1",
+ "log":["OpenJDK 64-Bit Server VM warning: INFO: os::commit_memory(0x0000000600000000, 268435456, 0) failed; error='The paging file is too small for this operation to complete' (DOS error/errno=1455)"],
+ "expect":{"kind":"systemMemory"}},
+{"name":"мал файл подкачки по-русски","source":"native-memory","loader":"fabric","game":"1.21.1",
+ "log":["OpenJDK 64-Bit Server VM warning: INFO: os::commit_memory failed; error='Файл подкачки слишком мал для завершения операции' (DOS error/errno=1455)"],
+ "expect":{"kind":"systemMemory"}}
+]

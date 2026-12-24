@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="/favicon.png" type="image/png" />
+		<meta name="theme-color" content="#121317" />
+		<style>
+			@property --boot-line {
+				syntax: '<color>';
+				inherits: true;
+				initial-value: #ec7fab;
+			}
+			#boot-splash {
+				--u: 20px;
+				--p: 5px;
+				--boot-text-edge: #8b8e9c;
+				--boot-line-edge: color-mix(in srgb, var(--boot-line) 58%, #16121a);
+				--boot-bg: #0d0e11;
+				--boot-text: #ffffff;
+				--boot-muted: #2b2e39;
+				--boot-line: var(--ui-accent, #ec7fab);
+				--boot-fur: #2b2330;
+				--boot-fur-hi: #362c3c;
+				--boot-inner: color-mix(in srgb, var(--boot-line) 55%, var(--boot-fur));
+				--boot-eye: #c3d66a;
+				--boot-pupil: #16121a;
+				--boot-nose: color-mix(in srgb, var(--boot-line) 80%, #ffffff);
+				position: fixed;
+				inset: 0;
+				z-index: 2147483000;
+				overflow: hidden;
+				background: var(--boot-bg);
+				transition: opacity 0.35s ease;
+				animation: boot-colors 1.8s linear infinite;
+			}
+			#boot-splash[data-theme='light'] {
+				--boot-bg: #e9eaee;
+				--boot-text: #0d0f12;
+				--boot-text-edge: #6d7385;
+				--boot-muted: #b9bdc9;
+				--boot-fur: #fbf4f7;
+				--boot-fur-hi: #ffffff;
+				--boot-pupil: #2a2226;
+			}
+			#boot-splash.boot-splash--gone {
+				opacity: 0;
+				pointer-events: none;
+			}
+			.boot-splash__land {
+				position: absolute;
+				left: 0;
+				bottom: 0;
+			}
+			.boot-splash__land--far {
+				animation: boot-land 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+			}
+			.boot-splash__land--near {
+				animation: boot-land 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+			}
+			.boot-splash__spark {
+				position: absolute;
+				width: calc(var(--u) / 2);
+				height: calc(var(--u) / 2);
+				background: var(--boot-line);
+				opacity: 0;
+				animation: boot-spark 2.4s ease-in-out infinite;
+			}
+			.boot-splash__cat,
+			.boot-splash__paws {
+				position: absolute;
+				left: 50%;
+				margin-left: calc(var(--u) * -10);
+				width: calc(var(--u) * 20);
+				shape-rendering: crispEdges;
+			}
+			.boot-splash__cat {
+				bottom: calc(var(--u) * 6);
+				height: calc(var(--u) * 14);
+				animation: boot-climb 0.75s 0.18s cubic-bezier(0.25, 1.35, 0.45, 1) backwards;
+			}
+			.boot-splash__paws {
+				bottom: calc(var(--u) * 5);
+				height: calc(var(--u) * 3);
+				animation: boot-grab 0.3s 0.12s cubic-bezier(0.25, 1.5, 0.45, 1) backwards;
+			}
+			.boot-splash__eyes {
+				transform-box: fill-box;
+				transform-origin: center;
+				animation: boot-blink 3.2s 1.1s infinite;
+			}
+			.boot-splash__pupils {
+				transition: transform 0.12s steps(1);
+			}
+			.boot-splash__joy {
+				opacity: 0;
+			}
+			#boot-splash.boot-splash--happy .boot-splash__eyes {
+				opacity: 0;
+			}
+			#boot-splash.boot-splash--happy .boot-splash__joy {
+				opacity: 1;
+			}
+			.boot-splash__sign {
+				position: absolute;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: calc(var(--u) * 0.6);
+				height: calc(var(--u) * 4.8);
+			}
+			.boot-splash__name {
+				height: calc(var(--p) * 10);
+				shape-rendering: crispEdges;
+				animation: boot-rise 0.4s 0.35s ease backwards;
+			}
+			.boot-splash__bar {
+				display: flex;
+				gap: calc(var(--u) / 4);
+				animation: boot-rise 0.4s 0.45s ease backwards;
+			}
+			.boot-splash__seg {
+				width: calc(var(--u) * 1.5);
+				height: var(--u);
+				background: var(--boot-muted);
+				transition: transform 0.2s ease;
+			}
+			.boot-splash__seg--on {
+				background: var(--boot-line);
+				transform: translateY(calc(var(--u) / -8));
+			}
+			.boot-splash__seg--next {
+				animation: boot-wait 0.9s ease-in-out infinite;
+			}
+			@keyframes boot-colors {
+				16% {
+					--boot-line: #f58a4b;
+				}
+				33% {
+					--boot-line: #dfae2b;
+				}
+				50% {
+					--boot-line: #4fc987;
+				}
+				67% {
+					--boot-line: #46aef0;
+				}
+				84% {
+					--boot-line: #a07cf5;
+				}
+			}
+			@keyframes boot-land {
+				from {
+					transform: translateY(100%);
+				}
+			}
+			@keyframes boot-climb {
+				from {
+					transform: translateY(calc(var(--u) * 15));
+				}
+			}
+			@keyframes boot-grab {
+				from {
+					transform: translateY(calc(var(--u) * 4));
+				}
+			}
+			@keyframes boot-spark {
+				0%,
+				100% {
+					opacity: 0;
+				}
+				50% {
+					opacity: 0.75;
+				}
+			}
+			@keyframes boot-rise {
+				from {
+					opacity: 0;
+					transform: translateY(8px);
+				}
+				to {
+					opacity: 1;
+					transform: translateY(0);
+				}
+			}
+			@keyframes boot-blink {
+				0%,
+				92%,
+				100% {
+					transform: scaleY(1);
+				}
+				96% {
+					transform: scaleY(0.1);
+				}
+			}
+			@keyframes boot-wait {
+				0%,
+				100% {
+					background: var(--boot-muted);
+				}
+				50% {
+					background: color-mix(in srgb, var(--boot-line) 45%, transparent);
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				#boot-splash,
+				#boot-splash * {
+					animation: none;
+				}
+			}
+		</style>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div id="boot-splash" aria-hidden="true">
+			<canvas class="boot-splash__land"></canvas>
+			<canvas class="boot-splash__land boot-splash__land--far"></canvas>
+			<svg class="boot-splash__cat" viewBox="0 0 20 14"></svg>
+			<canvas class="boot-splash__land boot-splash__land--near"></canvas>
+			<svg class="boot-splash__paws" viewBox="0 0 20 3"></svg>
+			<div class="boot-splash__sign">
+				<svg class="boot-splash__name"></svg>
+				<div class="boot-splash__bar"></div>
+			</div>
+		</div>
+		<script>
+			(function () {
+				var el = document.getElementById('boot-splash');
+				if (/^\/(logwindow|kidnotice)/.test(location.pathname)) return el.remove();
+				try {
+					var t = localStorage.getItem('ui-theme');
+					var light = t === 'light' || (t !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
+					if (light) el.dataset.theme = 'light';
+				} catch (e) {}
+				var light = el.dataset.theme === 'light';
+				var paint = light
+					? { sky: ['#e9eaee', '#e4e6eb', '#edeef2'], far: ['#d3d7e0', '#cdd1db', '#d8dbe3'], near: ['#c3c8d4', '#bcc2cf', '#caced9'], top: '#aeb5c5' }
+					: { sky: ['#0d0e11', '#101116', '#0b0c0f'], far: ['#16181f', '#191b23', '#14161c'], near: ['#1d1f28', '#20232d', '#1a1c24'], top: '#2e323f' };
+				var fill = {
+					L: '--boot-line',
+					i: '--boot-inner',
+					F: '--boot-fur',
+					H: '--boot-fur-hi',
+					e: '--boot-eye',
+					p: '--boot-pupil',
+					n: '--boot-nose',
+					m: '--boot-pupil',
+					T: '--boot-text',
+					t: '--boot-text-edge',
+					l: '--boot-line-edge'
+				};
+				var ns = 'http://www.w3.org/2000/svg';
+				function put(to, rows, dx, dy) {
+					rows.forEach(function (row, y) {
+						for (var x = 0; x < row.length; x++) {
+							if (row[x] === '.') continue;
+							var r = document.createElementNS(ns, 'rect');
+							r.setAttribute('x', x + dx);
+							r.setAttribute('y', y + dy);
+							r.setAttribute('width', 1.02);
+							r.setAttribute('height', 1.02);
+							r.setAttribute('fill', 'var(' + fill[row[x]] + ')');
+							to.appendChild(r);
+						}
+					});
+				}
+				function group(to, name) {
+					var g = document.createElementNS(ns, 'g');
+					g.setAttribute('class', name);
+					to.appendChild(g);
+					return g;
+				}
+				var cat = el.querySelector('.boot-splash__cat');
+				put(
+					cat,
+					[
+						'.LL..........LL.',
+						'.LiL........LiL.',
+						'.LiiL......LiiL.',
+						'.LiiFLLLLLLFiiL.',
+						'LFFFFHHHHHHFFFFL',
+						'LFFFFFFFFFFFFFFL',
+						'LFFFFFFFFFFFFFFL',
+						'LFFFFFFFFFFFFFFL',
+						'LFFFFFFFFFFFFFFL',
+						'LFiiFFFnnFFFiiFL',
+						'LFFFFFmFFmFFFFFL',
+						'LFFFFFFmmFFFFFFL',
+						'LFFFFFFFFFFFFFFL',
+						'LFFFFFFFFFFFFFFL'
+					],
+					2,
+					0
+				);
+				var eyes = group(cat, 'boot-splash__eyes');
+				put(eyes, ['eee....eee', 'eee....eee', 'eee....eee'], 5, 5);
+				var pupils = group(eyes, 'boot-splash__pupils');
+				put(pupils, ['p......p', 'p......p'], 5, 6);
+				put(group(cat, 'boot-splash__joy'), ['.e......e.', 'e.e....e.e'], 5, 6);
+				put(el.querySelector('.boot-splash__paws'), ['.LLL............LLL.', 'LHHHL..........LHHHL', 'LFLFL..........LFLFL'], 0, 0);
+
+				var glyphs = {
+					B: ['XXXXXX.', 'XXXXXXX', 'XX...XX', 'XXXXXX.', 'XXXXXX.', 'XX...XX', 'XX...XX', 'XXXXXXX', 'XXXXXX.'],
+					M: ['XX....XX', 'XXX..XXX', 'XXXXXXXX', 'XXXXXXXX', 'XX.XX.XX', 'XX....XX', 'XX....XX', 'XX....XX', 'XX....XX'],
+					L: ['XX....', 'XX....', 'XX....', 'XX....', 'XX....', 'XX....', 'XX....', 'XXXXXX', 'XXXXXX'],
+					a: ['......', '......', '.XXXX.', '.XXXXX', '....XX', '.XXXXX', 'XX..XX', 'XXXXXX', '.XXXXX'],
+					u: ['......', '......', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XXXXXX', '.XXXXX'],
+					n: ['......', '......', 'XXXXX.', 'XXXXXX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX'],
+					c: ['......', '......', '.XXXXX', 'XXXXXX', 'XX....', 'XX....', 'XX....', 'XXXXXX', '.XXXXX'],
+					h: ['XX....', 'XX....', 'XXXXX.', 'XXXXXX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX'],
+					e: ['......', '......', '.XXXX.', 'XXXXXX', 'XX..XX', 'XXXXXX', 'XX....', 'XXXXXX', '.XXXXX'],
+					r: ['.....', '.....', 'XX.XX', 'XXXXX', 'XXX..', 'XX...', 'XX...', 'XX...', 'XX...']
+				};
+				var name = el.querySelector('.boot-splash__name');
+				var pen = 0;
+				'BM Launcher'.split('').forEach(function (ch, i) {
+					if (ch === ' ') return (pen += 4);
+					var face = i < 2 ? 'T' : 'L';
+					[face.toLowerCase(), face].forEach(function (color, k) {
+						var rows = glyphs[ch].map(function (row, y) {
+							return row.replace(/X/g, function (_, x) {
+								var covered = glyphs[ch].slice(y + 1).some(function (below) {
+									return below[x] === 'X';
+								});
+								return k === 0 && covered ? '.' : color;
+							});
+						});
+						put(name, rows, pen, 1 - k);
+					});
+					pen += glyphs[ch][0].length + 1;
+				});
+				name.setAttribute('viewBox', '0 0 ' + (pen - 1) + ' 10');
+
+				function noise(n) {
+					var v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+					return v - Math.floor(v);
+				}
+				var lands = el.querySelectorAll('canvas');
+				function layer(canvas, u, cols, rows, height, colors, top) {
+					canvas.width = cols * u;
+					canvas.height = rows * u;
+					var ctx = canvas.getContext('2d');
+					for (var x = 0; x < cols; x++) {
+						var h = height(x - Math.floor(cols / 2));
+						for (var k = 0; k < h; k++) {
+							ctx.fillStyle = top && k === h - 1 ? top : colors[noise(x * 3.1 + k * 17.3) > 0.72 ? 1 : noise(x * 7.7 + k * 5.9) > 0.8 ? 2 : 0];
+							ctx.fillRect(x * u, (rows - 1 - k) * u, u, u);
+						}
+					}
+					return ctx;
+				}
+				function hill(x) {
+					return Math.round(10 + 3 * Math.sin(x * 0.17 + 1) + 2 * Math.sin(x * 0.41));
+				}
+				function tree(ctx, u, rows, x, base, color) {
+					ctx.fillStyle = color;
+					ctx.fillRect((x + 2) * u, (rows - base - 2) * u, u, 2 * u);
+					ctx.fillRect(x * u, (rows - base - 4) * u, 5 * u, 2 * u);
+					ctx.fillRect((x + 1) * u, (rows - base - 6) * u, 3 * u, 2 * u);
+				}
+				function ground(x) {
+					var away = Math.max(0, Math.abs(x + 0.5) - 13);
+					return 6 + Math.min(4, Math.ceil(away / 4)) + (away > 6 && noise(Math.floor(x / 3)) > 0.6 ? 1 : 0);
+				}
+				function draw() {
+					var u = Math.max(8, Math.floor(Math.min(innerWidth / 40, innerHeight / 25)));
+					el.style.setProperty('--u', u + 'px');
+					el.style.setProperty('--p', Math.max(2, Math.floor(u / 4)) + 'px');
+					var cols = Math.ceil(innerWidth / u / 2) * 2 + 2;
+					var rows = Math.ceil(innerHeight / u) + 1;
+					var shift = (innerWidth - cols * u) / 2 + 'px';
+					var half = cols / 2;
+					for (var i = 0; i < lands.length; i++) lands[i].style.left = shift;
+					layer(lands[0], u, cols, rows, function () { return rows; }, paint.sky);
+					var far = layer(lands[1], u, cols, 22, hill, paint.far);
+					[-27, -17, 13, 22, 31].forEach(function (x) {
+						tree(far, u, 22, x + half, hill(x + 2) - 1, paint.far[1]);
+					});
+					var near = layer(lands[2], u, cols, 18, ground, paint.near, paint.top);
+					[-22, 17, 27, -34].forEach(function (x) {
+						tree(near, u, 18, x + half, ground(x + 2) - 1, paint.top);
+					});
+				}
+				draw();
+				addEventListener('resize', function () {
+					if (el.isConnected) draw();
+				});
+				for (var q = 0; q < 16; q++) {
+					var spark = document.createElement('i');
+					spark.className = 'boot-splash__spark';
+					spark.style.left = (q * 6.3 + noise(q) * 4).toFixed(1) + '%';
+					spark.style.top = (4 + noise(q + 40) * 38).toFixed(1) + '%';
+					spark.style.animationDelay = (noise(q + 90) * 2.4).toFixed(2) + 's';
+					el.insertBefore(spark, lands[1]);
+				}
+				var bar = el.querySelector('.boot-splash__bar');
+				for (var b = 0; b < 12; b++) {
+					var seg = document.createElement('i');
+					seg.className = 'boot-splash__seg';
+					bar.appendChild(seg);
+				}
+				window.__bootSplashFill = function (part) {
+					var segs = bar.children;
+					var on = Math.round(part * segs.length);
+					for (var k = 0; k < segs.length; k++) {
+						segs[k].classList.toggle('boot-splash__seg--on', k < on);
+						segs[k].classList.toggle('boot-splash__seg--next', k === on);
+					}
+					pupils.style.transform = 'translateX(' + Math.min(2, Math.floor(part * 3)) + 'px)';
+					el.classList.toggle('boot-splash--happy', on === segs.length);
+				};
+				window.__bootSplashFill(1 / 12);
+			})();
+		</script>
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

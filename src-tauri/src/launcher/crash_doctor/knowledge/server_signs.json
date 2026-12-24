@@ -1,0 +1,13 @@
+[
+  { "id": "plugin-needs", "kind": "missingPlugin", "all": ["Could not load '", "UnknownDependencyException"], "who": ["plugins/", ".jar"], "source": "paper-trouble" },
+  { "id": "plugin-java", "kind": "oldJava", "all": ["UnsupportedClassVersionError"], "who": ["plugins/", ".jar"], "source": "paper-trouble" },
+  { "id": "plugin-twice", "kind": "samePlugin", "all": ["Ambiguous plugin name"], "who": ["for files `", "'"], "source": "paper-trouble" },
+  { "id": "not-a-plugin", "kind": "notPlugin", "all": ["does not contain", "plugin.yml"], "who": ["plugins/", ".jar"], "source": "paper-trouble" },
+  { "id": "plugin-enable", "kind": "pluginError", "all": ["Error occurred while enabling "], "who": ["while enabling ", " v"], "source": "paper-trouble" },
+  { "id": "plugin-event", "kind": "pluginError", "all": ["Could not pass event "], "who": [" to ", " v"], "source": "paper-trouble" },
+  { "id": "port-busy", "kind": "portBusy", "all": ["FAILED TO BIND TO PORT"], "source": "paper-trouble" },
+  { "id": "eula", "kind": "eula", "all": ["You need to agree to the EULA"], "source": "paper-trouble" },
+  { "id": "proxy-forwarding", "kind": "proxyForwarding", "all": ["This server requires you to connect with Velocity"], "source": "velocity-forwarding" },
+  { "id": "proxy-bungee", "kind": "proxyForwarding", "all": ["If you wish to use IP forwarding, please enable it in your BungeeCord config"], "source": "velocity-faq" },
+  { "id": "chunk", "kind": "brokenWorld", "all": ["Exception loading chunk"], "source": "region-fixer" }
+]

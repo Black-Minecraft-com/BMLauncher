@@ -1,0 +1,130 @@
+.shell {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	height: 100%;
+	min-height: 100vh;
+	width: 100%;
+	align-items: stretch;
+}
+
+.shell__rail {
+	z-index: 2;
+	flex-shrink: 0;
+	width: var(--rail-width);
+	background: var(--color-rail);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: var(--space-sm) 0;
+}
+
+.shell__body {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	padding: var(--space-xl);
+	gap: 0;
+}
+
+.shell__page {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.view {
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+.view--home-centered {
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+}
+
+.rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-xs);
+	width: 100%;
+}
+
+.rail__hint-wrap {
+	display: flex;
+	justify-content: center;
+	width: 100%;
+}
+
+.rail__btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: var(--radius-lg);
+	border: none;
+	padding: 0;
+	background: transparent;
+	cursor: pointer;
+	text-decoration: none;
+	color: inherit;
+	font: inherit;
+	appearance: none;
+	-webkit-appearance: none;
+	transition:
+		background 0.15s ease,
+		box-shadow 0.15s ease;
+}
+
+.rail__btn:hover {
+	background: var(--color-fill);
+}
+
+.rail__btn[aria-current='page'] {
+	background: var(--color-rail-active);
+	box-shadow: inset 0 0 0 1px rgb(var(--ui-accent-rgb) / 0.22);
+}
+
+.rail__btn:disabled,
+.rail__btn.rail__btn--reserved:disabled {
+	opacity: 0.42;
+	cursor: not-allowed;
+}
+
+.rail__btn:disabled:hover,
+.rail__btn.rail__btn--reserved:disabled:hover {
+	background: transparent;
+	box-shadow: none;
+}
+
+.rail__icon {
+	display: block;
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+	opacity: 0.88;
+}
+
+.rail__btn[aria-current='page'] .rail__icon {
+	opacity: 1;
+}

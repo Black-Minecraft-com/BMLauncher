@@ -1,0 +1,22 @@
+[
+{"name":"forge два файла одного мода","source":"forge-duplicates","loader":"forge","game":"1.20.1",
+ "mods":[{"file":"mill-1.0.jar","id":"millworks","name":"Millworks","version":"1.0"},{"file":"mill-1.2.jar","id":"millworks","name":"Millworks","version":"1.2"}],
+ "log":["[main/ERROR] [ne.mi.fm.lo.UniqueModListBuilder/LOADING]: Found duplicate mods:","\tMod ID: 'millworks' from mod files: mill-1.0.jar, mill-1.2.jar","net.minecraftforge.fml.loading.EarlyLoadingException: Duplicate mods found"],
+ "expect":{"kind":"duplicateMod","mod":"millworks","sure":"sure","step":"removeDuplicate"},
+ "after":{"mods":["mill-1.2.jar"]}},
+{"name":"neoforge два файла одного мода","source":"neoforge-messages","loader":"neoforge","game":"1.21.1",
+ "mods":[{"file":"mill-1.0.jar","id":"millworks","name":"Millworks","version":"1.0"},{"file":"mill-1.2.jar","id":"millworks","name":"Millworks","version":"1.2"}],
+ "log":["net.neoforged.fml.ModLoadingException: Loading errors encountered:","\t- Mod §emillworks§r is present in multiple files: mill-1.0.jar, mill-1.2.jar"],
+ "expect":{"kind":"duplicateMod","mod":"millworks"},
+ "after":{"mods":["mill-1.2.jar"]}},
+{"name":"старый fabric и дубль","source":"codex","loader":"fabric","game":"1.16.5",
+ "mods":[{"file":"lamps-1.jar","id":"lamps","name":"Lamps","version":"1.0"},{"file":"lamps-2.jar","id":"lamps","name":"Lamps","version":"2.0"}],
+ "log":["[main/ERROR]: A critical error occurred","net.fabricmc.loader.discovery.ModResolutionException: Duplicate versions for mod ID 'lamps': [1.0 at C:\\game\\mods\\lamps-1.jar]"],
+ "expect":{"kind":"duplicateMod","mod":"lamps"},
+ "after":{"mods":["lamps-2.jar"]}},
+{"name":"quilt и дубль","source":"quilt-messages","loader":"quilt","game":"1.20.1",
+ "mods":[{"file":"lamps-1.jar","id":"lamps","name":"Lamps","version":"1.0"},{"file":"lamps-2.jar","id":"lamps","name":"Lamps","version":"2.0"}],
+ "log":["org.quiltmc.loader.impl.QuiltLoadingException: Duplicate mod: Lamps","- lamps-1.jar","- lamps-2.jar","Remove all but one."],
+ "expect":{"kind":"duplicateMod","mod":"lamps"},
+ "after":{"mods":["lamps-2.jar"]}}
+]

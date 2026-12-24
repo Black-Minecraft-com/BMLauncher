@@ -1,0 +1,256 @@
+import { SkinViewer } from 'skinview3d';
+import type { Outfit } from '../cosmetics/catalog';
+import { Outfitter } from '../cosmetics/outfitter';
+import { BODY, fit } from '../fit';
+import { createLife, type Activity, type Life } from '../life';
+import { createModrinthIdle, type ModrinthIdle } from '../modrinthIdle';
+import type { StageView } from '../skinUi.svelte.ts';
+import { release, Studio } from '../studio';
+import { AmbientEffects } from './ambient';
+import { HitCombo } from './combo.svelte.ts';
+import { StageEffects } from './effects.svelte.ts';
+import { StageMotion } from './motion.svelte.ts';
+import { StagePicker } from './picker';
+import { StageShadow } from './shadow';
+import { ShyWatcher } from './shy';
+import { TextureLoader, type Look } from './texture.svelte.ts';
+
+export type SceneOptions = Look & {
+	readonly outfit: Outfit;
+	readonly lively: boolean;
+	readonly rare: boolean;
+	readonly calm: boolean;
+	readonly snug: boolean;
+	readonly zoomable: boolean;
+	readonly remember: StageView | undefined;
+	readonly onshy: (() => void) | undefined;
+	readonly ontap: (() => void) | undefined;
+};
+
+export type SceneElements = { box: HTMLElement; canvas: HTMLCanvasElement; shadow: HTMLElement };
+
+export class StageScene {
+	viewer: SkinViewer | null = null;
+	readonly effects = new StageEffects();
+	readonly combo = new HitCombo(this.effects);
+	readonly motion = new StageMotion();
+	readonly textures: TextureLoader;
+	#options: SceneOptions;
+	#elements: SceneElements | null = null;
+	#life: Life | null = null;
+	#idle: ModrinthIdle | null = null;
+	#outfitter: Outfitter | null = null;
+	#studio: Studio | null = null;
+	#picker: StagePicker | null = null;
+	#shadow: StageShadow | null = null;
+	#shy = new ShyWatcher((pose) => this.#beShy(pose));
+	#ambient = new AmbientEffects(this.effects);
+	#doing: Activity | null = null;
+	#frozen = false;
+	#fitSeen = -1;
+	#raf = 0;
+	#prevTs = 0;
+
+	constructor(options: SceneOptions) {
+		this.#options = options;
+		this.textures = new TextureLoader(options);
+	}
+
+	mount(elements: SceneElements): () => void {
+		const { box, canvas, shadow } = elements;
+		const { lively, rare, calm, outfit, remember } = this.#options;
+		const width = box.clientWidth || 300;
+		const height = box.clientHeight || 400;
+		this.#elements = elements;
+		if (calm) this.#idle = createModrinthIdle();
+		else this.#life = createLife({ lively, rare });
+		const viewer = new SkinViewer({ canvas, width, height, pixelRatio: 'match-device', zoom: fit(BODY, width / height).zoom, fov: 38, enableControls: false });
+		this.viewer = viewer;
+		viewer.background = null;
+		this.#studio = new Studio(viewer, { motes: true });
+		viewer.animation = this.#animation;
+		this.#outfitter = new Outfitter(viewer.playerObject);
+		this.#picker = new StagePicker(viewer, canvas);
+		this.#shadow = new StageShadow(shadow, box);
+		void this.dress(outfit);
+		void this.sync();
+		if (remember) this.motion.restore(remember);
+		this.#refit();
+		this.motion.snapZoom(viewer);
+		this.motion.snapLift();
+		canvas.addEventListener('wheel', this.#onWheel, { passive: false });
+		const watch = new ResizeObserver(() => this.#resize());
+		watch.observe(box);
+		this.#raf = requestAnimationFrame(this.#tick);
+		return () => {
+			watch.disconnect();
+			this.#dispose(canvas);
+		};
+	}
+
+	sync(): Promise<void> {
+		return this.textures.sync(
+			() => this.viewer,
+			() => this.#life
+		);
+	}
+
+	async dress(next: Outfit) {
+		await this.#outfitter?.wear(next);
+	}
+
+	play(name: string) {
+		this.#life?.play(name);
+	}
+
+	perform(name: string) {
+		this.motion.touch();
+		this.#life?.interrupt(name);
+	}
+
+	party(on: boolean) {
+		this.#life?.party(on);
+	}
+
+	tempo(x: number) {
+		this.#life?.tempo(x);
+	}
+
+	activity(kind: Activity | null) {
+		this.#life?.activity(kind);
+		this.#doing = kind;
+		this.motion.touch();
+		this.#ambient.stop();
+		if (kind && this.#elements) this.#ambient.start(kind, this.#elements.box, () => this.viewer);
+	}
+
+	freeze(on: boolean) {
+		this.#frozen = on;
+		if (!this.viewer) return;
+		if (on) {
+			this.party(false);
+			this.activity(null);
+			this.viewer.animation = null;
+			return;
+		}
+		this.motion.touch();
+		this.viewer.animation = this.#animation;
+	}
+
+	look(e: PointerEvent) {
+		this.#shy.point(e);
+		const r = this.#elements?.box.getBoundingClientRect();
+		if (!r?.width || !r.height) return;
+		const x = ((e.clientX - r.left) / r.width - 0.5) * 2.2;
+		const y = ((e.clientY - r.top) / r.height - 0.3) * 1.4;
+		this.#life?.look(x, y);
+		this.#idle?.look(x, y);
+	}
+
+	forget() {
+		this.#life?.forget();
+		this.#idle?.forget();
+	}
+
+	pointerLeft() {
+		this.#shy.pointer.has = false;
+		this.forget();
+	}
+
+	grab(e: PointerEvent) {
+		if (e.button !== 0) return;
+		this.motion.grab(e);
+		this.#elements?.canvas.setPointerCapture(e.pointerId);
+	}
+
+	drop(e: PointerEvent) {
+		if (!this.motion.dragging) return;
+		const tapped = this.motion.drop();
+		const canvas = this.#elements?.canvas;
+		if (canvas?.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+		if (tapped) this.#tap(e);
+	}
+
+	get #animation() {
+		return this.#idle?.animation ?? this.#life?.animation ?? null;
+	}
+
+	#tap(e: PointerEvent) {
+		const { ontap } = this.#options;
+		if (ontap) return ontap();
+		const part = this.#picker?.part(e);
+		if (!part || !this.#elements) return this.play('*any');
+		this.combo.strike(e, part, this.#elements.box.getBoundingClientRect(), this.#life);
+		this.#idle?.interact();
+	}
+
+	#beShy(pose: string) {
+		this.motion.zoom = 1;
+		this.motion.focusTo = 0;
+		this.#life?.interrupt(pose);
+		this.#options.onshy?.();
+	}
+
+	#onWheel = (e: WheelEvent) => {
+		if (!this.#options.zoomable) return;
+		e.preventDefault();
+		this.motion.wheel(e.deltaY, () => this.#picker?.worldY(e) ?? null);
+		if (this.motion.zoom < 1.6) this.#shy.settle(this.#life);
+	};
+
+	#tick = (ts: number) => {
+		const dt = this.#prevTs ? Math.min((ts - this.#prevTs) / 1000, 0.1) : 0;
+		this.#prevTs = ts;
+		if (this.viewer) this.#frame(this.viewer, ts, dt);
+		this.#raf = requestAnimationFrame(this.#tick);
+	};
+
+	#frame(viewer: SkinViewer, ts: number, dt: number) {
+		const { remember, zoomable, variant, snug } = this.#options;
+		const { motion } = this;
+		motion.turn(viewer, ts, dt, !remember && !this.#doing);
+		this.#outfitter?.update(dt, this.#doing === 'fly');
+		if (this.#outfitter && this.#outfitter.version !== this.#fitSeen) {
+			this.#fitSeen = this.#outfitter.version;
+			this.#refit();
+		}
+		if (snug) this.#refit();
+		motion.follow(viewer, dt);
+		if (zoomable && this.#picker) {
+			this.#shy.check(ts, viewer, this.#picker, this.#life, variant, motion.zoom, motion.dragging || !!this.#doing || this.#frozen);
+		}
+		if (remember) motion.store(remember);
+		this.#shadow?.place(viewer, dt, !!this.#doing);
+	}
+
+	#refit() {
+		const box = this.#elements?.box;
+		const aspect = (box?.clientWidth || 300) / Math.max(1, box?.clientHeight || 400);
+		if (this.#options.snug && this.#outfitter) return this.motion.frame(this.#outfitter.silhouette.frame(this.motion.spin, aspect));
+		this.motion.fit(this.#outfitter?.bounds() ?? BODY, aspect);
+	}
+
+	#resize() {
+		const box = this.#elements?.box;
+		if (!this.viewer || !box || box.clientWidth <= 0 || box.clientHeight <= 0) return;
+		this.viewer.setSize(box.clientWidth, box.clientHeight);
+		this.#refit();
+		this.motion.snapZoom(this.viewer);
+	}
+
+	#dispose(canvas: HTMLCanvasElement) {
+		canvas.removeEventListener('wheel', this.#onWheel);
+		this.#ambient.stop();
+		cancelAnimationFrame(this.#raf);
+		this.effects.dispose();
+		this.#outfitter?.dispose();
+		this.#outfitter = null;
+		this.#studio?.dispose();
+		this.#studio = null;
+		if (this.viewer) release(this.viewer);
+		this.viewer = null;
+		this.#picker = null;
+		this.#shadow = null;
+		this.#elements = null;
+	}
+}

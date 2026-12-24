@@ -1,0 +1,637 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use crate::launcher::nick_gen;
+use crate::launcher::paths;
+use crate::launcher::retreat::Retreat;
+use serde::{Deserialize, Serialize};
+
+#[inline]
+fn default_true() -> bool {
+    true
+}
+
+fn parse_bool_prop_default_true(map: &HashMap<String, String>, key: &str) -> bool {
+    match map.get(key).map(|s| s.trim()) {
+        None => true,
+        Some(v)
+            if v.eq_ignore_ascii_case("false") || v == "0" || v.eq_ignore_ascii_case("no") =>
+        {
+            false
+        }
+        Some(_) => true,
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HomePersist {
+    pub nicks: Vec<String>,
+    pub selected_nick: Option<String>,
+    pub selected_version_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minecraft_directory: Option<String>,
+    #[serde(default)]
+    pub use_custom_java: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_java_executable: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub java_vendor: Option<String>,
+    #[serde(default)]
+    pub discord_rich_presence_disabled: bool,
+    #[serde(default = "default_true")]
+    pub discord_show_launcher_version: bool,
+    #[serde(default = "default_true")]
+    pub discord_show_launcher_nick: bool,
+    #[serde(default = "default_true")]
+    pub discord_show_playing_version: bool,
+    #[serde(default = "default_true")]
+    pub discord_show_playing_nick: bool,
+    #[serde(default)]
+    pub discord_show_server: bool,
+    #[serde(default = "default_true")]
+    pub discord_show_modloader_icons: bool,
+    #[serde(default)]
+    pub versions_show_releases_only: bool,
+    #[serde(default)]
+    pub versions_hide_mod_loaders: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_mb: Option<u32>,
+    #[serde(default)]
+    pub selected_account: Option<String>,
+    #[serde(default)]
+    pub close_to_tray: bool,
+    #[serde(default)]
+    pub while_gaming: Retreat,
+    #[serde(default = "default_true")]
+    pub focus_game: bool,
+    #[serde(default = "default_true")]
+    pub gpu_high_performance: bool,
+    #[serde(default = "default_true")]
+    pub java_auto_update: bool,
+    #[serde(default)]
+    pub quit_when_game_closed: bool,
+    #[serde(default = "default_true")]
+    pub instance_accounts: bool,
+    #[serde(default = "default_true")]
+    pub launch_after_install: bool,
+    #[serde(default = "default_true")]
+    pub delete_wait: bool,
+    #[serde(default)]
+    pub streamer_mode: bool,
+    #[serde(default)]
+    pub hide_bm_badge: bool,
+    #[serde(default)]
+    pub proxy: crate::launcher::net::ProxyPrefs,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_agent: Option<String>,
+    #[serde(default)]
+    pub user_agent_off: Vec<String>,
+    #[serde(default)]
+    pub open_logs_on_launch: bool,
+}
+
+impl Default for HomePersist {
+    fn default() -> Self {
+        Self {
+            nicks: Vec::new(),
+            selected_nick: None,
+            selected_version_id: None,
+            minecraft_directory: None,
+            use_custom_java: false,
+            custom_java_executable: None,
+            java_vendor: None,
+            discord_rich_presence_disabled: false,
+            discord_show_launcher_version: true,
+            discord_show_launcher_nick: true,
+            discord_show_playing_version: true,
+            discord_show_playing_nick: true,
+            discord_show_server: false,
+            discord_show_modloader_icons: true,
+            versions_show_releases_only: false,
+            versions_hide_mod_loaders: false,
+            memory_mb: None,
+            selected_account: None,
+            close_to_tray: false,
+            while_gaming: Retreat::default(),
+            focus_game: true,
+            gpu_high_performance: true,
+            java_auto_update: true,
+            quit_when_game_closed: false,
+            instance_accounts: true,
+            launch_after_install: true,
+            delete_wait: true,
+            streamer_mode: false,
+            hide_bm_badge: false,
+            proxy: crate::launcher::net::ProxyPrefs::default(),
+            user_agent: None,
+            user_agent_off: Vec::new(),
+            open_logs_on_launch: false,
+        }
+    }
+}
+
+fn escape_prop_value(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '=' => out.push_str("\\="),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn unescape_prop_value(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut it = s.chars().peekable();
+    while let Some(ch) = it.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        match it.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some('=') => out.push('='),
+            Some('\\') => out.push('\\'),
+            Some(x) => {
+                out.push('\\');
+                out.push(x);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+fn parse_properties(raw: &str) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for line in raw.lines() {
+        let line = line.trim_end();
+        let trim_start = line.trim_start();
+        if trim_start.is_empty() || trim_start.starts_with('#') || trim_start.starts_with('!') {
+            continue;
+        }
+        let Some((k, v)) = trim_start.split_once('=') else {
+            continue;
+        };
+        map.insert(k.trim().to_string(), unescape_prop_value(v.trim_start()));
+    }
+    map
+}
+
+fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
+    let nicks_raw = map.get("nicks").map(|s| s.as_str()).unwrap_or("");
+    let nicks: Vec<String> = if nicks_raw.is_empty() {
+        Vec::new()
+    } else {
+        nicks_raw
+            .split(',')
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string())
+            .collect()
+    };
+
+    let minecraft_directory = map
+        .get("minecraftDirectory")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_string());
+
+    let use_custom_java = map
+        .get("useCustomJava")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    let custom_java_executable = map
+        .get("customJavaExecutable")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| paths::normalize_path_str(s.trim()));
+
+    let java_vendor = map
+        .get("javaVendor")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+
+    let selected_nick = map
+        .get("selectedNick")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_string());
+
+    let selected_account = map
+        .get("selectedAccount")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_string());
+
+    let selected_version_id = map
+        .get("selectedVersionId")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_string());
+
+    let discord_rich_presence_disabled = map
+        .get("discordRichPresenceDisabled")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    let discord_show_launcher_version =
+        parse_bool_prop_default_true(&map, "discordShowLauncherVersion");
+    let discord_show_launcher_nick = parse_bool_prop_default_true(&map, "discordShowLauncherNick");
+    let discord_show_playing_version =
+        parse_bool_prop_default_true(&map, "discordShowPlayingVersion");
+    let discord_show_playing_nick = parse_bool_prop_default_true(&map, "discordShowPlayingNick");
+    let discord_show_server = map.get("discordShowServer").is_some_and(|s| s.trim().eq_ignore_ascii_case("true"));
+    let discord_show_modloader_icons =
+        parse_bool_prop_default_true(&map, "discordShowModloaderIcons");
+
+    let versions_show_releases_only = map
+        .get("versionsShowReleasesOnly")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    let versions_hide_mod_loaders = map
+        .get("versionsHideModLoaders")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    let memory_mb = map
+        .get("memoryMb")
+        .and_then(|s| s.trim().parse::<u32>().ok())
+        .filter(|mb| *mb >= 512);
+
+    let close_to_tray = map
+        .get("closeToTray")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    let while_gaming = Retreat::saved(map.get("whileGaming").map(String::as_str), map.get("hideWhileGaming").map(String::as_str));
+
+    let focus_game = parse_bool_prop_default_true(&map, "focusGame");
+    let gpu_high_performance = parse_bool_prop_default_true(&map, "gpuHighPerformance");
+    let java_auto_update = parse_bool_prop_default_true(&map, "javaAutoUpdate");
+    let quit_when_game_closed = map
+        .get("quitWhenGameClosed")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    let instance_accounts = parse_bool_prop_default_true(&map, "instanceAccounts");
+    let delete_wait = parse_bool_prop_default_true(&map, "deleteWait");
+    let launch_after_install = parse_bool_prop_default_true(&map, "launchAfterInstall");
+    let streamer_mode = map
+        .get("streamerMode")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    let hide_bm_badge = map
+        .get("hideBmBadge")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    let proxy = crate::launcher::net::ProxyPrefs {
+        enabled: map.get("proxyEnabled").map(|s| s.trim().eq_ignore_ascii_case("true")).unwrap_or(false),
+        kind: map.get("proxyKind").map(|s| s.trim().to_string()).unwrap_or_default(),
+        host: map.get("proxyHost").map(|s| s.trim().to_string()).unwrap_or_default(),
+        port: map.get("proxyPort").and_then(|s| s.trim().parse::<u16>().ok()).unwrap_or(0),
+        user: map.get("proxyUser").map(|s| s.to_string()).unwrap_or_default(),
+        password: map.get("proxyPassword").map(|s| s.to_string()).unwrap_or_default(),
+        off: off_list(map.get("proxyOff")),
+    };
+    let user_agent = map.get("userAgent").map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let user_agent_off = off_list(map.get("userAgentOff"));
+    let open_logs_on_launch = map
+        .get("openLogsOnLaunch")
+        .map(|s| s.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    HomePersist {
+        nicks,
+        selected_nick,
+        selected_version_id,
+        minecraft_directory,
+        use_custom_java,
+        custom_java_executable,
+        java_vendor,
+        discord_rich_presence_disabled,
+        discord_show_launcher_version,
+        discord_show_launcher_nick,
+        discord_show_playing_version,
+        discord_show_playing_nick,
+        discord_show_server,
+        discord_show_modloader_icons,
+        versions_show_releases_only,
+        versions_hide_mod_loaders,
+        memory_mb,
+        selected_account,
+        close_to_tray,
+        while_gaming,
+        focus_game,
+        gpu_high_performance,
+        java_auto_update,
+        quit_when_game_closed,
+        instance_accounts,
+        launch_after_install,
+        delete_wait,
+        streamer_mode,
+        hide_bm_badge,
+        proxy,
+        user_agent,
+        user_agent_off,
+        open_logs_on_launch,
+    }
+}
+
+fn off_list(raw: Option<&String>) -> Vec<String> {
+    let list: Vec<String> = raw.map(|s| s.split(',').map(str::to_string).collect()).unwrap_or_default();
+    crate::launcher::net::clean_off(&list)
+}
+
+fn persist_to_properties_lines(h: &HomePersist) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    if let Some(ref p) = h.custom_java_executable {
+        if !p.is_empty() {
+            lines.push(format!("customJavaExecutable={}", escape_prop_value(p)));
+        }
+    }
+    if let Some(ref v) = h.java_vendor {
+        if !v.is_empty() {
+            lines.push(format!("javaVendor={}", escape_prop_value(v)));
+        }
+    }
+    if let Some(ref m) = h.minecraft_directory {
+        if !m.is_empty() {
+            lines.push(format!("minecraftDirectory={}", escape_prop_value(m)));
+        }
+    }
+    if let Some(ref s) = h.selected_nick {
+        if !s.is_empty() {
+            lines.push(format!("selectedNick={}", escape_prop_value(s)));
+        }
+    }
+    if let Some(ref s) = h.selected_account {
+        if !s.is_empty() {
+            lines.push(format!("selectedAccount={}", escape_prop_value(s)));
+        }
+    }
+    if let Some(ref s) = h.selected_version_id {
+        if !s.is_empty() {
+            lines.push(format!("selectedVersionId={}", escape_prop_value(s)));
+        }
+    }
+    if h.use_custom_java {
+        lines.push("useCustomJava=true".into());
+    }
+    if h.discord_rich_presence_disabled {
+        lines.push("discordRichPresenceDisabled=true".into());
+    }
+    if !h.discord_show_launcher_version {
+        lines.push("discordShowLauncherVersion=false".into());
+    }
+    if !h.discord_show_launcher_nick {
+        lines.push("discordShowLauncherNick=false".into());
+    }
+    if !h.discord_show_playing_version {
+        lines.push("discordShowPlayingVersion=false".into());
+    }
+    if !h.discord_show_playing_nick {
+        lines.push("discordShowPlayingNick=false".into());
+    }
+    if h.discord_show_server {
+        lines.push("discordShowServer=true".into());
+    }
+    if !h.discord_show_modloader_icons {
+        lines.push("discordShowModloaderIcons=false".into());
+    }
+    if h.versions_show_releases_only {
+        lines.push("versionsShowReleasesOnly=true".into());
+    }
+    if h.versions_hide_mod_loaders {
+        lines.push("versionsHideModLoaders=true".into());
+    }
+    if h.close_to_tray {
+        lines.push("closeToTray=true".into());
+    }
+    if h.while_gaming != Retreat::default() {
+        lines.push(format!("whileGaming={}", h.while_gaming.name()));
+    }
+    if !h.focus_game {
+        lines.push("focusGame=false".into());
+    }
+    if !h.gpu_high_performance {
+        lines.push("gpuHighPerformance=false".into());
+    }
+    if !h.java_auto_update {
+        lines.push("javaAutoUpdate=false".into());
+    }
+    if h.quit_when_game_closed {
+        lines.push("quitWhenGameClosed=true".into());
+    }
+    if !h.instance_accounts {
+        lines.push("instanceAccounts=false".into());
+    }
+    if !h.launch_after_install {
+        lines.push("launchAfterInstall=false".into());
+    }
+    if !h.delete_wait {
+        lines.push("deleteWait=false".into());
+    }
+    if h.streamer_mode {
+        lines.push("streamerMode=true".into());
+    }
+    if h.hide_bm_badge {
+        lines.push("hideBmBadge=true".into());
+    }
+    if h.proxy.enabled {
+        lines.push("proxyEnabled=true".into());
+    }
+    if !h.proxy.kind.is_empty() {
+        lines.push(format!("proxyKind={}", escape_prop_value(&h.proxy.kind)));
+    }
+    if !h.proxy.host.is_empty() {
+        lines.push(format!("proxyHost={}", escape_prop_value(&h.proxy.host)));
+    }
+    if h.proxy.port > 0 {
+        lines.push(format!("proxyPort={}", h.proxy.port));
+    }
+    if !h.proxy.user.is_empty() {
+        lines.push(format!("proxyUser={}", escape_prop_value(&h.proxy.user)));
+    }
+    if !h.proxy.password.is_empty() {
+        lines.push(format!("proxyPassword={}", escape_prop_value(&h.proxy.password)));
+    }
+    let proxy_off = crate::launcher::net::clean_off(&h.proxy.off);
+    if !proxy_off.is_empty() {
+        lines.push(format!("proxyOff={}", proxy_off.join(",")));
+    }
+    let agent_off = crate::launcher::net::clean_off(&h.user_agent_off);
+    if !agent_off.is_empty() {
+        lines.push(format!("userAgentOff={}", agent_off.join(",")));
+    }
+    if h.open_logs_on_launch {
+        lines.push("openLogsOnLaunch=true".into());
+    }
+    if let Some(ua) = h.user_agent.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        lines.push(format!("userAgent={}", escape_prop_value(ua)));
+    }
+    if let Some(mb) = h.memory_mb.filter(|mb| *mb >= 512) {
+        lines.push(format!("memoryMb={}", mb));
+    }
+    if !h.nicks.is_empty() {
+        let joined = h
+            .nicks
+            .iter()
+            .map(|n| escape_prop_value(n))
+            .collect::<Vec<_>>()
+            .join(",");
+        lines.push(format!("nicks={}", joined));
+    }
+    lines.sort();
+    lines
+}
+
+fn config_properties_path() -> Result<std::path::PathBuf, String> {
+    paths::launcher_config_properties_path()
+}
+
+fn legacy_home_json_path() -> Result<std::path::PathBuf, String> {
+    Ok(paths::app_dir()?.join("home.json"))
+}
+
+fn load_from_properties(path: &Path) -> Result<HomePersist, String> {
+    let raw = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let mut h = persist_from_map(parse_properties(&raw));
+    normalize_minecraft_directory(&mut h);
+    Ok(h)
+}
+
+fn try_load_legacy_json() -> Result<Option<HomePersist>, String> {
+    let p = legacy_home_json_path()?;
+    if !p.exists() {
+        return Ok(None);
+    }
+    let raw = std::fs::read_to_string(&p).map_err(|e| e.to_string())?;
+    let mut h: HomePersist = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    normalize_minecraft_directory(&mut h);
+    Ok(Some(h))
+}
+
+fn write_properties(path: &Path, h: &HomePersist) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let lines = persist_to_properties_lines(h);
+    let body = lines.join("\n") + "\n";
+    std::fs::write(path, body.as_bytes()).map_err(|e| e.to_string())
+}
+
+pub fn normalize_minecraft_directory(state: &mut HomePersist) {
+    if let Some(s) = state.minecraft_directory.take() {
+        let t = s.trim();
+        if !t.is_empty() {
+            state.minecraft_directory = Some(t.to_string());
+        }
+    }
+}
+
+pub fn load_home() -> Result<HomePersist, String> {
+    let new_path = config_properties_path()?;
+    if new_path.exists() {
+        let mut h = load_from_properties(&new_path)?;
+        let empty_before = h.nicks.is_empty();
+        ensure_default_nick(&mut h);
+        if empty_before && !h.nicks.is_empty() {
+            save_home(&h)?;
+        }
+        return Ok(h);
+    }
+
+    if let Some(mut h) = try_load_legacy_json()? {
+        ensure_default_nick(&mut h);
+        save_home(&h)?;
+        let _ = std::fs::remove_file(legacy_home_json_path()?);
+        return Ok(h);
+    }
+
+    let mut h = HomePersist::default();
+    ensure_default_nick(&mut h);
+    save_home(&h)?;
+    Ok(h)
+}
+
+pub fn save_home(state: &HomePersist) -> Result<(), String> {
+    let mut s = state.clone();
+    normalize_minecraft_directory(&mut s);
+    if s.minecraft_directory.is_some() {
+        paths::resolve_minecraft_data_root(s.minecraft_directory.as_deref())?;
+    }
+    write_properties(&config_properties_path()?, &s)?;
+    crate::launcher::discord::refresh();
+    Ok(())
+}
+
+pub fn save_home_keeping_storage(state: &HomePersist) -> Result<(), String> {
+    let mut s = state.clone();
+    let disk = load_home()?;
+    s.minecraft_directory = disk.minecraft_directory;
+    s.streamer_mode = disk.streamer_mode;
+    save_home(&s)
+}
+
+pub fn set_streamer_mode(on: bool) -> Result<(), String> {
+    let mut h = load_home()?;
+    if h.streamer_mode == on {
+        return Ok(());
+    }
+    h.streamer_mode = on;
+    save_home(&h)
+}
+
+fn ensure_default_nick(h: &mut HomePersist) {
+    if !h.nicks.is_empty() || !crate::launcher::account_store::list().is_empty() {
+        return;
+    }
+    let nick = nick_gen::generate_offline_nick();
+    h.nicks.push(nick.clone());
+    if h.selected_nick.is_none()
+        || h.selected_nick
+            .as_ref()
+            .map(|s| s.is_empty())
+            .unwrap_or(true)
+    {
+        h.selected_nick = Some(nick);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reload(h: &HomePersist) -> HomePersist {
+        persist_from_map(parse_properties(&persist_to_properties_lines(h).join("\n")))
+    }
+
+    #[test]
+    fn game_starts_after_install_until_the_player_turns_it_off() {
+        let mut home = persist_from_map(HashMap::new());
+        assert!(home.launch_after_install);
+        assert!(reload(&home).launch_after_install);
+        home.launch_after_install = false;
+        assert!(!reload(&home).launch_after_install);
+    }
+
+    #[test]
+    fn deleting_waits_until_the_player_turns_it_off() {
+        let mut home = persist_from_map(HashMap::new());
+        assert!(home.delete_wait && reload(&home).delete_wait);
+        home.delete_wait = false;
+        assert!(!reload(&home).delete_wait);
+    }
+
+    #[test]
+    fn launcher_place_during_the_game_is_remembered() {
+        for place in [Retreat::Tray, Retreat::Minimize, Retreat::Stay] {
+            let mut home = persist_from_map(HashMap::new());
+            home.while_gaming = place;
+            assert_eq!(reload(&home).while_gaming, place);
+        }
+    }
+}

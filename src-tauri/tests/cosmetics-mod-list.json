@@ -1,0 +1,235 @@
+{
+	"version": "0.8.0",
+	"base": "https://playbm.app/files/mod",
+	"files": [
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.16.5.jar",
+			"loader": "fabric",
+			"games": {
+				"1.16.5": "0.16.0"
+			},
+			"size": 4196938,
+			"sha256": "b929925de011f388c66ea9a601fbab429b469f2253cd248631906dad6a12266c"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.17.jar",
+			"loader": "fabric",
+			"games": {
+				"1.17": "0.16.0"
+			},
+			"size": 4208869,
+			"sha256": "0f429fc9b39bc6e524978a76f977b9e38aa4af359d5f58ab07da37b466221f21"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.17.1.jar",
+			"loader": "fabric",
+			"games": {
+				"1.17.1": "0.16.0"
+			},
+			"size": 4208883,
+			"sha256": "60607b4d493b0c23bc297fb8837a9203b2cd8625343381c67675459b522b0d32"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.18.1.jar",
+			"loader": "fabric",
+			"games": {
+				"1.18": "0.16.0",
+				"1.18.1": "0.16.0"
+			},
+			"size": 4208198,
+			"sha256": "0f61662dbdf0926956ec6add8421e406b720bcdcd0522ab8ec93a3fee0689a79"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.18.2.jar",
+			"loader": "fabric",
+			"games": {
+				"1.18.2": "0.16.0"
+			},
+			"size": 4269797,
+			"sha256": "953f949c8351ffc159ba8976c5345046633a5443737f87ae281645e11fab86f4"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.19.jar",
+			"loader": "fabric",
+			"games": {
+				"1.19": "0.16.0"
+			},
+			"size": 4275624,
+			"sha256": "c77f64055cfbbf4a6011b0c4642430cdf6e1e0ae560aa1bef92e9134f0004de5"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.19.2.jar",
+			"loader": "fabric",
+			"games": {
+				"1.19.1": "0.16.0",
+				"1.19.2": "0.16.0"
+			},
+			"size": 4330677,
+			"sha256": "a46d27ba70f591ad27bdd0ab32a63b126888533e8488d6b867005a76a82a1d67"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.19.3.jar",
+			"loader": "fabric",
+			"games": {
+				"1.19.3": "0.16.0"
+			},
+			"size": 3626393,
+			"sha256": "f97a39c1ceb13424128dd894bfd678c452f9bca660358de58d2700533fc57be6"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.19.4.jar",
+			"loader": "fabric",
+			"games": {
+				"1.19.4": "0.16.0"
+			},
+			"size": 3636899,
+			"sha256": "c30ed4de47c59d41839fe6ffa4328e7ff75d73b9d40baa7a4ac6c825670bbec0"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.20.1.jar",
+			"loader": "fabric",
+			"games": {
+				"1.20": "0.16.0",
+				"1.20.1": "0.16.0"
+			},
+			"size": 3635300,
+			"sha256": "5505fa7682895300b882d3020f96b426ec0ac60bc727db34e1adbcd2be66d72b"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.20.2.jar",
+			"loader": "fabric",
+			"games": {
+				"1.20.2": "0.16.0"
+			},
+			"size": 3699347,
+			"sha256": "bc03b2b611bf85e559fb58add500d0673f8633c2f4803dacb8c9255a9bff9794"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.20.4.jar",
+			"loader": "fabric",
+			"games": {
+				"1.20.3": "0.16.0",
+				"1.20.4": "0.16.0"
+			},
+			"size": 3714944,
+			"sha256": "e196fd2a64b35c7a1579e7701c17216414c6433ec5e6004f65b169fd4cad6236"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.20.6.jar",
+			"loader": "fabric",
+			"games": {
+				"1.20.5": "0.16.0",
+				"1.20.6": "0.16.0"
+			},
+			"size": 3722636,
+			"sha256": "a3794fe6198d44f236302972380b3b8337004657a5e83ed440756d9c0eab0865"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.1.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21": "0.16.0",
+				"1.21.1": "0.16.0"
+			},
+			"size": 3737035,
+			"sha256": "63bf412eeb66f727cc3bf4db1da425e55cd9aae18936b3bdfbe62757704def34"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.3.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21.2": "0.16.8",
+				"1.21.3": "0.16.8"
+			},
+			"size": 3727597,
+			"sha256": "e159f8f514cf6af8c63b0bcb24d8fbdcfa9fa6236e45c8c03447002595330a7d"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.4.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21.4": "0.16.9"
+			},
+			"size": 3749002,
+			"sha256": "a935eeaf1d7ea3ff41557d5aad95d30c2ced842c9a76fcb71293aa18a19657cf"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.5.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21.5": "0.16.10"
+			},
+			"size": 3751069,
+			"sha256": "9c882a975f1fa05594b633e807029a5f4236d604afc801bcaf1e481bbbd48921"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.8.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21.6": "0.16.13",
+				"1.21.7": "0.16.13",
+				"1.21.8": "0.16.13"
+			},
+			"size": 3808255,
+			"sha256": "2735a7976caa1959f431db139a169f4cc1a99327ecaf6f6cad0bba16c92bdb58"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.10.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21.9": "0.17.0",
+				"1.21.10": "0.17.0"
+			},
+			"size": 3762781,
+			"sha256": "53cccfd605f416a45fa0f8c48e6a55850a3adc9bf07fe8f826bc24e6ddd23480"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-1.21.11.jar",
+			"loader": "fabric",
+			"games": {
+				"1.21.11": "0.17.3"
+			},
+			"size": 3849586,
+			"sha256": "379f2e40cca0b918b8a14cb8a2a32263e453bac590259e731814e2894732d932"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-26.1.2.jar",
+			"loader": "fabric",
+			"games": {
+				"26.1": "0.18.4",
+				"26.1.1": "0.18.4",
+				"26.1.2": "0.18.4"
+			},
+			"size": 3830417,
+			"sha256": "019f083e4a2857195b07d17a726aba730c4fdc23c60940a7852bf0e708cfaa74"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-26.2.jar",
+			"loader": "fabric",
+			"games": {
+				"26.2": "0.18.4"
+			},
+			"size": 3853944,
+			"sha256": "c4dbea3e83c96ead3dccf1cba401b2fed1870968ab89459263891396c65e4e26"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-26.3.jar",
+			"loader": "fabric",
+			"games": {
+				"26.3": "0.19.3"
+			},
+			"size": 3918013,
+			"sha256": "f718ebfa8537828e05a936f365f206821e309df449d25e1583a0086df47e5c6c"
+		},
+		{
+			"file": "bm-cosmetics-0.8.0-fabric-26.4.jar",
+			"loader": "fabric",
+			"games": {
+				"26.4": "0.20.0"
+			},
+			"size": 3915128,
+			"sha256": "bcb3aa3ce2bf5bd6498029cadd65bc823cb1d026f22bf71c54913c33531bae13"
+		}
+	],
+	"signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUeDF1VTg0RGZmekViV3FZMWVQVDgwWG9SSVV5cFY1ZGE1WkFWRWMxNUFiRTNpRGEwd3VudWphSVNVQTdpN1BVcXMyMmlrSjcvdi9kVW41OTBGWVFPV3hUWEFBdlBXRXdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjIwNDM4CWZpbGU6bGlzdC50eHQKbmtUNWRxVmlYNzh0dnVycFVwVUJzQitiTE1YK1lGVlFnZ0ltVS82cGptMXJBbTZMSktQUEJhbUt4Y3FMVWRZUEdmVU8wNi9xcGREWmNzS3MvVEZYRGc9PQo="
+}

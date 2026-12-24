@@ -1,0 +1,9 @@
+[
+  { "drop": "optifine", "with": "create", "source": "create-optifine" },
+  { "drop": "optifine", "with": "rubidium", "source": "rubidium-optifine" },
+  { "drop": "optifine", "with": "embeddium", "source": "embeddium-optifine" },
+  { "drop": "optifine", "with": "connector", "source": "connector-faq" },
+  { "drop": "optifabric", "with": "sodium", "source": "sodium-breaks" },
+  { "drop": "canvas", "with": "sodium", "source": "sodium-breaks" },
+  { "drop": "vulkanmod", "with": "sodium", "source": "sodium-breaks" }
+]

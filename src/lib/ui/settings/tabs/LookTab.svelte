@@ -1,0 +1,27 @@
+<script lang="ts">
+	import type { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
+	import LanguageSection from './look/LanguageSection.svelte';
+	import PaletteSection from './look/PaletteSection.svelte';
+	import PreviewSection from './look/PreviewSection.svelte';
+	import SidebarSection from './look/SidebarSection.svelte';
+	import StartSection from './look/StartSection.svelte';
+	import StreamerSection from './look/StreamerSection.svelte';
+	import ThemeSection from './look/ThemeSection.svelte';
+
+	let { sec, settings }: { sec: string; settings: SettingsHome } = $props();
+</script>
+
+{#if sec === 'language'}
+	<LanguageSection />
+{:else if sec === 'theme'}
+	<ThemeSection />
+	<PaletteSection />
+{:else if sec === 'preview'}
+	<PreviewSection />
+{:else if sec === 'streamer'}
+	<StreamerSection onchange={(on) => void settings.setStreamer(on)} />
+{:else if sec === 'sidebar'}
+	<SidebarSection />
+{:else if sec === 'start'}
+	<StartSection />
+{/if}

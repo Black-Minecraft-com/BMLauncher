@@ -1,0 +1,561 @@
+{
+  "symbols": [
+    {
+      "id": "grass_block",
+      "file": "symbols/grass_block.png",
+      "tags": [
+        "block",
+        "grass",
+        "nature",
+        "overworld"
+      ]
+    },
+    {
+      "id": "dirt",
+      "file": "symbols/dirt.png",
+      "tags": [
+        "block",
+        "dirt",
+        "overworld"
+      ]
+    },
+    {
+      "id": "stone",
+      "file": "symbols/stone.png",
+      "tags": [
+        "block",
+        "stone",
+        "overworld"
+      ]
+    },
+    {
+      "id": "cobblestone",
+      "file": "symbols/cobblestone.png",
+      "tags": [
+        "block",
+        "stone",
+        "overworld"
+      ]
+    },
+    {
+      "id": "oak_planks",
+      "file": "symbols/oak_planks.png",
+      "tags": [
+        "block",
+        "wood",
+        "planks",
+        "overworld"
+      ]
+    },
+    {
+      "id": "oak_log",
+      "file": "symbols/oak_log.png",
+      "tags": [
+        "block",
+        "wood",
+        "log",
+        "nature",
+        "overworld"
+      ]
+    },
+    {
+      "id": "crafting_table",
+      "file": "symbols/crafting_table.png",
+      "tags": [
+        "block",
+        "workbench",
+        "wood",
+        "crafting"
+      ]
+    },
+    {
+      "id": "furnace",
+      "file": "symbols/furnace.png",
+      "tags": [
+        "block",
+        "smelting",
+        "stone",
+        "fire"
+      ]
+    },
+    {
+      "id": "chest",
+      "file": "symbols/chest.png",
+      "tags": [
+        "block",
+        "storage",
+        "wood",
+        "loot"
+      ]
+    },
+    {
+      "id": "bookshelf",
+      "file": "symbols/bookshelf.png",
+      "tags": [
+        "block",
+        "books",
+        "wood",
+        "enchanting"
+      ]
+    },
+    {
+      "id": "tnt",
+      "file": "symbols/tnt.png",
+      "tags": [
+        "block",
+        "explosive",
+        "redstone",
+        "danger"
+      ]
+    },
+    {
+      "id": "diamond_ore",
+      "file": "symbols/diamond_ore.png",
+      "tags": [
+        "block",
+        "ore",
+        "diamond",
+        "mining",
+        "stone"
+      ]
+    },
+    {
+      "id": "pumpkin",
+      "file": "symbols/pumpkin.png",
+      "tags": [
+        "block",
+        "pumpkin",
+        "halloween",
+        "farm"
+      ]
+    },
+    {
+      "id": "obsidian",
+      "file": "symbols/obsidian.png",
+      "tags": [
+        "block",
+        "nether",
+        "portal",
+        "dark"
+      ]
+    },
+    {
+      "id": "sand",
+      "file": "symbols/sand.png",
+      "tags": [
+        "block",
+        "desert",
+        "beach"
+      ]
+    },
+    {
+      "id": "bricks",
+      "file": "symbols/bricks.png",
+      "tags": [
+        "block",
+        "brick",
+        "build",
+        "red"
+      ]
+    },
+    {
+      "id": "gold_block",
+      "file": "symbols/gold_block.png",
+      "tags": [
+        "block",
+        "gold",
+        "treasure",
+        "rich"
+      ]
+    },
+    {
+      "id": "glowstone",
+      "file": "symbols/glowstone.png",
+      "tags": [
+        "block",
+        "light",
+        "nether",
+        "glow"
+      ]
+    },
+    {
+      "id": "apple",
+      "file": "symbols/apple.png",
+      "tags": [
+        "food",
+        "apple",
+        "fruit",
+        "red"
+      ]
+    },
+    {
+      "id": "golden_apple",
+      "file": "symbols/golden_apple.png",
+      "tags": [
+        "food",
+        "apple",
+        "gold",
+        "heal",
+        "rare"
+      ]
+    },
+    {
+      "id": "bread",
+      "file": "symbols/bread.png",
+      "tags": [
+        "food",
+        "bread",
+        "bake",
+        "farm"
+      ]
+    },
+    {
+      "id": "carrot",
+      "file": "symbols/carrot.png",
+      "tags": [
+        "food",
+        "carrot",
+        "vegetable",
+        "farm"
+      ]
+    },
+    {
+      "id": "cake",
+      "file": "symbols/cake.png",
+      "tags": [
+        "food",
+        "cake",
+        "party",
+        "sweet",
+        "birthday"
+      ]
+    },
+    {
+      "id": "mushroom",
+      "file": "symbols/mushroom.png",
+      "tags": [
+        "food",
+        "mushroom",
+        "forest",
+        "nature"
+      ]
+    },
+    {
+      "id": "diamond_sword",
+      "file": "symbols/diamond_sword.png",
+      "tags": [
+        "tool",
+        "weapon",
+        "sword",
+        "diamond",
+        "combat"
+      ]
+    },
+    {
+      "id": "diamond_pickaxe",
+      "file": "symbols/diamond_pickaxe.png",
+      "tags": [
+        "tool",
+        "pickaxe",
+        "diamond",
+        "mining"
+      ]
+    },
+    {
+      "id": "iron_axe",
+      "file": "symbols/iron_axe.png",
+      "tags": [
+        "tool",
+        "axe",
+        "iron",
+        "wood"
+      ]
+    },
+    {
+      "id": "iron_shovel",
+      "file": "symbols/iron_shovel.png",
+      "tags": [
+        "tool",
+        "shovel",
+        "iron",
+        "dig"
+      ]
+    },
+    {
+      "id": "bow",
+      "file": "symbols/bow.png",
+      "tags": [
+        "tool",
+        "weapon",
+        "bow",
+        "ranged",
+        "archery"
+      ]
+    },
+    {
+      "id": "torch",
+      "file": "symbols/torch.png",
+      "tags": [
+        "light",
+        "torch",
+        "fire",
+        "item"
+      ]
+    },
+    {
+      "id": "lantern",
+      "file": "symbols/lantern.png",
+      "tags": [
+        "light",
+        "lantern",
+        "iron",
+        "item"
+      ]
+    },
+    {
+      "id": "potion",
+      "file": "symbols/potion.png",
+      "tags": [
+        "potion",
+        "alchemy",
+        "brewing",
+        "magic",
+        "item"
+      ]
+    },
+    {
+      "id": "compass",
+      "file": "symbols/compass.png",
+      "tags": [
+        "item",
+        "compass",
+        "navigation",
+        "explore"
+      ]
+    },
+    {
+      "id": "ender_pearl",
+      "file": "symbols/ender_pearl.png",
+      "tags": [
+        "item",
+        "ender",
+        "teleport",
+        "magic",
+        "end"
+      ]
+    },
+    {
+      "id": "emerald",
+      "file": "symbols/emerald.png",
+      "tags": [
+        "item",
+        "gem",
+        "emerald",
+        "trade",
+        "villager"
+      ]
+    },
+    {
+      "id": "book",
+      "file": "symbols/book.png",
+      "tags": [
+        "item",
+        "book",
+        "enchanting",
+        "knowledge",
+        "library"
+      ]
+    },
+    {
+      "id": "creeper",
+      "file": "symbols/creeper.png",
+      "tags": [
+        "mob",
+        "creeper",
+        "hostile",
+        "explosive",
+        "green"
+      ]
+    },
+    {
+      "id": "zombie",
+      "file": "symbols/zombie.png",
+      "tags": [
+        "mob",
+        "zombie",
+        "hostile",
+        "undead"
+      ]
+    },
+    {
+      "id": "skeleton",
+      "file": "symbols/skeleton.png",
+      "tags": [
+        "mob",
+        "skeleton",
+        "hostile",
+        "undead",
+        "bone"
+      ]
+    },
+    {
+      "id": "pig",
+      "file": "symbols/pig.png",
+      "tags": [
+        "mob",
+        "pig",
+        "passive",
+        "farm",
+        "animal"
+      ]
+    },
+    {
+      "id": "slime",
+      "file": "symbols/slime.png",
+      "tags": [
+        "mob",
+        "slime",
+        "hostile",
+        "jelly",
+        "green"
+      ]
+    },
+    {
+      "id": "enderman",
+      "file": "symbols/enderman.png",
+      "tags": [
+        "mob",
+        "enderman",
+        "end",
+        "teleport",
+        "tall"
+      ]
+    },
+    {
+      "id": "chicken",
+      "file": "symbols/chicken.png",
+      "tags": [
+        "mob",
+        "chicken",
+        "passive",
+        "farm",
+        "bird"
+      ]
+    },
+    {
+      "id": "cow",
+      "file": "symbols/cow.png",
+      "tags": [
+        "mob",
+        "cow",
+        "passive",
+        "farm",
+        "animal"
+      ]
+    },
+    {
+      "id": "pixel_head",
+      "file": "symbols/pixel_head.png",
+      "tags": [
+        "pixel",
+        "cat",
+        "mascot",
+        "face"
+      ]
+    },
+    {
+      "id": "pixel_sit",
+      "file": "symbols/pixel_sit.png",
+      "tags": [
+        "pixel",
+        "cat",
+        "mascot",
+        "sitting"
+      ]
+    },
+    {
+      "id": "pixel_crate",
+      "file": "symbols/pixel_crate.png",
+      "tags": [
+        "pixel",
+        "cat",
+        "mascot",
+        "crate",
+        "box"
+      ]
+    },
+    {
+      "id": "pixel_loaf",
+      "file": "symbols/pixel_loaf.png",
+      "tags": [
+        "pixel",
+        "cat",
+        "mascot",
+        "sleeping",
+        "cozy"
+      ]
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "rose",
+      "from": "#d9345f",
+      "to": "#ff6b6b"
+    },
+    {
+      "id": "orange",
+      "from": "#ff8a2a",
+      "to": "#ffb347"
+    },
+    {
+      "id": "sun",
+      "from": "#ffc93c",
+      "to": "#ffe27a"
+    },
+    {
+      "id": "lime",
+      "from": "#7ed321",
+      "to": "#c6f25a"
+    },
+    {
+      "id": "forest",
+      "from": "#0f9a3a",
+      "to": "#3fd16a"
+    },
+    {
+      "id": "sky",
+      "from": "#2f9bff",
+      "to": "#7ccbff"
+    },
+    {
+      "id": "indigo",
+      "from": "#4b4bff",
+      "to": "#7a82ff"
+    },
+    {
+      "id": "violet",
+      "from": "#7a3cff",
+      "to": "#b27aff"
+    },
+    {
+      "id": "aqua",
+      "from": "#0fa3a3",
+      "to": "#47e0d0"
+    },
+    {
+      "id": "ocean",
+      "from": "#1f4ed8",
+      "to": "#3aa0ff"
+    },
+    {
+      "id": "slate",
+      "from": "#3a4256",
+      "to": "#69758f"
+    },
+    {
+      "id": "ember",
+      "from": "#c2410c",
+      "to": "#f97316"
+    }
+  ]
+}

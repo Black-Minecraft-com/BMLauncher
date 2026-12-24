@@ -1,0 +1,80 @@
+name: Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Тег или ветка для сборки
+        required: false
+        default: ''
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Библиотеки для сборки
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential file patchelf xdg-utils \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libssl-dev libxdo-dev
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Сборка .deb, .rpm и AppImage
+        run: npx tauri build --bundles deb,rpm,appimage
+        env:
+          BM_CURSEFORGE_KEY: ${{ secrets.BM_CURSEFORGE_KEY }}
+          BM_GOOGLE_CLIENT_ID: ${{ secrets.BM_GOOGLE_CLIENT_ID }}
+          BM_GOOGLE_CLIENT_SECRET: ${{ secrets.BM_GOOGLE_CLIENT_SECRET }}
+          BM_DROPBOX_CLIENT_ID: ${{ secrets.BM_DROPBOX_CLIENT_ID }}
+          BM_YANDEX_CLIENT_ID: ${{ secrets.BM_YANDEX_CLIENT_ID }}
+
+      - name: Что внутри пакетов
+        run: |
+          dpkg-deb -f src-tauri/target/release/bundle/deb/*.deb Depends
+          sudo apt-get install -y --no-install-recommends rpm >/dev/null
+          rpm -qpR src-tauri/target/release/bundle/rpm/*.rpm
+          ls -la src-tauri/target/release/bundle/*/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-deb
+          path: src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-rpm
+          path: src-tauri/target/release/bundle/rpm/*.rpm
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 1

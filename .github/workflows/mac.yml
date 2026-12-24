@@ -1,0 +1,70 @@
+name: macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Тег или ветка для сборки
+        required: false
+        default: ''
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Сборка .app и .dmg (Intel + Apple Silicon)
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+        env:
+          BM_CURSEFORGE_KEY: ${{ secrets.BM_CURSEFORGE_KEY }}
+          BM_GOOGLE_CLIENT_ID: ${{ secrets.BM_GOOGLE_CLIENT_ID }}
+          BM_GOOGLE_CLIENT_SECRET: ${{ secrets.BM_GOOGLE_CLIENT_SECRET }}
+          BM_DROPBOX_CLIENT_ID: ${{ secrets.BM_DROPBOX_CLIENT_ID }}
+          BM_YANDEX_CLIENT_ID: ${{ secrets.BM_YANDEX_CLIENT_ID }}
+
+      - name: Подпись и архитектуры
+        run: |
+          APP=$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -1)
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E 'Identifier|Signature|flags' || true
+          codesign --verify --deep --strict "$APP"
+          lipo -archs "$APP/Contents/MacOS/"*
+          ls -la src-tauri/target/universal-apple-darwin/release/bundle/dmg/
+
+      - name: Архив для автообновления
+        run: |
+          cd src-tauri/target/universal-apple-darwin/release/bundle/macos
+          APP=$(ls -d *.app | head -1)
+          COPYFILE_DISABLE=1 tar -czf "../dmg/${APP}.tar.gz" "$APP"
+          ls -la ../dmg/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: |
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.app.tar.gz
+          if-no-files-found: error
+          retention-days: 7
