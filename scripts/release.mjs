@@ -9,11 +9,12 @@ import { sendRelease } from './discord.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE_URL = 'https://b0b0b0.dev/launcher';
 const WWW_URL = 'https://playbm.app';
-const FILES = 'files';
 const NOTES = 'release-notes.json';
 const WHATS_NEW = 'src-tauri/whats-new.json';
 const SCAN = 'src/lib/scan.json';
 const BUILD_REPO = 'Black-Minecraft-com/BMLauncher';
+const RELEASES = `https://github.com/${BUILD_REPO}/releases/download`;
+const READY = join(ROOT, 'src-tauri', 'target', 'publish');
 const BUILD_KEYS = ['BM_CURSEFORGE_KEY', 'BM_GOOGLE_CLIENT_ID', 'BM_GOOGLE_CLIENT_SECRET', 'BM_DROPBOX_CLIENT_ID', 'BM_YANDEX_CLIENT_ID'];
 const INSTALLER = 'BM-Launcher-setup.exe';
 const SITE_REDIRECTS = [
@@ -264,63 +265,66 @@ async function waitLive(what, url, ok) {
 	return false;
 }
 
-function servesFile(file) {
-	return waitLive(file, `${WWW_URL}/${FILES}/${file}`, (r) => r.ok);
+const fileUrl = (version, file) => `${RELEASES}/v${version}/${file}`;
+
+function redirectsTo(from, url) {
+	return waitLive(`ссылку ${from}`, `${WWW_URL}${from}`, (r) => r.status >= 300 && r.status < 400 && r.headers.get('location') === url);
 }
 
-function redirectsTo(from, file) {
-	return waitLive(`ссылку ${from}`, `${WWW_URL}${from}`, (r) => r.status >= 300 && r.status < 400 && (r.headers.get('location') ?? '').endsWith(`/${FILES}/${file}`));
+const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
+
+function releaseNotes(o, version) {
+	const c = readJson(join(o.www, 'src', 'lib', 'changelog.json')).find((r) => r.version === version)?.changes ?? {};
+	const part = (title, list) => (list?.length ? `## ${title}\n\n${list.map((x) => `- ${x}`).join('\n')}\n` : '');
+	return [part('Что нового', c.ru), part('What is new', c.en)].filter(Boolean).join('\n') || `BM Launcher ${version}`;
+}
+
+function ensureRelease(o, version) {
+	if (gh(['release', 'view', `v${version}`, '--json', 'tagName']).status === 0) return true;
+	const made = gh(['release', 'create', `v${version}`, '--verify-tag', '--title', `BM Launcher ${version}`, '--notes', releaseNotes(o, version)]);
+	if (made.status !== 0) console.log(`  ⚠ GitHub не создал релиз: ${made.stderr}`);
+	return made.status === 0;
+}
+
+function uploaded(version, file, sha) {
+	const r = gh(['release', 'view', `v${version}`, '--json', 'assets']);
+	if (r.status !== 0) return false;
+	return (JSON.parse(r.stdout || '{}').assets ?? []).some((a) => a.name === file && a.digest === `sha256:${sha}`);
+}
+
+async function putRelease(o, version, path, file) {
+	if (!openCode(version) || !ensureRelease(o, version)) return null;
+	const size = statSync(path).size;
+	const sha = sha256(path);
+	const ready = join(READY, file);
+	mkdirSync(READY, { recursive: true });
+	if (resolve(path) !== ready) copyFileSync(path, ready);
+	for (let attempt = 1; attempt <= 3 && !uploaded(version, file, sha); attempt++) {
+		const r = await live(`загружаю ${file} в релиз на GitHub (${mib(size)} МБ)`, ghBin(), ['release', 'upload', `v${version}`, ready, '--clobber', '-R', BUILD_REPO]);
+		if (r.status !== 0) console.log(`  ⚠ Не загрузилось: ${r.stderr}`);
+	}
+	if (!uploaded(version, file, sha)) {
+		console.log(`  ⚠ ${file} на GitHub не сошёлся с нашим файлом, не выкладываю.`);
+		return null;
+	}
+	console.log(`  ✔ ${file} в релизе на GitHub, контрольная сумма сошлась`);
+	return fileUrl(version, file);
+}
+
+function writeSize(o, file, size) {
+	const path = join(o.www, SIZES);
+	const kind = file.replace(/\d+\.\d+\.\d+/, '*');
+	const kept = Object.entries(existsSync(path) ? readJson(path) : {}).filter(([n]) => n.replace(/\d+\.\d+\.\d+/, '*') !== kind);
+	writeFileSync(path, JSON.stringify(Object.fromEntries([...kept, [file, size]]), null, '\t') + '\n');
 }
 
 const LINUX = [
 	{ name: '.deb', artifact: 'linux-deb', ext: '.deb', file: (v) => `BM-Launcher-${v}_amd64.deb`, route: '/download/linux', key: 'linux', target: 'linux-x86_64-deb' },
 	{ name: '.rpm', artifact: 'linux-rpm', ext: '.rpm', file: (v) => `BM-Launcher-${v}.x86_64.rpm`, route: '/download/linux-rpm', key: 'linux-rpm', target: 'linux-x86_64-rpm' },
-	{ name: 'AppImage', artifact: 'linux-appimage', ext: '.AppImage', file: (v) => `BM-Launcher-${v}-x86_64.AppImage`, route: '/download/linux-appimage', key: 'linux-appimage', target: 'linux-x86_64-appimage', r2: true }
+	{ name: 'AppImage', artifact: 'linux-appimage', ext: '.AppImage', file: (v) => `BM-Launcher-${v}-x86_64.AppImage`, route: '/download/linux-appimage', key: 'linux-appimage', target: 'linux-x86_64-appimage' }
 ];
 const LINUX_KEYS = LINUX.map((f) => f.key);
-const MAX_ASSET = 25 * 1024 * 1024;
-const R2_BUCKET = 'playbm-files';
-const R2_LIST = join('src', 'lib', 'r2-files.json');
-
-function shellArgs(list) {
-	if (process.platform !== 'win32') return list;
-	return list.map((a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/(\\*)("|$)/g, (_, slashes, quote) => slashes + slashes + (quote && '\\"'))}"` : a));
-}
-
-function wranglerOpts(o) {
-	return { cwd: o.www, shell: process.platform === 'win32', env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' } };
-}
-
-function wrangler(o, list) {
-	return spawnSync('npx', shellArgs(['--yes', 'wrangler', ...list]), { ...wranglerOpts(o), encoding: 'utf8' });
-}
-
-async function putR2(o, path, file, keep, pattern) {
-	const size = statSync(path).size;
-	const r = await live(
-		`загружаю ${file} в R2 (${mib(size)} МБ)`,
-		'npx',
-		shellArgs(['--yes', 'wrangler', 'r2', 'object', 'put', `${R2_BUCKET}/${file}`, '--file', path, '--remote', '--content-type', 'application/octet-stream']),
-		wranglerOpts(o)
-	);
-	if (r.status !== 0) {
-		console.log(`  ⚠ Не смог загрузить ${file} в R2 за ${clock(r.ms)} (npx wrangler login?):\n${r.stderr}`);
-		return false;
-	}
-	console.log(`  ✔ ${file} в R2: ${mib(size)} МБ за ${clock(r.ms)} (${mib(size / Math.max(1, r.ms / 1000))} МБ/с)`);
-	const listPath = join(o.www, R2_LIST);
-	let sizes = {};
-	try {
-		sizes = readJson(listPath);
-	} catch {}
-	sizes[file] = statSync(path).size;
-	for (const n of Object.keys(sizes).filter((n) => pattern.test(n) && !keep.has(n))) {
-		if (wrangler(o, ['r2', 'object', 'delete', `${R2_BUCKET}/${n}`, '--remote']).status === 0) delete sizes[n];
-		else console.log(`  ⚠ Не смог удалить старый ${n} из R2 — удалю в следующий раз.`);
-	}
-	writeFileSync(listPath, JSON.stringify(sizes, null, '\t') + '\n');
-	return true;
-}
+const SIZES = 'src/lib/release-files.json';
 
 function signUpdate(o, path, version, name) {
 	if (!existsSync(o.key)) {
@@ -346,17 +350,10 @@ async function linuxRelease(o, version, siteDir, redirectsPath, build) {
 	if (!(await watchRun(id)))
 		return console.log('  ⚠ Linux-сборка упала. Windows-версия уже вышла, лог сборки — по ссылке выше.');
 	const manifestPath = join(siteDir, 'manifest.json');
-	let prev = {};
-	try {
-		prev = readJson(manifestPath).downloads ?? {};
-	} catch {}
-	const wwwFiles = join(o.www, 'static', FILES);
-	mkdirSync(wwwFiles, { recursive: true });
 	const tmp = join(tmpdir(), `bm-linux-${process.pid}`);
 	const m = readJson(manifestPath);
 	if (m.version !== version) console.log(`  ⚠ В манифесте версия ${m.version}, а Linux-сборка — ${version}: автообновление на Linux не включаю.`);
 	const done = [];
-	const wwwChanged = [];
 	for (const f of LINUX) {
 		const got = await downloadArtifact(`скачиваю ${f.name} с GitHub`, id, f.artifact, tmp);
 		if (got.status !== 0) {
@@ -370,28 +367,15 @@ async function linuxRelease(o, version, siteDir, redirectsPath, build) {
 			console.log(`  ⚠ В сборке нет ${f.name} — его пропускаю.`);
 			continue;
 		}
-		if (!f.r2 && statSync(join(tmp, built)).size > MAX_ASSET) {
-			console.log(`  ⚠ ${f.name} больше 25 МиБ — playbm.app такой файл не отдаст, его пропускаю.`);
-			continue;
-		}
 		const file = f.file(version);
 		const signature = signUpdate(o, join(tmp, built), version, f.name);
-		const keep = new Set([file, prev[f.key]?.file].filter(Boolean));
-		const pattern = new RegExp(`^BM-Launcher.*${f.ext.replace('.', '\\.')}$`);
-		if (f.r2) {
-			if (!(await putR2(o, join(tmp, built), file, keep, pattern))) continue;
-			wwwChanged.push(R2_LIST.replaceAll('\\', '/'));
-		} else {
-			const stale = readdirSync(wwwFiles).filter((n) => pattern.test(n) && !keep.has(n));
-			for (const n of stale) rmSync(join(wwwFiles, n));
-			copyFileSync(join(tmp, built), join(wwwFiles, file));
-			wwwChanged.push(`static/${FILES}/${file}`, ...stale.map((n) => `static/${FILES}/${n}`));
-		}
-		setRedirects(join(o.www, 'static', '_redirects'), [[f.route, `/${FILES}/${file}`]]);
-		const url = `${WWW_URL}/${FILES}/${file}`;
+		const url = await putRelease(o, version, join(tmp, built), file);
+		if (!url) continue;
+		writeSize(o, file, statSync(join(tmp, built)).size);
+		setRedirects(join(o.www, 'static', '_redirects'), [[f.route, url]]);
 		m.downloads = { ...m.downloads, [f.key]: { file, url } };
 		if (signature && m.version === version) m.platforms = { ...m.platforms, [f.target]: { url, signature } };
-		done.push({ ...f, file });
+		done.push({ ...f, url });
 	}
 	rmSync(tmp, { recursive: true, force: true });
 	if (!done.length) return console.log('  ⚠ Ни одного Linux-файла не выложил.');
@@ -399,7 +383,7 @@ async function linuxRelease(o, version, siteDir, redirectsPath, build) {
 	for (const n of siteStale) rmSync(join(siteDir, n));
 	setRedirects(redirectsPath, SITE_REDIRECTS);
 	writeFileSync(manifestPath, JSON.stringify(m, null, 2) + '\n');
-	commit(o.www, `BM Launcher ${version} для Linux`, [...wwwChanged, 'static/_redirects']);
+	commit(o.www, `BM Launcher ${version} для Linux`, [SIZES, 'static/_redirects']);
 	commit(o.site, `BM Launcher ${version} для Linux`, [
 		'apps/web/public/launcher/manifest.json',
 		'apps/web/public/_redirects',
@@ -407,7 +391,7 @@ async function linuxRelease(o, version, siteDir, redirectsPath, build) {
 	]);
 	run('git', ['push', '-q'], { cwd: o.www });
 	for (const f of done)
-		if (!(await servesFile(f.file)) || !(await redirectsTo(f.route, f.file)))
+		if (!(await redirectsTo(f.route, f.url)))
 			return console.log(`  Манифест с Linux-версией не пушу. Когда playbm.app оживёт: git -C "${o.site}" push`);
 	run('git', ['push', '-q'], { cwd: o.site });
 	for (const f of done) console.log(`  ✔ Linux ${f.name}: ${WWW_URL}${f.route}`);
@@ -518,38 +502,39 @@ async function macRelease(o, version, siteDir, build) {
 	if (!builtDmg) return console.log('  ⚠ В сборке нет .dmg — Mac пропускаю.');
 	const manifestPath = join(siteDir, 'manifest.json');
 	const m = readJson(manifestPath);
-	const prev = m.downloads?.mac?.file;
 	const dmg = MAC.dmg(version);
-	const keepDmg = new Set([dmg, prev].filter(Boolean));
-	if (!(await putR2(o, join(tmp, builtDmg), dmg, keepDmg, /^BM-Launcher.*\.dmg$/))) return rmSync(tmp, { recursive: true, force: true });
+	const dmgUrl = await putRelease(o, version, join(tmp, builtDmg), dmg);
+	if (!dmgUrl) return rmSync(tmp, { recursive: true, force: true });
+	writeSize(o, dmg, statSync(join(tmp, builtDmg)).size);
 	let updUrl = null;
 	let signature = null;
 	if (builtUpd && m.version === version) {
 		signature = signUpdate(o, join(tmp, builtUpd), version, 'Mac-обновление');
-		const upd = MAC.update(version);
-		if (signature && (await putR2(o, join(tmp, builtUpd), upd, new Set([upd]), /^BM-Launcher.*\.app\.tar\.gz$/))) updUrl = `${WWW_URL}/${FILES}/${upd}`;
+		if (signature) updUrl = await putRelease(o, version, join(tmp, builtUpd), MAC.update(version));
 	} else if (m.version !== version) console.log(`  ⚠ В манифесте версия ${m.version}, а Mac-сборка — ${version}: автообновление на Mac не включаю.`);
 	rmSync(tmp, { recursive: true, force: true });
-	setRedirects(join(o.www, 'static', '_redirects'), [[MAC.route, `/${FILES}/${dmg}`]]);
-	m.downloads = { ...m.downloads, mac: { file: dmg, url: `${WWW_URL}/${FILES}/${dmg}` } };
+	setRedirects(join(o.www, 'static', '_redirects'), [[MAC.route, dmgUrl]]);
+	m.downloads = { ...m.downloads, mac: { file: dmg, url: dmgUrl } };
 	if (updUrl && signature) m.platforms = { ...m.platforms, 'darwin-aarch64': { url: updUrl, signature }, 'darwin-x86_64': { url: updUrl, signature } };
 	writeFileSync(manifestPath, JSON.stringify(m, null, 2) + '\n');
-	commit(o.www, `BM Launcher ${version} для Mac`, [R2_LIST.replaceAll('\\', '/'), 'static/_redirects']);
+	commit(o.www, `BM Launcher ${version} для Mac`, [SIZES, 'static/_redirects']);
 	commit(o.site, `BM Launcher ${version} для Mac`, ['apps/web/public/launcher/manifest.json']);
 	run('git', ['push', '-q'], { cwd: o.www });
-	if (!(await servesFile(dmg)) || !(await redirectsTo(MAC.route, dmg)))
+	if (!(await redirectsTo(MAC.route, dmgUrl)))
 		return console.log(`  Манифест с Mac-версией не пушу. Когда playbm.app оживёт: git -C "${o.site}" push`);
 	run('git', ['push', '-q'], { cwd: o.site });
 	console.log(`  ✔ Mac: ${WWW_URL}${MAC.route}${updUrl ? ' · автообновление включено' : ''}`);
 }
 
 async function publish(o, version, file, siteDir, redirectsPath) {
-	step('Пушу лаунчер с тегом и установщик на playbm.app');
+	step('Пушу лаунчер с тегом и кладу установщик в релиз на GitHub');
 	run('git', ['push', '-q', '--follow-tags']);
+	const url = await putRelease(o, version, join(READY, file), file);
+	if (!url) fail('Установщик не попал в релиз, манифест не трогаю. Повторить: npm run release -- --publish');
 	const linux = o.linux ? dispatchBuild('linux.yml', version) : null;
 	const mac = o.mac ? dispatchBuild('mac.yml', version) : null;
 	run('git', ['push', '-q'], { cwd: o.www });
-	if (!(await servesFile(file)) || !(await redirectsTo('/download', file)))
+	if (!(await redirectsTo('/download', url)))
 		fail(`Манифест не пушу, чтобы лаунчеры не качали файл, которого ещё нет. Когда ${WWW_URL}/download заработает: npm run release -- --publish`);
 	step('Пушу манифест на b0b0b0.dev');
 	run('git', ['push', '-q'], { cwd: o.site });
@@ -732,7 +717,6 @@ function changesSince(commit) {
 		':(exclude)docs',
 		':(exclude)scripts',
 		':(exclude).github',
-		':(exclude).claude',
 		':(exclude)README.md',
 		':(exclude)src-tauri/build.rs'
 	]);
@@ -768,7 +752,7 @@ if (o.publish) {
 	const built = readJson(manifestPath);
 	const url = built.platforms?.['windows-x86_64']?.url ?? '';
 	const builtFile = url.split('/').pop();
-	if (!url.startsWith(`${WWW_URL}/${FILES}/`) || !existsSync(join(o.www, 'static', FILES, builtFile)))
+	if (!url.startsWith(`${RELEASES}/`) || !existsSync(join(READY, builtFile)))
 		fail('Нечего выкладывать: сначала собери версию через npm run release');
 	if (spawnSync('git', ['rev-parse', '-q', '--verify', `refs/tags/v${built.version}`], { cwd: ROOT }).status !== 0)
 		fail(`Нет тега v${built.version} — версия собрана не до конца`);
@@ -795,8 +779,9 @@ if (o.macOnly) {
 if (o.virustotal) {
 	const built = readJson(manifestPath);
 	const builtFile = (built.platforms?.['windows-x86_64']?.url ?? '').split('/').pop();
-	const exePath = join(o.www, 'static', FILES, builtFile);
-	if (!builtFile || !existsSync(exePath)) fail('Не нашёл установщик последней версии на playbm.app');
+	const exePath = join(READY, builtFile);
+	if (!builtFile) fail('Не нашёл установщик последней версии');
+	if (!existsSync(exePath)) run(ghBin(), ['release', 'download', `v${built.version}`, '-p', builtFile, '-D', READY, '-R', BUILD_REPO]);
 	step(`Прошу VirusTotal проверить ${builtFile} заново`);
 	const since = Date.now() - 60_000;
 	const url = await vtRescan(exePath);
@@ -864,14 +849,15 @@ const signature = signUpdate(o, exe, version, 'установщик Windows');
 if (!signature) fail('Без подписи обновление у игроков не встанет, дальше не иду');
 
 const file = `BM-Launcher-setup-${version}.exe`;
-step(`Кладу ${file} на playbm.app, а manifest.json — на b0b0b0.dev`);
-const wwwFiles = join(o.www, 'static', FILES);
-mkdirSync(wwwFiles, { recursive: true });
-const previous = old?.version ? `BM-Launcher-setup-${old.version}.exe` : null;
-const wwwStale = readdirSync(wwwFiles).filter((f) => /^BM-Launcher-setup.*\.exe$/.test(f) && f !== file && f !== previous);
+step(`Готовлю ${file} для релиза, а manifest.json — для b0b0b0.dev`);
+const wwwFiles = join(o.www, 'static', 'files');
+const wwwStale = existsSync(wwwFiles) ? readdirSync(wwwFiles).filter((f) => /^BM-Launcher.*\.(exe|deb|rpm)$/.test(f)) : [];
 for (const f of wwwStale) rmSync(join(wwwFiles, f));
-copyFileSync(exe, join(wwwFiles, file));
-setRedirects(join(o.www, 'static', '_redirects'), [['/download', `/${FILES}/${file}`]]);
+rmSync(READY, { recursive: true, force: true });
+mkdirSync(READY, { recursive: true });
+copyFileSync(exe, join(READY, file));
+writeSize(o, file, statSync(exe).size);
+setRedirects(join(o.www, 'static', '_redirects'), [['/download', fileUrl(version, file)]]);
 const changelogPath = join(o.www, 'src', 'lib', 'changelog.json');
 let changelog = [];
 try {
@@ -901,7 +887,7 @@ const manifest = {
 	notes: changes.ru.join('\n'),
 	changes,
 	platforms: {
-		'windows-x86_64': { url: `${WWW_URL}/${FILES}/${file}`, signature }
+		'windows-x86_64': { url: fileUrl(version, file), signature }
 	},
 	...(Object.keys(linux).length ? { downloads: linux } : {})
 };
@@ -910,13 +896,13 @@ writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 rmSync(join(ROOT, NOTES), { force: true });
 run('git', ['tag', '-a', `v${version}`, '-m', `BM Launcher ${version}`]);
 
-step('Коммичу установщик на playbm.app и манифест на b0b0b0.dev');
+step('Коммичу ссылки на playbm.app и манифест на b0b0b0.dev');
 commit(o.www, `BM Launcher ${version}`, [
-	`static/${FILES}/${file}`,
+	SIZES,
 	'static/_redirects',
 	'src/lib/changelog.json',
 	SCAN,
-	...wwwStale.map((f) => `static/${FILES}/${f}`)
+	...wwwStale.map((f) => `static/files/${f}`)
 ]);
 commit(o.site, `BM Launcher ${version}`, [
 	'apps/web/public/launcher/manifest.json',
@@ -928,7 +914,7 @@ if (o.push) {
 	await publish(o, version, file, siteDir, redirectsPath);
 } else {
 	console.log(`\n  Ничего не запушил. Установщик: ${exe}`);
-	console.log('\n  Когда проверишь — выложи одной командой (сначала файл на playbm.app, потом манифест и Linux):');
+	console.log('\n  Когда проверишь — выложи одной командой (сначала релиз на GitHub, потом сайт, манифест и Linux):');
 	console.log('  npm run release -- --publish');
 	console.log(`\n✔ ${version} собрана и закоммичена. Игроки увидят её только после --publish.\n`);
 }

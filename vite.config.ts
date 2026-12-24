@@ -5,7 +5,7 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import adapter from '@sveltejs/adapter-static';
 import pkg from './package.json' with { type: 'json' };
 
-const worktrees = fileURLToPath(new URL('./.claude/worktrees', import.meta.url)).replaceAll('\\', '/');
+const worktrees = fileURLToPath(new URL('./', import.meta.url)).replaceAll('\\', '/') + '.*/worktrees';
 
 export default defineConfig({
 	define: {
