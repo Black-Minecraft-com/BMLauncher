@@ -47,6 +47,10 @@
 
 BM Launcher не связан с Mojang и Microsoft. Minecraft принадлежит Mojang.
 
+## Подпись файлов
+
+Мы подаём заявку на бесплатную подпись кода от [SignPath Foundation](https://signpath.org). Пока её не одобрили, установщик для Windows не подписан. Подробности ниже: [Code signing policy](#code-signing-policy).
+
 ## English
 
 A Minecraft launcher written in Rust for Windows, Linux and macOS. Get the ready build at [playbm.app](https://playbm.app).
@@ -60,3 +64,13 @@ The code is under [GPL-3.0](LICENSE). The licence does not cover the BM Launcher
 BM Launcher is not affiliated with Mojang or Microsoft. Minecraft belongs to Mojang.
 
 **Questions, bugs, ideas:** [write to us](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose).
+
+## Code signing policy
+
+We are applying to the [SignPath Foundation](https://signpath.org) programme for open source projects. Until the application is approved, the Windows installer is not signed. Once it is approved, Windows releases will use free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [b0b0b0](https://github.com/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0)
+- Approvers: [b0b0b0](https://github.com/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0)
+- Privacy policy: [playbm.app/privacy](https://playbm.app/privacy)
+
+Windows, Linux and macOS files are built by GitHub Actions from this repository, see [the workflows](.github/workflows). Files for download are in [Releases](https://github.com/Black-Minecraft-com/BMLauncher/releases).
