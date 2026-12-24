@@ -39,11 +39,15 @@ fn artifact_sources(art: &serde_json::Map<String, Value>, primary: &str) -> (Vec
             urls.push(u.to_string());
         }
     }
-    let sha1 = mirrors
-        .and(art.get("sha1").and_then(|s| s.as_str()))
+    (urls, listed_sha1(art))
+}
+
+fn listed_sha1(entry: &serde_json::Map<String, Value>) -> Option<String> {
+    entry
+        .get("sha1")
+        .and_then(|s| s.as_str())
         .map(|s| s.trim().to_ascii_lowercase())
-        .filter(|s| s.len() == 40);
-    (urls, sha1)
+        .filter(|s| s.len() == 40)
 }
 
 async fn download_checked(client: &reqwest::Client, urls: &[String], sha1: Option<&str>) -> Result<Vec<u8>, String> {
@@ -276,7 +280,8 @@ async fn fetch_native_classifier(
             app,
             format!("native {}: загрузка {}", classifier_key, path),
         );
-        let b = haul::plain(client, url).await?;
+        let (urls, sha1) = artifact_sources(nat, url);
+        let b = download_checked(client, &urls, sha1.as_deref()).await?;
         whole_file::save(&dst_meta, &b).await?;
         b
     };
@@ -481,14 +486,7 @@ pub async fn ensure_libraries(
                 let (urls, sha1) = artifact_sources(art, &url_str);
                 match download_checked(client, &urls, sha1.as_deref()).await {
                     Ok(bytes) => {
-                        if let Some(parent) = dst.parent() {
-                            tokio::fs::create_dir_all(parent)
-                                .await
-                                .map_err(|e| e.to_string())?;
-                        }
-                        tokio::fs::write(&dst, &bytes)
-                            .await
-                            .map_err(|e| e.to_string())?;
+                        whole_file::save(&dst, &bytes).await?;
                         classpath.push(dst);
                         console_bus::push(
                             app,
@@ -532,7 +530,7 @@ pub async fn ensure_libraries(
                 app,
                 format!("Библиотека (legacy): загрузка {}", rel_path),
             );
-            let bytes = haul::plain(client, &url_str).await?;
+            let bytes = download_checked(client, &[url_str], listed_sha1(lib).as_deref()).await?;
             whole_file::save(&dst, &bytes).await?;
             classpath.push(dst);
             console_bus::push(
@@ -615,7 +613,8 @@ pub async fn ensure_libraries(
                     }
 
                     console_bus::push(app, format!("GET mavenFile {}", url_str));
-                    match haul::plain(client, &url_str).await {
+                    let (urls, sha1) = artifact_sources(art, &url_str);
+                    match download_checked(client, &urls, sha1.as_deref()).await {
                         Ok(bytes) => {
                             whole_file::save(&dst, &bytes).await?;
                             console_bus::push(
@@ -658,7 +657,7 @@ pub async fn ensure_libraries(
                     continue;
                 }
                 console_bus::push(app, format!("GET mavenFile {}", url_str));
-                let bytes = haul::plain(client, &url_str).await?;
+                let bytes = download_checked(client, &[url_str], listed_sha1(lib).as_deref()).await?;
                 whole_file::save(&dst, &bytes).await?;
                 console_bus::push(
                     app,
@@ -682,4 +681,44 @@ pub async fn ensure_libraries(
     }
 
     Ok(deduped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const SUM: &str = "71d793d0a5a42e3dfe78eb882abc2523a2c6b496";
+    const URL: &str = "https://libraries.minecraft.net/a/b/1/b-1.jar";
+
+    fn sources(art: Value) -> (Vec<String>, Option<String>) {
+        artifact_sources(art.as_object().unwrap(), URL)
+    }
+
+    #[test]
+    fn mojang_artifact_without_mirrors_keeps_its_sha1() {
+        let (urls, sha1) = sources(json!({ "path": "a/b/1/b-1.jar", "url": URL, "sha1": SUM.to_uppercase(), "size": 3 }));
+        assert_eq!(urls, [URL]);
+        assert_eq!(sha1.as_deref(), Some(SUM));
+    }
+
+    #[test]
+    fn mirrors_only_add_links() {
+        let (urls, sha1) = sources(json!({ "sha1": SUM, "mirrors": ["https://b0b0b0.dev/b.jar", URL, "http://plain.example/b.jar"] }));
+        assert_eq!(urls, [URL, "https://b0b0b0.dev/b.jar"]);
+        assert_eq!(sha1.as_deref(), Some(SUM));
+    }
+
+    #[test]
+    fn missing_or_broken_sha1_is_not_invented() {
+        assert_eq!(sources(json!({})).1, None);
+        assert_eq!(sources(json!({ "sha1": "" })).1, None);
+    }
+
+    #[test]
+    fn prefetch_carries_the_sha1() {
+        let libs = [json!({ "name": "a:b:1", "downloads": { "artifact": { "path": "a/b/1/b-1.jar", "url": URL, "sha1": SUM } } })];
+        let plan = plan_prefetch(&libs, Path::new("no-such-libraries-folder"));
+        assert_eq!(plan[0].sha1.as_deref(), Some(SUM));
+    }
 }

@@ -77,6 +77,7 @@ pub async fn ensure_assets(
     assets_dir: &Path,
     index_id: &str,
     index_url: &str,
+    index_sha1: &str,
 ) -> Result<(), String> {
     if install_control::cancel_requested() {
         return Err("Отменено".into());
@@ -96,7 +97,7 @@ pub async fn ensure_assets(
     if !idx_file.exists() {
         console_bus::push(app, format!("GET {}", index_url));
         console_bus::push(app, format!("Ассеты: скачиваю индекс {}", index_id));
-        let bytes = haul::plain(client, index_url).await?;
+        let bytes = haul::bytes(client, &[index_url.to_string()], &haul::Sum::sha1(index_sha1)).await?;
         whole_file::save(&idx_file, &bytes).await?;
         console_bus::push(
             app,

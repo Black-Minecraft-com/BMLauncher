@@ -51,9 +51,10 @@ pub async fn ensure_vanilla_assets_and_libs(
         .get("url")
         .and_then(|x| x.as_str())
         .ok_or_else(|| "assetIndex.url".to_string())?;
+    let idx_sha1 = ai.get("sha1").and_then(|x| x.as_str()).unwrap_or_default();
 
     console_bus::push(app, format!("Качаем ассеты: {}", idx_id));
-    asset_install::ensure_assets(app, client, &assets_dir, idx_id, idx_url).await?;
+    asset_install::ensure_assets(app, client, &assets_dir, idx_id, idx_url, idx_sha1).await?;
 
     console_bus::push(app, String::from("Качаем библиотеки"));
     library_install::ensure_libraries(
