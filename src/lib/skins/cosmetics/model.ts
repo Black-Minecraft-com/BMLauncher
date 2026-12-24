@@ -361,8 +361,6 @@ export class WornItem {
 		for (const arm of ['wide', 'slim']) {
 			const joint = this.joints.get(arm);
 			if (joint) joint.group.visible = (arm === 'slim') === slim;
-			const mine = this.joints.get(`${arm}_mine`);
-			if (mine) mine.group.visible = false;
 		}
 	}
 
