@@ -11,7 +11,6 @@ export const HARD_CEILING_MB = 64 * GB_MB;
 const SCALE_LIMIT_FACTOR = 2;
 const SMALLEST_CEILING_MB = GB_MB;
 const UNKNOWN_PC_CEILING_MB = 8 * GB_MB;
-const JAVA_AUTO_SHARE = 4;
 const OVER_FACTOR = 1.5;
 const OVER_HEADROOM_MB = 2 * GB_MB;
 const MAX_MAJOR_TICKS = 7;
@@ -108,10 +107,6 @@ export function packExtraMb(load: PackLoad | null): number {
 	const byResolution = RESOLUTION_EXTRA.find((r) => load.resolution >= r.from)?.extraMb ?? 0;
 	const bySize = BLIND_SIZE_EXTRA.find((s) => load.blindSizeMb >= s.from)?.extraMb ?? 0;
 	return Math.max(byResolution, bySize);
-}
-
-export function javaAutoMb(totalMb: number): number {
-	return Math.max(MIN_MEMORY_MB, toStep(installedMb(totalMb) / JAVA_AUTO_SHARE));
 }
 
 export type MemoryBands = { minMb: number; recommendedMb: number; overMb: number };

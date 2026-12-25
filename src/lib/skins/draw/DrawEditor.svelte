@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import { ArrowLeft, Check, Eraser, Eye, EyeOff, Footprints, History as HistoryIcon, House, Map as MapIcon, Maximize2, Minimize2, PaintBucket, Paintbrush, Palette, Pause, PersonStanding, Pipette, Play, Redo2, Rotate3d, Save, Shirt, Sparkles, Undo2 } from '@lucide/svelte';
+	import { ArrowLeft, Check, Eraser, Eye, EyeOff, FileDown, Footprints, History as HistoryIcon, House, Map as MapIcon, Maximize2, Minimize2, PaintBucket, Paintbrush, Palette, Pause, PersonStanding, Pipette, Play, Redo2, Rotate3d, Save, Shirt, Sparkles, Undo2 } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import Pixel from '#lib/ui/about/Pixel.svelte';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
@@ -69,7 +69,11 @@
 		const fresh = tips.filter((k) => !told.includes(k));
 		const next = fresh[0] ?? tips.find((k) => k !== tipped)!;
 		told = fresh.length ? [...told, next] : [next];
-		tipped = next;
+		tell(next);
+	}
+
+	function tell(key: string) {
+		tipped = key;
 		hushed = says;
 		clearTimeout(quiet);
 		quiet = setTimeout(hush, TIP_MS);
@@ -110,6 +114,11 @@
 		const saved = await drawing.save(page.shelf.store.saved);
 		if (saved) page.shelf.keep(saved);
 		return saved;
+	}
+
+	async function toFile() {
+		hush();
+		if (await drawing.toFile()) tell('draw.say.file');
 	}
 
 	async function wear() {
@@ -172,6 +181,7 @@
 		<button type="button" class="ui-btn square" aria-label={t(drawing.wide ? 'draw.windowed' : 'macMenu.fullscreen')} use:tip={{ text: `${t(drawing.wide ? 'draw.windowed' : 'macMenu.fullscreen')} · F11`, side: 'bottom' }} onclick={() => stretch(!drawing.wide)}>
 			{#if drawing.wide}<Minimize2 size={17} />{:else}<Maximize2 size={17} />{/if}
 		</button>
+		<button type="button" class="ui-btn square" disabled={busy} aria-label={t('draw.toFile')} use:tip={{ text: t('draw.toFile'), side: 'bottom' }} onclick={() => void toFile()}><FileDown size={17} /></button>
 		<button type="button" class="ui-btn big" disabled={busy} onclick={() => void save()}><Save size={16} />{t('common.save')}</button>
 		{#if page.trial.ready}
 			<button type="button" class="ui-btn ui-btn--accent big" disabled={busy} onclick={() => void wear()}><Check size={17} />{t('skins.trialApply')}</button>

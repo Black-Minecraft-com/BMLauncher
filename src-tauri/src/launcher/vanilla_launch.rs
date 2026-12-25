@@ -5,6 +5,7 @@ use std::thread;
 use serde_json::Value;
 use tauri::AppHandle;
 
+use crate::launcher::auto_memory;
 use crate::launcher::console_bus::{self, ProgressVariant};
 use crate::launcher::crash_doctor;
 use crate::launcher::home::HomePersist;
@@ -479,7 +480,14 @@ async fn run_vanilla_client_inner(
     }
 
     let memory_mb = super::commands::capped_memory(home.memory_mb);
-    if let Some(mb) = memory_mb.filter(|mb| *mb >= 512) {
+    let heap_mb = match memory_mb.filter(|mb| *mb >= 512) {
+        Some(mb) => Some(mb),
+        None => {
+            let (version, dir) = (version_id.to_string(), game_dir.clone());
+            tokio::task::spawn_blocking(move || auto_memory::pick(&version, &dir)).await.map_err(|e| e.to_string())?
+        }
+    };
+    if let Some(mb) = heap_mb {
         argv.insert(1, format!("-Xmx{}M", mb));
     }
 
@@ -491,7 +499,7 @@ async fn run_vanilla_client_inner(
     if !applied.jvm.is_empty() {
         let jb = java_bin.clone();
         let jv = applied.jvm.clone();
-        let mem = memory_mb;
+        let mem = heap_mb;
         let tested = tokio::task::spawn_blocking(move || launch_tweaks::test_jvm(&jb, &jv, mem))
             .await
             .map_err(|e| e.to_string())?;
@@ -502,7 +510,7 @@ async fn run_vanilla_client_inner(
     }
     if let Some(slim) = launch_tweaks::slim_objects(java_major, skip_tweaks) {
         let (jb, args) = (java_bin.clone(), vec![slim.clone()]);
-        let tested = tokio::task::spawn_blocking(move || launch_tweaks::test_jvm(&jb, &args, memory_mb)).await.map_err(|e| e.to_string())?;
+        let tested = tokio::task::spawn_blocking(move || launch_tweaks::test_jvm(&jb, &args, heap_mb)).await.map_err(|e| e.to_string())?;
         match tested {
             Ok(_) => argv.insert(1, slim),
             Err(line) => crate::launcher::launcher_log::append_line(&format!("Экономия памяти: эта Java не приняла {slim}, запускаю без неё ({line})")),

@@ -22,6 +22,7 @@ export type HomePersistDto = {
 	javaVendor?: string | null;
 	javaAutoUpdate?: boolean;
 	discordRichPresenceDisabled?: boolean;
+	discordAsk?: boolean;
 	discordShowLauncherVersion?: boolean;
 	discordShowLauncherNick?: boolean;
 	discordShowPlayingVersion?: boolean;
@@ -33,6 +34,7 @@ export type HomePersistDto = {
 	memoryMb?: number | null;
 	selectedAccount?: string | null;
 	closeToTray?: boolean;
+	closeChosen?: boolean;
 	whileGaming?: WhileGaming;
 	focusGame?: boolean;
 	gpuHighPerformance?: boolean;

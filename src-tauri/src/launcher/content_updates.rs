@@ -3,7 +3,11 @@ mod file_swap;
 mod modrinth;
 mod planner;
 mod report;
+mod shops;
 mod versions;
+
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use serde_json::json;
 use tauri::AppHandle;
@@ -12,13 +16,15 @@ use crate::launcher::console_bus::{self, ProgressVariant};
 use crate::launcher::content;
 use crate::launcher::content_freeze::FrozenSet;
 use crate::launcher::content_scan::{ContentFile, ContentKind};
+use crate::launcher::curseforge::is_cf;
 use crate::launcher::jobs;
 use crate::launcher::loader_version::LoaderNeed;
 use crate::launcher::project_page;
 
 use file_swap::FileSwap;
-use modrinth::{Modrinth, ProjectInfo, RemoteVersion, timestamp};
+use modrinth::{ProjectInfo, RemoteFile, RemoteVersion, timestamp};
 use planner::{Candidate, Planner};
+use shops::Shops;
 use report::{BlockedUpdate, CHANGELOG_LIMIT, ChangelogEntry, ContentItem, FailedUpdate, Health, LoaderState};
 pub use versions::{VersionList, list as version_list, switch as version_switch};
 
@@ -59,7 +65,7 @@ fn from_curseforge(manifest: &content::ContentManifest, file: &ContentFile) -> b
 
 pub async fn check(row_id: &str) -> Result<UpdatesReport, String> {
     let ctx = InstanceContext::load(row_id)?;
-    let api = Modrinth::new()?;
+    let api = Shops::new()?;
     let files = ctx.scan_all().await?;
     let (candidates, unknown) = Planner { ctx: &ctx, api: &api }.plan(files).await?;
     let manifest = content::load_manifest(&ctx.game_dir);
@@ -113,7 +119,20 @@ pub async fn check(row_id: &str) -> Result<UpdatesReport, String> {
     })
 }
 
-async fn single(ctx: &InstanceContext, api: &Modrinth, rel: &str) -> Result<Candidate, String> {
+fn hand_dir(ctx: &InstanceContext) -> PathBuf {
+    ctx.game_dir.join(".blau").join("by-hand")
+}
+
+async fn bytes_of(app: &AppHandle, ctx: &InstanceContext, api: &Shops, name: &str, version: &RemoteVersion, file: &RemoteFile) -> Result<Arc<Vec<u8>>, String> {
+    if file.page.is_none() {
+        return api.download(version, file).await;
+    }
+    let dir = hand_dir(ctx);
+    api.fetch_by_hand(app, &dir, &[(name.to_string(), file)]).await?;
+    api.taken_by_hand(&dir, file).ok_or_else(|| "Файл не найден".to_string())
+}
+
+async fn single(ctx: &InstanceContext, api: &Shops, rel: &str) -> Result<Candidate, String> {
     let files = ctx.scan_paths(vec![rel.to_string()]).await?;
     if files.is_empty() {
         return Err("Файл не найден — возможно, его уже обновили или удалили".into());
@@ -124,7 +143,7 @@ async fn single(ctx: &InstanceContext, api: &Modrinth, rel: &str) -> Result<Cand
 
 pub async fn changelog(row_id: &str, rel: &str) -> Result<Changelog, String> {
     let ctx = InstanceContext::load(row_id)?;
-    let api = Modrinth::new()?;
+    let api = Shops::new()?;
     let c = single(&ctx, &api, rel).await?;
     let Some(latest) = c.latest else {
         return Ok(Changelog { entries: Vec::new(), more: false });
@@ -148,7 +167,7 @@ pub async fn changelog(row_id: &str, rel: &str) -> Result<Changelog, String> {
     let more = between.len() > CHANGELOG_LIMIT;
     between.truncate(CHANGELOG_LIMIT);
     let ids: Vec<String> = between.iter().map(|v| v.id.clone()).collect();
-    let mut logs = content::changelogs(&api.client, &ids).await.unwrap_or_default();
+    let mut logs = api.changelogs(&ids).await;
     for v in &mut between {
         if let Some(log) = logs.remove(&v.id) {
             v.changelog = log;
@@ -158,7 +177,7 @@ pub async fn changelog(row_id: &str, rel: &str) -> Result<Changelog, String> {
         entries: between
             .into_iter()
             .map(|v| ChangelogEntry {
-                html: project_page::render_markdown(&v.changelog),
+                html: if is_cf(&v.id) { project_page::clean_html(&v.changelog) } else { project_page::render_markdown(&v.changelog) },
                 number: v.number,
                 name: v.name,
                 published: v.published,
@@ -171,7 +190,7 @@ pub async fn changelog(row_id: &str, rel: &str) -> Result<Changelog, String> {
 
 pub async fn requirement(row_id: &str, rel: &str) -> Result<Option<LoaderNeed>, String> {
     let ctx = InstanceContext::load(row_id)?;
-    let api = Modrinth::new()?;
+    let api = Shops::new()?;
     let c = single(&ctx, &api, rel).await?;
     let (Some(kind), Some(latest)) = (ctx.loader, c.latest.as_ref()) else {
         return Ok(None);
@@ -182,7 +201,10 @@ pub async fn requirement(row_id: &str, rel: &str) -> Result<Option<LoaderNeed>, 
     let Some(file) = latest.file.as_ref() else {
         return Ok(None);
     };
-    let bytes = api.download(file).await?;
+    if file.page.is_some() {
+        return Ok(None);
+    }
+    let bytes = api.download(latest, file).await?;
     let installed = ctx.installed_loader_version();
     Ok(kind.check(&bytes, installed.as_deref()))
 }
@@ -190,7 +212,7 @@ pub async fn requirement(row_id: &str, rel: &str) -> Result<Option<LoaderNeed>, 
 pub async fn apply(app: &AppHandle, row_id: &str, rels: Vec<String>) -> Result<ApplyReport, String> {
     let _lock = RowLock::acquire(row_id)?;
     let ctx = InstanceContext::load(row_id)?;
-    let api = Modrinth::new()?;
+    let api = Shops::new()?;
     let mut wanted: Vec<String> = rels.into_iter().map(|r| r.trim().replace('\\', "/")).filter(|r| !r.is_empty()).collect();
     wanted.sort();
     wanted.dedup();
@@ -198,14 +220,19 @@ pub async fn apply(app: &AppHandle, row_id: &str, rels: Vec<String>) -> Result<A
     wanted.retain(|r| !frozen.contains(r));
     let files = ctx.scan_paths(wanted).await?;
     let (candidates, _) = Planner { ctx: &ctx, api: &api }.plan(files).await?;
-    let todo: Vec<Candidate> = candidates.into_iter().filter(|c| c.latest.is_some()).collect();
+    let mut todo: Vec<Candidate> = candidates.into_iter().filter(|c| c.latest.is_some()).collect();
+    let closed = |c: &Candidate| c.latest.as_ref().and_then(|v| v.file.as_ref()).is_some_and(|f| f.page.is_some());
+    todo.sort_by_key(closed);
+    let by_hand = todo.iter().position(closed).unwrap_or(todo.len());
+    let dir = hand_dir(&ctx);
+    let mut hand_error = None;
     let mut ids: Vec<String> = todo.iter().map(|c| c.current.project_id.clone()).collect();
     ids.sort();
     ids.dedup();
     let projects = api.projects(&ids).await;
     let installed_loader = ctx.installed_loader_version();
     let total = todo.len() as u32;
-    let sizes: Vec<u64> = todo.iter().filter_map(|c| c.latest.as_ref()?.file.as_ref()).map(|f| f.size).collect();
+    let sizes: Vec<u64> = todo[..by_hand].iter().filter_map(|c| c.latest.as_ref()?.file.as_ref()).map(|f| f.size).collect();
     if let Some(job) = jobs::current().filter(|_| !sizes.is_empty() && !sizes.contains(&0)) {
         job.sized(sizes.iter().sum());
     }
@@ -235,7 +262,19 @@ pub async fn apply(app: &AppHandle, row_id: &str, rels: Vec<String>) -> Result<A
             report.failed.push(fail("У новой версии нет файла".into()));
             continue;
         };
-        let bytes = match api.download(file).await {
+        if i == by_hand {
+            let files: Vec<(String, &RemoteFile)> = todo[by_hand..]
+                .iter()
+                .filter_map(|c| Some((display_title(&c.file, projects.get(&c.current.project_id)), c.latest.as_ref()?.file.as_ref()?)))
+                .collect();
+            hand_error = api.fetch_by_hand(app, &dir, &files).await.err();
+        }
+        let got = if i < by_hand {
+            api.download(latest, file).await
+        } else {
+            api.taken_by_hand(&dir, file).ok_or_else(|| hand_error.clone().unwrap_or_else(|| "Файл не найден".into()))
+        };
+        let bytes = match got {
             Ok(b) => b,
             Err(e) if jobs::cancelled() => return Err(e),
             Err(e) => {

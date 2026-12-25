@@ -14,7 +14,6 @@
 		VERSION_NEEDS,
 		ceilingMb,
 		installedMb,
-		javaAutoMb,
 		memoryBands,
 		memoryNeed,
 		memoryTicks,
@@ -61,11 +60,8 @@
 	const packExtra = $derived(packExtraMb(packs));
 	const need = $derived(memoryNeed(game, mods, packExtra));
 	const bands = $derived(memoryBands(need, maxMb));
-	const shown = $derived(draft ?? (value ? Math.min(value, maxMb) : null) ?? (totalMb > 0 ? javaAutoMb(totalMb) : bands.recommendedMb));
-	const zone = $derived.by(() => {
-		const z = memoryZone(shown, bands);
-		return auto && z === 'over' ? 'good' : z;
-	});
+	const shown = $derived(draft ?? (value ? Math.min(value, maxMb) : null) ?? bands.recommendedMb);
+	const zone = $derived(memoryZone(shown, bands));
 	const verdict = $derived(memoryVerdict(shown, need, maxMb));
 	const segments = $derived(
 		[
@@ -113,7 +109,7 @@
 	});
 </script>
 
-<Switch checked={auto} {disabled} onchange={(a) => commit(a ? null : shown)} hint={t('settings.memory.autoLimit', { value: gb(totalMb > 0 ? javaAutoMb(totalMb) : bands.recommendedMb) })}>
+<Switch checked={auto} {disabled} onchange={(a) => commit(a ? null : bands.recommendedMb)} hint={t('settings.memory.autoLimit')}>
 	{t('settings.memory.auto')}
 </Switch>
 
@@ -125,19 +121,19 @@
 	lockedLabel={t(maxMb >= HARD_CEILING_MB ? 'settings.memory.lockedHeap' : 'settings.memory.lockedOs', { value: gb(maxMb), os: osName(os) })}
 	step={STEP_MB}
 	label={t('settings.memory.title')}
-	valueText={auto ? t('settings.memory.autoUpTo', { value: gb(shown) }) : gb(shown)}
+	valueText={auto ? t('settings.memory.auto') : gb(shown)}
 	tone={TONES[zone]}
 	{segments}
 	{ticks}
-	muted={auto}
+	free={auto}
 	{disabled}
 	oninput={(mb) => (draft = mb)}
 	onchange={commit}
 />
 
-<div class="legend">
+<div class="legend" class:legend--quiet={auto}>
 	{#each ZONES as z (z)}
-		<span class="legend__item" class:legend__item--on={z === zone}>
+		<span class="legend__item" class:legend__item--on={!auto && z === zone}>
 			<span class="legend__dot" style:background={TONES[z]}></span>
 			{t(`settings.memory.zone.${z}`)}
 		</span>
@@ -159,7 +155,7 @@
 			{t('settings.memory.pc', { total: words.total, free: gb(Math.floor(freeMb / STEP_MB) * STEP_MB) })}
 		{/if}
 	</p>
-	{#if !disabled && shown !== bands.recommendedMb}
+	{#if !disabled && !auto && shown !== bands.recommendedMb}
 		<button type="button" class="ui-btn" onclick={() => commit(bands.recommendedMb)}>
 			{t('settings.memory.use', { value: gb(bands.recommendedMb) })}
 		</button>
@@ -169,7 +165,7 @@
 <div class="pixel-row">
 	<PixelSays>
 		{#if auto && verdict !== 'weak'}
-			{t(zone === 'low' || zone === 'ok' ? 'settings.memory.pixel.autoShort' : 'settings.memory.pixel.autoFine', words)}
+			{t('settings.memory.pixel.autoFine')}
 		{:else}
 			{t(`settings.memory.pixel.${verdict}`, words)}
 		{/if}
@@ -221,6 +217,10 @@
 		justify-content: center;
 		gap: 4px 16px;
 		margin-top: 2px;
+	}
+
+	.legend--quiet {
+		opacity: 0.45;
 	}
 
 	.legend__item {

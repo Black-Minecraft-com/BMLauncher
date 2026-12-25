@@ -15,7 +15,7 @@
 <SettingsGroup title={t('settings.window.title')}>
 	<Switch
 		checked={!!home.closeToTray}
-		onchange={(v) => settings.save({ closeToTray: v })}
+		onchange={(v) => settings.save({ closeToTray: v, closeChosen: true })}
 		hint={t('settings.window.trayHint')}
 	>
 		{t('settings.window.tray')}

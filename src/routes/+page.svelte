@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { createDialog } from '#lib/ui/create/createDialog.svelte.ts';
 	import HomeServers from '#lib/ui/home/HomeServers.svelte';
+	import { homeServers } from '#lib/ui/home/homeBlocks.svelte.ts';
+	import WelcomeDialog from '#lib/ui/home/screen/WelcomeDialog.svelte';
 	import HomeHero from '#lib/ui/home/screen/HomeHero.svelte';
 	import HomeRecent from '#lib/ui/home/screen/HomeRecent.svelte';
 	import HomeSoon from '#lib/ui/home/screen/HomeSoon.svelte';
@@ -37,17 +39,19 @@
 
 	<ImportOffer />
 
+	<WelcomeDialog {prefs} />
+
 	{#if prefs.actionError}
 		<div class="ui-error" role="alert">{prefs.actionError}<ProxyFix text={prefs.actionError} /></div>
 	{/if}
 
 	<UpdateNotice launcher={serverLauncher} />
 
-	<HomeServers disabled={home.busy} row={hero.row} />
+	{#if !homeServers.hidden}<HomeServers disabled={home.busy} row={hero.row} />{/if}
 
 	<HomeRecent {home} />
 
-	<HomeSoon servers={home.soon && !home.hasServers} builds={home.soon} />
+	<HomeSoon servers={home.soon && !home.hasServers && !homeServers.hidden} builds={home.soon} />
 </div>
 
 <style>

@@ -387,6 +387,22 @@ class Drawing {
 		this.#touched();
 	}
 
+	async toFile(): Promise<boolean> {
+		if (this.saving) return false;
+		this.finish();
+		this.saving = true;
+		this.error = null;
+		try {
+			await skinsApi.toFile(await toBase64(toPng(this.#shape.pixels)), this.name.trim());
+			return true;
+		} catch (e) {
+			this.error = errorText(e);
+			return false;
+		} finally {
+			this.saving = false;
+		}
+	}
+
 	async save(known: readonly SavedSkin[]): Promise<SavedSkin | null> {
 		if (this.saving) return null;
 		this.finish();

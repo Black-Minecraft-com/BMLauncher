@@ -41,6 +41,7 @@ use exam::{Scene, examine};
 use output::collect_lines;
 use tauri::{AppHandle, Emitter};
 
+use crate::launcher::auto_memory;
 use crate::launcher::commands;
 use crate::launcher::content;
 use crate::launcher::home;
@@ -131,7 +132,7 @@ pub fn inspect(app: &AppHandle, watch: CrashWatch, code: Option<i32>, shared_dir
         quick: played < QUICK,
         tweaked,
         locked: instance_lock::is_locked(&row_id),
-        memory: memory_of(&row_id),
+        memory: memory_of(&row_id, &game_dir),
         java_source,
         java_path: &java_path,
     });
@@ -164,8 +165,13 @@ pub fn inspect(app: &AppHandle, watch: CrashWatch, code: Option<i32>, shared_dir
     true
 }
 
-fn memory_of(row_id: &str) -> steps::Memory {
+fn memory_of(row_id: &str, game_dir: &Path) -> steps::Memory {
     let common = home::load_home().ok().and_then(|h| h.memory_mb);
     let own = InstancePrefsStore::get(row_id).overrides.java.map(|j| j.memory_mb);
-    steps::Memory { now: commands::capped_memory(own.unwrap_or(common)), ceiling: commands::capped_memory(Some(u32::MAX)).filter(|mb| *mb != u32::MAX) }
+    let chosen = commands::capped_memory(own.unwrap_or(common)).filter(|mb| *mb >= 512);
+    let now = chosen.or_else(|| {
+        let (version, _) = instances::resolve_launch_target(row_id).ok()?;
+        auto_memory::pick(&version, game_dir)
+    });
+    steps::Memory { now, ceiling: commands::capped_memory(Some(u32::MAX)).filter(|mb| *mb != u32::MAX) }
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
+	import HomeBlocks from './look/HomeBlocks.svelte';
 	import LanguageSection from './look/LanguageSection.svelte';
 	import PaletteSection from './look/PaletteSection.svelte';
 	import PreviewSection from './look/PreviewSection.svelte';
@@ -24,4 +25,5 @@
 	<SidebarSection />
 {:else if sec === 'start'}
 	<StartSection />
+	<HomeBlocks />
 {/if}

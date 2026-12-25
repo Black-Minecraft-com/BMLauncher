@@ -31,7 +31,8 @@
 
 	function place() {
 		const r = anchor.getBoundingClientRect();
-		left = r.right + 10;
+		const edge = anchor.closest('nav')?.getBoundingClientRect().right ?? r.right;
+		left = Math.max(r.right, edge) + 10;
 		bottom = Math.max(8, window.innerHeight - r.bottom);
 	}
 
@@ -126,6 +127,7 @@
 <style>
 	.card {
 		position: fixed;
+		rotate: -1.2deg;
 		z-index: 60;
 		display: flex;
 		flex-direction: column;

@@ -16,6 +16,12 @@ const SPECS: Record<Limb, Spec> = {
 const DEEP = 4;
 const OUTER = 0.5;
 export const AHEAD = 1.01;
+const ARM_AHEAD = 1.03;
+
+export function setApart({ leftLeg, leftArm, rightArm }: Pick<SkinObject, 'leftLeg' | 'leftArm' | 'rightArm'>) {
+	leftLeg.innerLayer.scale.z = leftLeg.outerLayer.scale.z = AHEAD;
+	for (const arm of [leftArm, rightArm]) arm.innerLayer.scale.z = arm.outerLayer.scale.z = ARM_AHEAD;
+}
 
 const straight = new Quaternion();
 const root = new Quaternion();
@@ -81,7 +87,7 @@ export function attachJoints(skin: SkinObject): Joints {
 	function shape() {
 		slim = isSlim();
 		for (const { limb, arm, layers } of built.values()) {
-			for (const layer of layers) layer.shape(arm && slim ? 3 : 4, limb === 'leftLeg' ? AHEAD : 1);
+			for (const layer of layers) layer.shape(arm && slim ? 3 : 4, arm ? ARM_AHEAD : limb === 'leftLeg' ? AHEAD : 1);
 		}
 		settle();
 	}

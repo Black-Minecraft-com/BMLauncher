@@ -21,7 +21,7 @@ import type { Variant } from '../api.ts';
 import type { Outfit } from '../cosmetics/catalog.ts';
 import { Outfitter } from '../cosmetics/outfitter.ts';
 import { FOV } from '../fit.ts';
-import { AHEAD } from '../joints.ts';
+import { setApart } from '../joints.ts';
 import { DrawCamera } from './camera.ts';
 import type { Rgb } from './color.ts';
 import type { Focus } from './focus.ts';
@@ -78,7 +78,7 @@ export class DrawScene {
 		cape.visible = elytra.visible = ears.visible = false;
 		body.map = this.#texture;
 		body.visible = true;
-		body.leftLeg.innerLayer.scale.z = body.leftLeg.outerLayer.scale.z = AHEAD;
+		setApart(body);
 		for (const part of PARTS) {
 			for (const layer of ['inner', 'outer'] as const) {
 				const mesh = (layer === 'inner' ? body[part].innerLayer : body[part].outerLayer) as Mesh;

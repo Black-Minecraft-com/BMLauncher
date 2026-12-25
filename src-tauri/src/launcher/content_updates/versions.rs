@@ -4,7 +4,8 @@ use tauri::AppHandle;
 use super::context::{InstanceContext, RowLock};
 use super::display_title;
 use super::file_swap::FileSwap;
-use super::modrinth::{Modrinth, RemoteVersion};
+use super::modrinth::RemoteVersion;
+use super::shops::Shops;
 use crate::launcher::console_bus::{self, ProgressVariant};
 use crate::launcher::content;
 use crate::launcher::content_freeze::FrozenSet;
@@ -42,7 +43,7 @@ fn is_compatible(ctx: &InstanceContext, filter: &[String], v: &RemoteVersion) ->
 
 pub async fn list(row_id: &str, rel: &str) -> Result<VersionList, String> {
     let ctx = InstanceContext::load(row_id)?;
-    let api = Modrinth::new()?;
+    let api = Shops::new()?;
     let c = super::single(&ctx, &api, rel).await?;
     let projects = api.projects(std::slice::from_ref(&c.current.project_id)).await;
     let title = display_title(&c.file, projects.get(&c.current.project_id));
@@ -72,7 +73,7 @@ pub async fn list(row_id: &str, rel: &str) -> Result<VersionList, String> {
 pub async fn switch(app: &AppHandle, row_id: &str, rel: &str, version_id: &str) -> Result<String, String> {
     let _lock = RowLock::acquire(row_id)?;
     let ctx = InstanceContext::load(row_id)?;
-    let api = Modrinth::new()?;
+    let api = Shops::new()?;
     let c = super::single(&ctx, &api, rel).await?;
     if c.current.id == version_id {
         return Ok(c.file.file_name().to_string());
@@ -85,7 +86,7 @@ pub async fn switch(app: &AppHandle, row_id: &str, rel: &str, version_id: &str) 
     let file = target.file.as_ref().ok_or_else(|| "У этой версии нет файла".to_string())?;
     let title = c.file.file_name().trim_end_matches(".disabled");
     console_bus::emit_progress_with_variant(app, "content", 0, 1, console_bus::tr("progress.updatingName", serde_json::json!({ "name": title })), ProgressVariant::Indeterminate);
-    let bytes = api.download(file).await?;
+    let bytes = super::bytes_of(app, &ctx, &api, title, &target, file).await?;
     if c.file.kind == ContentKind::Mod {
         let installed = ctx.installed_loader_version();
         if let Some(need) = ctx.loader.and_then(|k| k.check(&bytes, installed.as_deref())) {

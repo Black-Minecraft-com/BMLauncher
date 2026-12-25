@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { tip } from '../tooltip.ts';
 	import CloseAsk from './CloseAsk.svelte';
+	import CloseChoice from './CloseChoice.svelte';
 	import Crate from './Crate.svelte';
 	import CratePanel from './CratePanel.svelte';
 	import CrateGreeting from './CrateGreeting.svelte';
@@ -97,6 +98,7 @@
 	<CrateGreeting left={at.left} bottom={at.bottom} />
 {/if}
 <CloseAsk />
+<CloseChoice />
 
 {#if downloads.open}
 	<div

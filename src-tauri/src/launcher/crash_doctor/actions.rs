@@ -37,7 +37,7 @@ pub(super) fn place<'a>(row_id: &'a str, game_dir: &'a Path, target: &'a Instanc
         game: Some(target.game_version.as_str()),
         locked: instance_lock::is_locked(row_id),
         tweaked: false,
-        memory: memory_of(row_id),
+        memory: memory_of(row_id, game_dir),
     }
 }
 

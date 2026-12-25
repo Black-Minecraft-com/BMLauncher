@@ -1,13 +1,14 @@
+import { everyPlace } from './navPlaces.ts';
 import { logUi } from './uiLog';
 
 const KEY = 'sidebar-nav-order';
 const HIDDEN = 'sidebar-nav-hidden';
 
-export const MOVABLE_NAV = ['/mods', '/instances', '/servers'] as const;
+export const MOVABLE_NAV = ['/mods', '/instances', '/servers', '/workshop'] as const;
 
 export type MovableNav = (typeof MOVABLE_NAV)[number];
 
-export const HIDEABLE_NAV: readonly MovableNav[] = ['/mods', '/servers'];
+export const HIDEABLE_NAV: readonly MovableNav[] = ['/mods', '/servers', '/workshop'];
 
 function valid(list: unknown): list is MovableNav[] {
 	return (
@@ -20,7 +21,7 @@ function valid(list: unknown): list is MovableNav[] {
 function read(): MovableNav[] {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-		if (valid(raw)) return raw;
+		if (Array.isArray(raw)) return everyPlace(raw, MOVABLE_NAV);
 	} catch {
 		void 0;
 	}

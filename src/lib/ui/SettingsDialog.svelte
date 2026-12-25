@@ -12,6 +12,7 @@
 	import GameTab from '#lib/ui/settings/tabs/GameTab.svelte';
 	import JavaRemoveConfirm from '#lib/ui/settings/tabs/java/JavaRemoveConfirm.svelte';
 	import JavaTab from '#lib/ui/settings/tabs/JavaTab.svelte';
+	import LauncherTab from '#lib/ui/settings/tabs/LauncherTab.svelte';
 	import LaunchTab from '#lib/ui/settings/tabs/LaunchTab.svelte';
 	import LookTab from '#lib/ui/settings/tabs/LookTab.svelte';
 	import NetworkTab from '#lib/ui/settings/tabs/NetworkTab.svelte';
@@ -78,6 +79,8 @@
 					<div class="split__body">
 						{#if tab === 'look'}
 							<LookTab {sec} {settings} />
+						{:else if tab === 'launcher'}
+							<LauncherTab {sec} {settings} {home} />
 						{:else if tab === 'game'}
 							<GameTab {sec} {settings} {home} />
 						{:else if tab === 'backups'}

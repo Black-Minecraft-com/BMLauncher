@@ -51,6 +51,13 @@ const FOLDERS: Record<ContentKind, string> = {
 	datapack: 'datapacks'
 };
 
+const CF_FOLDERS: Record<string, string> = {
+	mod: 'mc-mods',
+	resourcepack: 'texture-packs',
+	shader: 'shaders',
+	datapack: 'data-packs'
+};
+
 export class ContentRowBuilder {
 	static folder(kind: ContentKind): string {
 		return FOLDERS[kind];
@@ -58,6 +65,7 @@ export class ContentRowBuilder {
 
 	static linkOf(item: ContentItem | undefined): string | null {
 		if (!item?.slug || !item.projectType) return null;
+		if (item.projectId.startsWith('cf:')) return `https://www.curseforge.com/minecraft/${CF_FOLDERS[item.projectType] ?? 'mc-mods'}/${item.slug}`;
 		return `https://modrinth.com/${item.projectType}/${item.slug}`;
 	}
 

@@ -36,7 +36,7 @@
 </script>
 
 {#if downloads.closing}
-	<Modal title={t('crate.close.title')} onclose={stay} above fit>
+	<Modal title={t('crate.close.title')} onclose={stay} above wide>
 		<PixelSays>{t(fragile ? 'crate.close.fragile' : 'crate.close.text')}</PixelSays>
 		{#snippet actions()}
 			<button type="button" class="ui-btn" onclick={stay}>{t('crate.close.stay')}</button>

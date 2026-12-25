@@ -5,6 +5,7 @@
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
 	import LaunchSettings from '#lib/ui/settings/LaunchSettings.svelte';
+	import WhileGamingPicker from '#lib/ui/settings/WhileGamingPicker.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
 
 	let { sec, settings, home }: { sec: string; settings: SettingsHome; home: HomePersistDto } = $props();
@@ -19,6 +20,7 @@
 		>
 			{t('settings.play.afterInstall')}
 		</Switch>
+		<WhileGamingPicker value={home.whileGaming ?? 'tray'} onchange={(v) => settings.save({ whileGaming: v })} />
 		<Switch
 			checked={home.instanceAccounts !== false}
 			onchange={(v) => settings.save({ instanceAccounts: v })}

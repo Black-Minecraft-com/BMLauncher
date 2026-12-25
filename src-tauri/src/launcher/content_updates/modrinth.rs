@@ -1,20 +1,19 @@
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use serde_json::{Value, json};
 
 use crate::launcher::content;
 
-use super::file_swap::DownloadCache;
 use super::planner::ABANDONED_AFTER_DAYS;
 use super::report::{Health, VersionBrief};
 
 #[derive(Debug, Clone)]
 pub(super) struct RemoteFile {
-    url: String,
-    sha1: String,
+    pub(super) url: String,
+    pub(super) sha1: String,
     pub(super) file_name: String,
     pub(super) size: u64,
+    pub(super) page: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -29,7 +28,7 @@ pub(super) struct RemoteVersion {
     pub(super) game_versions: Vec<String>,
     pub(super) hashes: Vec<String>,
     pub(super) file: Option<RemoteFile>,
-    look: Option<RemoteFile>,
+    pub(super) look: Option<RemoteFile>,
     pub(super) changelog: String,
 }
 
@@ -49,6 +48,11 @@ pub(super) fn timestamp(s: &str) -> Option<chrono::DateTime<chrono::FixedOffset>
     chrono::DateTime::parse_from_rfc3339(s).ok()
 }
 
+pub(super) fn health_since(updated: &str) -> Health {
+    let stale = timestamp(updated).is_some_and(|t| (chrono::Utc::now() - t.with_timezone(&chrono::Utc)).num_days() > ABANDONED_AFTER_DAYS);
+    if stale { Health::Abandoned } else { Health::Fine }
+}
+
 impl RemoteFile {
     fn parse(f: &Value) -> Option<Self> {
         Some(Self {
@@ -56,6 +60,7 @@ impl RemoteFile {
             sha1: f["hashes"]["sha1"].as_str().unwrap_or_default().to_string(),
             file_name: f["filename"].as_str()?.to_string(),
             size: f["size"].as_u64().unwrap_or(0),
+            page: None,
         })
     }
 }
@@ -162,7 +167,6 @@ impl Modrinth {
 
     pub(super) async fn projects(&self, ids: &[String]) -> HashMap<String, ProjectInfo> {
         let mut out = HashMap::new();
-        let now = chrono::Utc::now();
         for chunk in ids.chunks(80) {
             let list: Vec<&str> = chunk.iter().map(String::as_str).collect();
             let Ok(body) = content::api_get(&self.client, &format!("/projects?ids={}", content::json_list(&list))).await else {
@@ -173,14 +177,10 @@ impl Modrinth {
                 if id.is_empty() {
                     continue;
                 }
-                let stale = timestamp(p["updated"].as_str().unwrap_or_default())
-                    .is_some_and(|t| (now - t.with_timezone(&chrono::Utc)).num_days() > ABANDONED_AFTER_DAYS);
                 let health = if p["status"].as_str() == Some("archived") {
                     Health::Archived
-                } else if stale {
-                    Health::Abandoned
                 } else {
-                    Health::Fine
+                    health_since(p["updated"].as_str().unwrap_or_default())
                 };
                 out.insert(
                     id,
@@ -213,14 +213,5 @@ impl Modrinth {
         let path = format!("/project/{}/version", content::urlencode(project_id));
         let list = content::api_get(&self.client, &path).await?;
         Ok(list.as_array().into_iter().flatten().filter_map(RemoteVersion::parse).collect())
-    }
-
-    pub(super) async fn download(&self, file: &RemoteFile) -> Result<Arc<Vec<u8>>, String> {
-        if let Some(hit) = DownloadCache::get(&file.sha1) {
-            return Ok(hit);
-        }
-        let bytes = Arc::new(content::fetch_verified(&self.client, std::slice::from_ref(&file.url), &file.sha1).await?);
-        DownloadCache::put(&file.sha1, bytes.clone());
-        Ok(bytes)
     }
 }

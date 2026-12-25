@@ -60,7 +60,7 @@ impl WindowKeeper {
         if window.label() != MAIN_WINDOW {
             return;
         }
-        let close_to_tray = home::load_home().map(|h| h.close_to_tray).unwrap_or(false);
+        let (close_to_tray, chosen) = home::load_home().map(|h| (h.close_to_tray, h.close_chosen)).unwrap_or((false, true));
         if close_to_tray {
             api.prevent_close();
             let _ = window.hide();
@@ -72,8 +72,9 @@ impl WindowKeeper {
             let _ = window.hide();
             return;
         }
-        let ask = SCREEN_READY.load(Ordering::SeqCst) && jobs::guarded() && !ASKED.swap(true, Ordering::SeqCst);
-        if ask && window.emit("close-asked", ()).is_ok() {
+        let guarded = jobs::guarded();
+        let ask = SCREEN_READY.load(Ordering::SeqCst) && (guarded || !chosen) && !ASKED.swap(true, Ordering::SeqCst);
+        if ask && window.emit(if guarded { "close-asked" } else { "close-choice" }, ()).is_ok() {
             api.prevent_close();
             return;
         }
@@ -83,6 +84,18 @@ impl WindowKeeper {
     pub fn screen_ready() {
         SCREEN_READY.store(true, Ordering::SeqCst);
         ASKED.store(false, Ordering::SeqCst);
+    }
+
+    pub fn close_as_chosen(app: &AppHandle, to_tray: bool) {
+        ASKED.store(false, Ordering::SeqCst);
+        if !to_tray {
+            Self::quit(app);
+            return;
+        }
+        tray::set_visible(app, true);
+        if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
+            let _ = w.hide();
+        }
     }
 
     pub fn finish_downloads_then_quit(app: &AppHandle) {

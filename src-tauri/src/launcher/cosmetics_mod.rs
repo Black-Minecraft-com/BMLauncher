@@ -68,7 +68,7 @@ fn unwrap_base64(text: &str) -> Option<String> {
 
 const LOADERS: [LoaderKind; 4] = [LoaderKind::Fabric, LoaderKind::NeoForge, LoaderKind::Forge, LoaderKind::Quilt];
 
-fn split_version(version_id: &str) -> Option<(&str, LoaderKind)> {
+pub fn split_version(version_id: &str) -> Option<(&str, LoaderKind)> {
     LOADERS.into_iter().find_map(|kind| {
         let (game, rest) = version_id.split_once(&format!("-{}", kind.id()))?;
         (rest.is_empty() || rest.starts_with('-')).then_some((game, kind))

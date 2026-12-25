@@ -31,7 +31,7 @@ import {
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { SkinViewer } from 'skinview3d';
 import { easeStudio, studioTier } from './studioPrefs.svelte';
-import { AHEAD } from './joints';
+import { setApart } from './joints';
 
 const rigged = new WeakSet<SkinViewer>();
 
@@ -44,8 +44,7 @@ export function release(viewer: SkinViewer) {
 export function rig(viewer: SkinViewer) {
 	if (rigged.has(viewer)) return;
 	rigged.add(viewer);
-	const { leftLeg } = viewer.playerObject.skin;
-	leftLeg.innerLayer.scale.z = leftLeg.outerLayer.scale.z = AHEAD;
+	setApart(viewer.playerObject.skin);
 	viewer.camera.remove(viewer.cameraLight);
 	viewer.scene.remove(viewer.globalLight);
 	const lights = new Group();

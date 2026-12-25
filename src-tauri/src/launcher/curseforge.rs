@@ -7,6 +7,7 @@ mod install;
 mod key;
 mod pack;
 mod project;
+pub(crate) mod watch;
 
 pub use catalog::{categories, search};
 pub use ids::is_cf;

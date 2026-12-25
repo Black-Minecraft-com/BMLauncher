@@ -12,8 +12,8 @@ const BYTES_IN_MB: u64 = 1024 * 1024;
 #[derive(serde::Serialize, Default, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PackLoad {
-    resolution: u32,
-    blind_size_mb: u64,
+    pub resolution: u32,
+    pub blind_size_mb: u64,
 }
 
 fn enabled_packs(game_dir: &Path) -> Vec<String> {

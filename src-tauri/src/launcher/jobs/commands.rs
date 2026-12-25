@@ -3,6 +3,7 @@ use tauri::AppHandle;
 
 use super::{journal, registry};
 use super::view::JobView;
+use crate::launcher::home;
 use crate::launcher::launcher_log;
 use crate::launcher::window_keeper::WindowKeeper;
 
@@ -68,6 +69,16 @@ pub fn launcher_leave(app: AppHandle, finish: bool) {
     } else {
         WindowKeeper::quit(&app);
     }
+}
+
+#[tauri::command]
+pub fn launcher_close_as(app: AppHandle, tray: bool, remember: bool) {
+    if remember {
+        if let Err(e) = home::remember_closing(tray) {
+            launcher_log::append_line(&format!("Окно: не запомнил, как закрываться — {e}"));
+        }
+    }
+    WindowKeeper::close_as_chosen(&app, tray);
 }
 
 #[tauri::command]

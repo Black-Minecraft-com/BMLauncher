@@ -79,7 +79,7 @@
 
 	function cardLeave() {
 		clearTimeout(cardTimer);
-		cardTimer = setTimeout(() => (cardOpen = false), 220);
+		cardTimer = setTimeout(() => (cardOpen = false), 320);
 	}
 
 	let rawLoaded = $state(false);

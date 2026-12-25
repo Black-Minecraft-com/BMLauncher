@@ -134,6 +134,7 @@ export const skinsApi = {
 	add: (pngBase64: string, name: string, variant: Variant) => invoke<SavedSkin>('skins_add', { pngBase64, name, variant }),
 	update: (id: string, variant: Variant, name: string | null, pngBase64: string | null) =>
 		invoke<SavedSkin>('skins_update', { id, variant, name, pngBase64 }),
+	toFile: (pngBase64: string, name: string) => invoke<string>('skins_to_file', { pngBase64, name }),
 	remove: (id: string) => invoke<void>('skins_remove', { id }),
 	selectLocal: (key: string | null) => invoke<void>('skins_select_local', { key }),
 	profile: (uuid: string, fresh = false) => invoke<Profile>('skins_profile', { uuid, fresh }),

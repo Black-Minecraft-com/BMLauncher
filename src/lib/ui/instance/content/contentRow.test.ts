@@ -65,3 +65,10 @@ test('мод лаунчера помечен и стоит сразу после
 	assert.equal(sorted[1].ours, true);
 	assert.equal(ContentRowBuilder.fromFiles('resourcepack', list, []).some((r) => r.ours), false);
 });
+
+test('ссылка ведёт на тот сайт, где файл узнали', () => {
+	const modrinth = item('mods/a.jar', 'Alpha', null) as unknown as Record<string, unknown>;
+	assert.equal(ContentRowBuilder.linkOf(modrinth as never), 'https://modrinth.com/mod/s');
+	assert.equal(ContentRowBuilder.linkOf({ ...modrinth, projectId: 'cf:7' } as never), 'https://www.curseforge.com/minecraft/mc-mods/s');
+	assert.equal(ContentRowBuilder.linkOf({ ...modrinth, projectId: 'cf:7', projectType: 'shader' } as never), 'https://www.curseforge.com/minecraft/shaders/s');
+});

@@ -456,6 +456,14 @@ pub fn skins_state() -> SkinsStateDto {
 }
 
 #[tauri::command]
+pub async fn skins_to_file(png_base64: String, name: String) -> Result<String, String> {
+    let bytes = decode_skin_png(&png_base64)?;
+    tauri::async_runtime::spawn_blocking(move || crate::launcher::pictures::keep(&bytes, "skin", &name))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 pub fn skins_add(png_base64: String, name: String, variant: String) -> Result<SavedSkinDto, String> {
     let bytes = decode_skin_png(&png_base64)?;
     let mut index = load_index();

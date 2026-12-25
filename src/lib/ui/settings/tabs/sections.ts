@@ -7,6 +7,7 @@ export type SettingsSection = { id: string; label: string; icon: typeof HardDriv
 
 export const TABS: readonly { id: SettingsTab; label: string }[] = [
 	{ id: 'look', label: 'settings.tab.look' },
+	{ id: 'launcher', label: 'settings.game.launcher' },
 	{ id: 'game', label: 'settings.tab.game' },
 	{ id: 'backups', label: 'instance.tab.backups' },
 	{ id: 'java', label: 'settings.tab.java' },
@@ -26,11 +27,13 @@ export const SECTIONS: Partial<Record<SettingsTab, readonly SettingsSection[]>> 
 		{ id: 'sidebar', label: 'settings.look.sidebar', icon: PanelLeft },
 		{ id: 'start', label: 'settings.look.start', icon: House }
 	],
+	launcher: [
+		{ id: 'window', label: 'settings.window.title', icon: AppWindow },
+		{ id: 'storage', label: 'settings.game.storage', icon: HardDrive }
+	],
 	game: [
-		{ id: 'storage', label: 'settings.game.storage', icon: HardDrive },
 		{ id: 'performance', label: 'settings.game.performance', icon: Gauge },
-		{ id: 'controls', label: 'settings.game.controls', icon: Gamepad2 },
-		{ id: 'launcher', label: 'settings.game.launcher', icon: AppWindow }
+		{ id: 'controls', label: 'settings.game.controls', icon: Gamepad2 }
 	],
 	java: [
 		{ id: 'installed', label: 'settings.javaSec.installed', icon: Download },

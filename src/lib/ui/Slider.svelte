@@ -16,7 +16,7 @@
 		tone,
 		segments = [],
 		ticks = [],
-		muted = false,
+		free = false,
 		disabled = false,
 		oninput,
 		onchange
@@ -32,7 +32,7 @@
 		tone: string;
 		segments?: Segment[];
 		ticks?: Tick[];
-		muted?: boolean;
+		free?: boolean;
 		disabled?: boolean;
 		oninput: (value: number) => void;
 		onchange: (value: number) => void;
@@ -100,7 +100,7 @@
 	}
 </script>
 
-<div class="slider" class:slider--muted={muted} class:slider--disabled={disabled} class:slider--dragging={dragging} style:--tone={tone}>
+<div class="slider" class:slider--free={free} class:slider--disabled={disabled} class:slider--dragging={dragging} style:--tone={tone}>
 	<div
 		class="slider__hit"
 		role="slider"
@@ -133,14 +133,20 @@
 				{#if top < max}
 					<span class="slider__locked" style:left="{percent(top)}%" use:tip={{ text: lockedLabel, side: 'top' }}></span>
 				{/if}
-				<span class="slider__fill" style:width="{percent(value)}%"></span>
+				{#if free}
+					<span class="slider__free" style:width="{percent(top)}%"></span>
+				{:else}
+					<span class="slider__fill" style:width="{percent(value)}%"></span>
+				{/if}
 				{#each ticks as tick (tick.at)}
 					<span class="slider__mark" class:slider__mark--major={tick.label} style:left="{percent(tick.at)}%"></span>
 				{/each}
 			</div>
-			<span class="slider__thumb" style:left="{percent(value)}%">
-				<span class="slider__bubble">{valueText}</span>
-			</span>
+			{#if !free}
+				<span class="slider__thumb" style:left="{percent(value)}%">
+					<span class="slider__bubble">{valueText}</span>
+				</span>
+			{/if}
 		</div>
 	</div>
 	<div class="slider__scale" aria-hidden="true">
@@ -285,8 +291,25 @@
 		transform: translateX(-50%);
 	}
 
-	.slider--muted .slider__fill {
-		opacity: 0.45;
+	.slider--free {
+		padding-top: 6px;
+	}
+
+	.slider--free .slider__zone {
+		display: none;
+	}
+
+	.slider__free {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		background: repeating-linear-gradient(-45deg, #4fbf86 0 8px, color-mix(in srgb, #4fbf86 45%, transparent) 8px 16px);
+		pointer-events: none;
+	}
+
+	.slider__hit:focus-visible .slider__track {
+		box-shadow: 0 0 0 3px var(--ui-accent-tint);
 	}
 
 	.slider__scale {

@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use crate::launcher::content_scan::ContentFile;
 
 use super::context::InstanceContext;
-use super::modrinth::{Modrinth, RemoteVersion, timestamp};
+use super::modrinth::{RemoteVersion, timestamp};
+use super::shops::Shops;
 
 pub(super) const ABANDONED_AFTER_DAYS: i64 = 730;
 
@@ -16,7 +17,7 @@ pub(super) struct Candidate {
 
 pub(super) struct Planner<'a> {
     pub(super) ctx: &'a InstanceContext,
-    pub(super) api: &'a Modrinth,
+    pub(super) api: &'a Shops,
 }
 
 impl Planner<'_> {
@@ -27,7 +28,7 @@ impl Planner<'_> {
         if hashes.is_empty() {
             return Ok((Vec::new(), Vec::new()));
         }
-        let current = self.api.current_versions(&hashes).await?;
+        let current = self.api.modrinth().current_versions(&hashes).await?;
         let mut unknown = Vec::new();
         let mut candidates: Vec<Candidate> = Vec::new();
         for file in files {
@@ -53,7 +54,7 @@ impl Planner<'_> {
         for (loaders, mut list) in groups {
             list.sort();
             list.dedup();
-            let found = self.api.latest_versions(&list, &loaders, &self.ctx.target.game_version).await?;
+            let found = self.api.modrinth().latest_versions(&list, &loaders, &self.ctx.target.game_version).await?;
             for (hash, v) in found {
                 latest.insert((loaders.clone(), hash), v);
             }
@@ -72,6 +73,8 @@ impl Planner<'_> {
                 c.latest = c.latest.take().and_then(RemoteVersion::only_look);
             }
         }
+        let (more, unknown) = self.api.recognise(self.ctx, unknown).await;
+        candidates.extend(more);
         Ok((candidates, unknown))
     }
 

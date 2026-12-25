@@ -30,6 +30,13 @@ export class HomePrefs {
 		}
 	}
 
+	async answerDiscord(show: boolean) {
+		await this.load();
+		this.value.discordAsk = false;
+		this.value.discordRichPresenceDisabled = !show;
+		await this.save();
+	}
+
 	async refreshInstalled() {
 		try {
 			this.installedIds = new Set(await this.screen.installedVersionIds());

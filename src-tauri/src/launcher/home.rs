@@ -39,6 +39,8 @@ pub struct HomePersist {
     pub java_vendor: Option<String>,
     #[serde(default)]
     pub discord_rich_presence_disabled: bool,
+    #[serde(default)]
+    pub discord_ask: bool,
     #[serde(default = "default_true")]
     pub discord_show_launcher_version: bool,
     #[serde(default = "default_true")]
@@ -61,6 +63,8 @@ pub struct HomePersist {
     pub selected_account: Option<String>,
     #[serde(default)]
     pub close_to_tray: bool,
+    #[serde(default)]
+    pub close_chosen: bool,
     #[serde(default)]
     pub while_gaming: Retreat,
     #[serde(default = "default_true")]
@@ -102,6 +106,7 @@ impl Default for HomePersist {
             custom_java_executable: None,
             java_vendor: None,
             discord_rich_presence_disabled: false,
+            discord_ask: false,
             discord_show_launcher_version: true,
             discord_show_launcher_nick: true,
             discord_show_playing_version: true,
@@ -113,6 +118,7 @@ impl Default for HomePersist {
             memory_mb: None,
             selected_account: None,
             close_to_tray: false,
+            close_chosen: false,
             while_gaming: Retreat::default(),
             focus_game: true,
             gpu_high_performance: true,
@@ -237,6 +243,12 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         .map(|s| s.trim().eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
+    let close_chosen = ["closeChosen", "closeToTray"]
+        .iter()
+        .any(|key| map.get(*key).is_some_and(|s| s.trim().eq_ignore_ascii_case("true")));
+
+    let discord_ask = map.get("discordAsk").is_some_and(|s| s.trim().eq_ignore_ascii_case("true"));
+
     let discord_show_launcher_version =
         parse_bool_prop_default_true(&map, "discordShowLauncherVersion");
     let discord_show_launcher_nick = parse_bool_prop_default_true(&map, "discordShowLauncherNick");
@@ -312,6 +324,7 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         custom_java_executable,
         java_vendor,
         discord_rich_presence_disabled,
+        discord_ask,
         discord_show_launcher_version,
         discord_show_launcher_nick,
         discord_show_playing_version,
@@ -323,6 +336,7 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         memory_mb,
         selected_account,
         close_to_tray,
+        close_chosen,
         while_gaming,
         focus_game,
         gpu_high_performance,
@@ -383,6 +397,9 @@ fn persist_to_properties_lines(h: &HomePersist) -> Vec<String> {
     if h.discord_rich_presence_disabled {
         lines.push("discordRichPresenceDisabled=true".into());
     }
+    if h.discord_ask {
+        lines.push("discordAsk=true".into());
+    }
     if !h.discord_show_launcher_version {
         lines.push("discordShowLauncherVersion=false".into());
     }
@@ -409,6 +426,9 @@ fn persist_to_properties_lines(h: &HomePersist) -> Vec<String> {
     }
     if h.close_to_tray {
         lines.push("closeToTray=true".into());
+    }
+    if h.close_chosen {
+        lines.push("closeChosen=true".into());
     }
     if h.while_gaming != Retreat::default() {
         lines.push(format!("whileGaming={}", h.while_gaming.name()));
@@ -551,10 +571,14 @@ pub fn load_home() -> Result<HomePersist, String> {
         return Ok(h);
     }
 
-    let mut h = HomePersist::default();
+    let mut h = newcomer_home();
     ensure_default_nick(&mut h);
     save_home(&h)?;
     Ok(h)
+}
+
+fn newcomer_home() -> HomePersist {
+    HomePersist { discord_rich_presence_disabled: true, discord_ask: true, ..HomePersist::default() }
 }
 
 pub fn save_home(state: &HomePersist) -> Result<(), String> {
@@ -571,9 +595,28 @@ pub fn save_home(state: &HomePersist) -> Result<(), String> {
 pub fn save_home_keeping_storage(state: &HomePersist) -> Result<(), String> {
     let mut s = state.clone();
     let disk = load_home()?;
-    s.minecraft_directory = disk.minecraft_directory;
+    s.minecraft_directory = disk.minecraft_directory.clone();
     s.streamer_mode = disk.streamer_mode;
+    keep_answers(&mut s, &disk);
     save_home(&s)
+}
+
+fn keep_answers(next: &mut HomePersist, disk: &HomePersist) {
+    if disk.close_chosen && !next.close_chosen {
+        next.close_chosen = true;
+        next.close_to_tray = disk.close_to_tray;
+    }
+    if next.discord_ask && !disk.discord_ask {
+        next.discord_ask = false;
+        next.discord_rich_presence_disabled = disk.discord_rich_presence_disabled;
+    }
+}
+
+pub fn remember_closing(tray: bool) -> Result<(), String> {
+    let mut h = load_home()?;
+    h.close_to_tray = tray;
+    h.close_chosen = true;
+    save_home(&h)
 }
 
 pub fn set_streamer_mode(on: bool) -> Result<(), String> {
@@ -616,6 +659,42 @@ mod tests {
         assert!(reload(&home).launch_after_install);
         home.launch_after_install = false;
         assert!(!reload(&home).launch_after_install);
+    }
+
+    #[test]
+    fn only_a_newcomer_is_asked_about_discord() {
+        let old = persist_from_map(HashMap::new());
+        assert!(!old.discord_ask && !old.discord_rich_presence_disabled);
+        let mut fresh = reload(&newcomer_home());
+        assert!(fresh.discord_ask && fresh.discord_rich_presence_disabled);
+        fresh.discord_ask = false;
+        fresh.discord_rich_presence_disabled = false;
+        let answered = reload(&fresh);
+        assert!(!answered.discord_ask && !answered.discord_rich_presence_disabled);
+    }
+
+    #[test]
+    fn closing_is_asked_until_the_player_chooses() {
+        let mut home = persist_from_map(HashMap::new());
+        assert!(!home.close_chosen);
+        home.close_chosen = true;
+        assert!(reload(&home).close_chosen && !reload(&home).close_to_tray);
+        assert!(persist_from_map(HashMap::from([("closeToTray".into(), "true".into())])).close_chosen);
+    }
+
+    #[test]
+    fn old_snapshot_does_not_undo_the_answers() {
+        let mut disk = persist_from_map(HashMap::new());
+        disk.close_chosen = true;
+        disk.close_to_tray = true;
+        let mut stale = newcomer_home();
+        keep_answers(&mut stale, &disk);
+        assert!(stale.close_chosen && stale.close_to_tray);
+        assert!(!stale.discord_ask && !stale.discord_rich_presence_disabled);
+        let mut changed = reload(&disk);
+        changed.close_to_tray = false;
+        keep_answers(&mut changed, &disk);
+        assert!(!changed.close_to_tray);
     }
 
     #[test]

@@ -24,7 +24,7 @@
 	</div>
 	<Switch
 		checked={!home.discordRichPresenceDisabled}
-		onchange={(v) => settings.save({ discordRichPresenceDisabled: !v })}
+		onchange={(v) => settings.save({ discordRichPresenceDisabled: !v, discordAsk: false })}
 		hint={t('settings.discord.hint')}
 	>
 		{t('settings.discord.show')}

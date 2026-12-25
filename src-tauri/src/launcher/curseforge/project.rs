@@ -105,7 +105,7 @@ pub async fn details(project_id: &str) -> Result<ProjectDetails, String> {
     })
 }
 
-fn release_type(file: &Value) -> &'static str {
+pub(super) fn release_type(file: &Value) -> &'static str {
     match file["releaseType"].as_u64() {
         Some(2) => "beta",
         Some(3) => "alpha",

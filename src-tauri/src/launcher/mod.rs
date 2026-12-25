@@ -57,6 +57,7 @@ mod instance_lock;
 mod instance_prefs;
 mod instance_launch;
 mod instances;
+mod auto_memory;
 mod install_control;
 mod java_cmd_builder;
 mod jobs;
@@ -72,7 +73,7 @@ pub mod java_updates;
 pub mod self_update;
 pub use self_update::{launcher_update_check, launcher_update_download, launcher_update_install, launcher_update_set_auto, launcher_update_set_watch, launcher_update_state};
 pub use java_updates::java_updates_check_now;
-pub use jobs::{jobs_cancel, jobs_clear, jobs_list, jobs_pause, jobs_restore, jobs_resume, jobs_retry, launcher_leave, launcher_stay};
+pub use jobs::{jobs_cancel, jobs_clear, jobs_list, jobs_pause, jobs_restore, jobs_resume, jobs_retry, launcher_close_as, launcher_leave, launcher_stay};
 pub use recent_joins::instance_recent_servers;
 pub fn sweep_stale_uploads() {
     std::thread::spawn(browse_upload::sweep_all);
@@ -95,8 +96,10 @@ mod official_vanilla;
 mod pack_export;
 mod packs;
 mod paths;
+mod pictures;
 mod server_list;
 pub mod recent_joins;
+mod recipes;
 pub mod controls_profile;
 mod shader_help;
 pub mod ely;
@@ -111,6 +114,10 @@ mod play_stats;
 pub mod pulse;
 mod shell_open;
 mod skins;
+mod banners;
+mod decor;
+mod gear;
+mod inked;
 mod tray;
 mod claws;
 mod storage;
@@ -158,9 +165,14 @@ pub use cosmetics::{cosmetics_first_version, cosmetics_loaders, cosmetics_save, 
 pub use pseudo_skin::{pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant};
 pub use snap_layouts::window_snap_layouts;
 pub use costume::costume_answer;
+pub use recipes::{recipes_file, recipes_kit, recipes_shelf, recipes_shelf_save, recipes_versions, recipes_world, recipes_world_put};
+pub use decor::{decor_file, decor_inside, decor_kit, decor_put, decor_shelf, decor_shelf_save, decor_versions};
+pub use gear::{gear_kit, gear_shelf, gear_shelf_save};
+pub use inked::{inked_kit, inked_rare, inked_shelf, inked_shelf_save};
+pub use banners::{banners_kit, banners_picture, banners_shelf, banners_shelf_save, banners_versions};
 pub use skins::{
     skins_add, skins_apply, skins_open_folder, skins_profile, skins_remove, skins_reset, skins_select_local, skins_state,
-    skins_update, skins_ely, skins_face,
+    skins_to_file, skins_update, skins_ely, skins_face,
 };
 
 pub use updates_commands::{
