@@ -273,12 +273,12 @@ function redirectsTo(from, url) {
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
-const SIGNING = `## Code signing policy\n\nWe are applying to [SignPath Foundation](https://signpath.org) for free code signing. Until it is approved, the Windows installer is not signed. [Code signing policy](https://github.com/${BUILD_REPO}#code-signing-policy) · [Privacy policy](${WWW_URL}/privacy)\n`;
+const ORIGIN = `## Where the files come from\n\nBuilt by GitHub Actions from [this code](https://github.com/${BUILD_REPO}). The Windows installer has no digital signature yet, so Windows may show a warning when you start it. [Privacy policy](${WWW_URL}/privacy)\n`;
 
 function releaseNotes(o, version) {
 	const c = readJson(join(o.www, 'src', 'lib', 'changelog.json')).find((r) => r.version === version)?.changes ?? {};
 	const part = (title, list) => (list?.length ? `## ${title}\n\n${list.map((x) => `- ${x}`).join('\n')}\n` : '');
-	return [part('Что нового', c.ru), part('What is new', c.en), SIGNING].filter(Boolean).join('\n');
+	return [part('Что нового', c.ru), part('What is new', c.en), ORIGIN].filter(Boolean).join('\n');
 }
 
 function ensureRelease(o, version) {

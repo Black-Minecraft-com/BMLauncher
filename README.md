@@ -47,9 +47,9 @@
 
 BM Launcher не связан с Mojang и Microsoft. Minecraft принадлежит Mojang.
 
-## Подпись файлов
+## Откуда файлы
 
-Мы подаём заявку на бесплатную подпись кода от [SignPath Foundation](https://signpath.org). Пока её не одобрили, установщик для Windows не подписан. Подробности ниже: [Code signing policy](#code-signing-policy).
+Файлы для Windows, Linux и macOS собирает GitHub прямо из этого кода, [вот как](.github/workflows). Лежат они в [релизах](https://github.com/Black-Minecraft-com/BMLauncher/releases). Цифровой подписи у установщика для Windows пока нет, поэтому Windows может предупредить при запуске.
 
 ## English
 
@@ -65,12 +65,8 @@ BM Launcher is not affiliated with Mojang or Microsoft. Minecraft belongs to Moj
 
 **Questions, bugs, ideas:** [write to us](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose).
 
-## Code signing policy
+## Where the files come from
 
-We are applying to the [SignPath Foundation](https://signpath.org) programme for open source projects. Until the application is approved, the Windows installer is not signed. Once it is approved, Windows releases will use free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Windows, Linux and macOS files are built by GitHub Actions from this repository, see [the workflows](.github/workflows). Files for download are in [Releases](https://github.com/Black-Minecraft-com/BMLauncher/releases). The Windows installer has no digital signature yet, so Windows may show a warning when you start it.
 
-- Committers and reviewers: [b0b0b0](https://github.com/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0)
-- Approvers: [b0b0b0](https://github.com/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0)
-- Privacy policy: [playbm.app/privacy](https://playbm.app/privacy)
-
-Windows, Linux and macOS files are built by GitHub Actions from this repository, see [the workflows](.github/workflows). Files for download are in [Releases](https://github.com/Black-Minecraft-com/BMLauncher/releases).
+Privacy policy: [playbm.app/privacy](https://playbm.app/privacy)
