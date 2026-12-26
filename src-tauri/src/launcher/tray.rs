@@ -136,6 +136,11 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+pub fn redraw(app: &AppHandle) -> Result<(), String> {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else { return Ok(()) };
+    tray.set_icon(Some(crate::launcher::claws::for_tray())).map_err(|e| e.to_string())
+}
+
 pub fn sync(app: &AppHandle, spec: TrayMenuSpec) -> Result<(), String> {
     let spec = spec.sanitized();
     if let Ok(mut guard) = SPEC.lock() {

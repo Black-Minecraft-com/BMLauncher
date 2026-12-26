@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { DoorOpen, Users } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
-	import { WORLD_CALL, worldHosting, worldVisit } from './worldCall.svelte.ts';
+	import { lineText, WORLD_CALL, worldHosting, worldVisit } from './worldCall.svelte.ts';
 
 	let { rowId = null }: { rowId?: string | null } = $props();
 
@@ -15,6 +15,7 @@
 		<span class="call__icon"><Users size={24} /></span>
 		<span class="call__info">
 			<b class="call__title">{t('worldCall.card.title')}</b>
+			{#if worldVisit.inside && worldVisit.line}<span class="call__text">{t('worldCall.line.visit')} {lineText(worldVisit.line)}{worldVisit.slow ? `. ${t('worldCall.line.advice')}` : ''}</span>{/if}
 			<span class="call__text">{hosting ? t('worldCall.card.open', { name: hosting.label, n: here }) : t('worldCall.card.text')}</span>
 		</span>
 		<span class="call__actions">

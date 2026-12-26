@@ -1,20 +1,20 @@
 {
 	"ru": [
-		"Играть с другом: позови его в свой мир без Radmin и открытых портов. Это проба, если что-то не сработает, расскажи нам",
-		"Открой мир для сети в самой игре, и ссылка для друга скопируется сама. Она одна на всех друзей, а каждого ты впускаешь сам",
-		"Друг вставляет ссылку, а я ставлю ему такую же сборку с модами и запускаю игру. Его собственные сборки не трогаю",
-		"Перед тем как впустить гостей, сохраняю копию твоего мира",
-		"Кто-то стучится? Тихонько звякну, чтобы ты не пропустил",
-		"Друг заходит прямо на твой компьютер, поэтому вы можете узнать IP друг друга. Зови только своих или включи «Скрыть IP-адреса», но так намного медленнее",
-		"Новая карточка «Играть с другом» на главной и в «Серверах»"
+		"Поставь на фон лаунчера свою картинку или гифку. Добавь сразу несколько, и они будут плавно сменять друг друга. Насколько приглушить картинку, решаешь сам",
+		"Скучаешь по старому дракону? Верни его на иконку лаунчера: «Внешний вид», раздел «Тема, фон, иконка». На Mac пока только блок травы",
+		"«Обновить всё» сначала показывает список: что обновится и до какой версии. Лишнее можно снять",
+		"Играешь с другом? Теперь видно пинг и как вы соединились: напрямую или через посредника. Если не напрямую, подскажу, что проверить",
+		"Уже был в мире друга? Жми «Зайти в мир», второй раз ставить сборку не нужно",
+		"Прибрался в оформлении: убрал лишние рамки вокруг блоков, стало спокойнее и в тёмной теме, и в светлой",
+		"Исправил мелкие ошибки"
 	],
 	"en": [
-		"Play with a friend: invite them to your world without Radmin or open ports. This is a trial, so tell us if something goes wrong",
-		"Open your world to LAN in the game and the link for your friend is copied by itself. One link works for all your friends, and you let each one in yourself",
-		"Your friend pastes the link, and I set up the same build with mods and start the game. Their own builds stay untouched",
-		"Before letting guests in, I save a copy of your world",
-		"Someone’s knocking? I’ll chime softly so you don’t miss it",
-		"Your friend connects straight to your computer, so you can learn each other’s IP. Invite only people you know, or turn on “Hide IP addresses”, though it’s much slower",
-		"A new “Play with a friend” card on the home page and in Servers"
+		"Set your own picture or GIF as the launcher background. Add several and they will smoothly take turns. You choose how much to fade the picture",
+		"Miss the old dragon? Bring it back as the launcher icon: Appearance, “Theme, background, icon”. On Mac it’s the grass block only for now",
+		"“Update all” now shows a list first: what will be updated and to which version. Untick anything you don’t want",
+		"Playing with a friend? Now you can see the ping and how you are connected: directly or through a relay. If it’s not direct, I’ll tell you what to check",
+		"Been in your friend’s world before? Just join it, no need to install the build again",
+		"Tidied up the look: no more extra outlines around blocks, so both the dark and light themes feel calmer",
+		"Fixed small bugs"
 	]
 }

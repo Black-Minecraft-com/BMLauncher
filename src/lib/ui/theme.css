@@ -30,7 +30,7 @@
 	--ui-sidebar: 184px;
 	--ui-field: #0d0e11;
 	--ui-chip: #2a2b34;
-	--ui-glass: inset 0 0 0 1.5px rgb(255 255 255 / 0.055);
+	--ui-glass: 0 0 0 0 transparent;
 	--ui-btn-glass: inset 0 0 0 1.5px rgb(255 255 255 / 0.07);
 	--ui-icon-glass: inset 0 0 0 1.5px rgb(255 255 255 / 0.08);
 	--ui-icon-glass-bg: rgb(255 255 255 / 0.07);
@@ -62,7 +62,7 @@
 	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 10%, #ffffff);
 	--ui-field: #e9ebef;
 	--ui-chip: #eceef2;
-	--ui-glass: inset 0 0 0 1.5px rgb(26 11 19 / 0.09);
+	--ui-glass: 0 0 0 0 transparent;
 	--ui-btn-glass: inset 0 0 0 1.5px rgb(26 11 19 / 0.1);
 	--ui-icon-glass: inset 0 0 0 1.5px rgb(26 11 19 / 0.1);
 	--ui-icon-glass-bg: rgb(255 255 255 / 0.7);

@@ -5,7 +5,7 @@
 	import PixelSays from '../PixelSays.svelte';
 	import Switch from '../Switch.svelte';
 	import { tip } from '../tooltip.ts';
-	import { worldHosting } from './worldCall.svelte.ts';
+	import { lineText, worldHosting } from './worldCall.svelte.ts';
 
 	const view = $derived(worldHosting.view);
 	const failed = $derived(worldHosting.error ?? view?.error ?? null);
@@ -37,7 +37,7 @@
 			{#each guests as guest (guest.id)}
 				<li class="guest">
 					<span class="guest__nick">{guest.nick}</span>
-					<span class="guest__place">{guest.place === 'here' ? t('worldCall.guest.here') : t('worldCall.guest.away')}</span>
+					<span class="guest__place">{guest.place === 'here' ? (guest.line ? lineText(guest.line) : t('worldCall.guest.here')) : t('worldCall.guest.away')}</span>
 					<button
 						type="button"
 						class="ui-icon-btn"
@@ -51,6 +51,7 @@
 			{/each}
 		</ul>
 	{/if}
+	{#if !worldHosting.hidden && guests.some((g) => g.line?.relay)}<p class="note">{t('worldCall.line.advice')}</p>{/if}
 	{#snippet actions()}
 		{#if view?.phase === 'ready' && view.open}
 			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldHosting.copy()}>

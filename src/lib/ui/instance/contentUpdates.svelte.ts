@@ -98,10 +98,6 @@ export class ContentUpdates {
 		}
 	}
 
-	updateAll(): Promise<void> {
-		return this.update(this.updates.map((i) => i.path));
-	}
-
 	async update(paths: string[]): Promise<void> {
 		const fresh = paths.filter((p) => !this.pending.has(p));
 		if (fresh.length === 0) return;

@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
 
-use iroh::endpoint::{presets, PortmapperConfig, RecvStream, SendStream};
+use iroh::endpoint::{presets, Connection, PortmapperConfig, RecvStream, SendStream};
 use iroh::Endpoint;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -9,8 +9,10 @@ use tokio::net::TcpStream;
 
 use super::link::Way;
 use super::recipe::Recipe;
+use crate::launcher::launcher_log;
 
 pub const ALPN: &[u8] = b"bmlauncher/world/1";
+pub const LINE_EVERY: std::time::Duration = std::time::Duration::from_secs(3);
 pub const HELLO_LIMIT: usize = 4 * 1024;
 pub const REPLY_LIMIT: usize = 2 * 1024 * 1024;
 
@@ -61,6 +63,42 @@ pub async fn bridge(mut game: TcpStream, send: SendStream, recv: RecvStream) {
     let _ = game.set_nodelay(true);
     let mut far = tokio::io::join(recv, send);
     let _ = tokio::io::copy_bidirectional(&mut game, &mut far).await;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Line {
+    pub relay: bool,
+    pub ping: u64,
+}
+
+pub fn line_now(connection: &Connection) -> Option<Line> {
+    if connection.close_reason().is_some() {
+        return None;
+    }
+    connection.paths().iter().find(|p| p.is_selected()).map(|p| Line { relay: p.is_relay(), ping: p.rtt().as_millis() as u64 })
+}
+
+pub async fn note_line(connection: Connection, who: String) {
+    let mut last: Option<Line> = None;
+    loop {
+        if let Some(line) = line_now(&connection) {
+            let Line { relay, ping } = line;
+            let news = last.is_none_or(|was| was.relay != relay || ping > was.ping * 2 + 50 || was.ping > ping * 2 + 50);
+            if news {
+                let way = if relay { "через посредника" } else { "напрямую" };
+                launcher_log::append_line(&format!("Мир друга: связь с {who} {way}, задержка {ping} мс"));
+                last = Some(line);
+            }
+        }
+        tokio::select! {
+            reason = connection.closed() => {
+                launcher_log::append_line(&format!("Мир друга: связь с {who} закрыта — {reason}"));
+                return;
+            }
+            () = tokio::time::sleep(LINE_EVERY) => {}
+        }
+    }
 }
 
 pub fn same_computer(peer: SocketAddr, local: SocketAddr) -> bool {

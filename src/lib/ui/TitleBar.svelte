@@ -10,6 +10,7 @@
 	import { Copy, Minus, Square, X } from '@lucide/svelte';
 	import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 	import { APP_NAME } from './nav';
+	import { appIcon } from './appIcon.svelte.ts';
 	import { closeHover, watchMacClose } from './closeHover.svelte.ts';
 
 	let { subtitle = null }: { subtitle?: string | null } = $props();
@@ -25,6 +26,7 @@
 
 	onMount(() => {
 		if (MAC) return watchMacClose();
+		void appIcon.load();
 		native = isTauriAvailable();
 		if (!native) return;
 		let stop: (() => void) | undefined;
@@ -76,7 +78,7 @@
 </script>
 
 <header class="titlebar" class:titlebar--mac={MAC} data-tauri-drag-region>
-	{#if !MAC}<span class="titlebar__logo" aria-hidden="true"></span>{/if}
+	{#if !MAC}<span class="titlebar__logo" class:titlebar__logo--dragon={appIcon.dragon} aria-hidden="true"></span>{/if}
 	<span class="titlebar__name" data-tauri-drag-region>{APP_NAME}</span>
 	{#if subtitle}<span class="titlebar__sub" data-tauri-drag-region>{MAC ? '— ' : ''}{subtitle}</span>{/if}
 	{#if native}
@@ -170,6 +172,10 @@
 		width: 30px;
 		height: 30px;
 		background: image-set(url('/logo-30.png') 1x, url('/logo-60.png') 2x) no-repeat center / contain;
+	}
+
+	.titlebar__logo--dragon {
+		background-image: image-set(url('/logo-dragon-30.png') 1x, url('/logo-dragon-60.png') 2x);
 	}
 
 	.titlebar__controls {

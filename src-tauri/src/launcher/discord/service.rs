@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use crate::launcher::discord::config;
 use crate::launcher::discord::server::Place;
 use crate::launcher::home::{self, HomePersist};
+use crate::launcher::window_keeper::WindowKeeper;
 use crate::launcher::{account_store, install_control, launcher_log};
 
 const TICK: Duration = Duration::from_secs(5);
@@ -19,6 +20,7 @@ const MIN_SEND_GAP: Duration = Duration::from_millis(1500);
 const COALESCE: Duration = Duration::from_millis(250);
 const WAIT_FOR_TEXTS: Duration = Duration::from_secs(4);
 const STUCK_AFTER: Duration = Duration::from_secs(20);
+const GOODBYE: Duration = Duration::from_millis(1500);
 const MAX_TEXT: usize = 128;
 const MAX_BUTTON: usize = 32;
 
@@ -84,6 +86,8 @@ static WAKE: Condvar = Condvar::new();
 static STARTED: AtomicBool = AtomicBool::new(false);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 static BUSY_SINCE_MS: AtomicI64 = AtomicI64::new(0);
+static LEAVING: AtomicBool = AtomicBool::new(false);
+static CONNECTED: AtomicBool = AtomicBool::new(false);
 static LAUNCHER_SINCE_MS: AtomicI64 = AtomicI64::new(0);
 static LAST_ACCEPTED: Mutex<Option<Value>> = Mutex::new(None);
 
@@ -139,6 +143,15 @@ fn mark_dirty() {
 
 pub fn refresh() {
     mark_dirty();
+}
+
+pub fn leave() {
+    LEAVING.store(true, Ordering::SeqCst);
+    mark_dirty();
+    let since = Instant::now();
+    while CONNECTED.load(Ordering::SeqCst) && since.elapsed() < GOODBYE {
+        thread::sleep(Duration::from_millis(20));
+    }
 }
 
 pub fn sync_launcher_presence() -> Result<(), String> {
@@ -252,6 +265,7 @@ impl Connection {
     fn open() -> Result<Self, String> {
         let mut client = DiscordIpcClient::new(config::APPLICATION_ID);
         busy(|| client.connect()).map_err(|e| e.to_string())?;
+        CONNECTED.store(true, Ordering::SeqCst);
         Ok(Self { client })
     }
 
@@ -292,6 +306,7 @@ impl Connection {
 impl Drop for Connection {
     fn drop(&mut self) {
         let _ = self.client.close();
+        CONNECTED.store(false, Ordering::SeqCst);
     }
 }
 
@@ -315,7 +330,17 @@ fn worker(generation: u64) {
     loop {
         let resend_due = sent_at.is_some_and(|t| t.elapsed() >= RESEND_EVERY);
         let reconnect_due = enabled && conn.is_none() && Instant::now() >= next_connect;
-        if let Some(snap) = wait_for_work(started, resend_due || reconnect_due) {
+        let work = wait_for_work(started, resend_due || reconnect_due);
+        if LEAVING.load(Ordering::SeqCst) {
+            if let Some(c) = conn.as_mut() {
+                match c.exchange(&Value::Null) {
+                    Ok(_) => log("статус убран перед выходом"),
+                    Err(e) => log(&format!("статус перед выходом не убрался: {e}")),
+                }
+            }
+            return;
+        }
+        if let Some(snap) = work {
             thread::sleep(COALESCE);
             if let Ok(mut s) = SHARED.lock() {
                 s.dirty = false;
@@ -487,6 +512,7 @@ fn build_activity(home: &HomePersist, snap: &Snapshot) -> Value {
                 .or_else(|| current_nick(home));
             playing_activity(home, &snap.texts, s, nick.as_deref())
         }
+        None if WindowKeeper::quits_when_idle() => Value::Null,
         None => launcher_activity(home, &snap.texts, current_nick(home).as_deref()),
     }
 }

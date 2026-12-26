@@ -59,6 +59,7 @@ pub struct GuestView {
     pub id: String,
     pub nick: String,
     pub place: Place,
+    pub line: Option<wire::Line>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -182,6 +183,7 @@ impl Host {
     pub fn start(self: &Arc<Self>, watcher: Watcher) {
         tokio::spawn(self.clone().accept(self.endpoint.clone()));
         tokio::spawn(self.clone().watch(watcher));
+        tokio::spawn(self.clone().measure());
         if let Some(dir) = instances::existing_game_dir(&self.row_id) {
             tokio::spawn(self.clone().talk(Panel::new(&dir)));
         }
@@ -249,7 +251,7 @@ impl Host {
         let mut guests: Vec<(u64, GuestView)> = inner
             .guests
             .iter()
-            .map(|(id, g)| (g.visit, GuestView { id: id.to_string(), nick: g.nick.clone(), place: g.place }))
+            .map(|(id, g)| (g.visit, GuestView { id: id.to_string(), nick: g.nick.clone(), place: g.place, line: wire::line_now(&g.connection).filter(|_| g.place == Place::Here) }))
             .collect();
         guests.sort_by_key(|(visit, _)| *visit);
         HostView {
@@ -357,6 +359,16 @@ impl Host {
             direct.close().await;
         }
         self.tell();
+    }
+
+    async fn measure(self: Arc<Self>) {
+        while !self.is_stopped() {
+            tokio::time::sleep(wire::LINE_EVERY).await;
+            let someone = self.lock().guests.values().any(|g| g.place == Place::Here);
+            if someone && !self.is_stopped() {
+                self.tell();
+            }
+        }
     }
 
     async fn watch(self: Arc<Self>, watcher: Watcher) {
@@ -521,6 +533,7 @@ impl Host {
             }
             return;
         }
+        tokio::spawn(wire::note_line(connection.clone(), wire::clean_nick(&hello.nick)));
         self.carry(&connection).await;
         self.went(connection.remote_id(), visit);
     }

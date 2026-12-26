@@ -8,7 +8,7 @@
 	import Modal from '../Modal.svelte';
 	import PixelBar from '../PixelBar.svelte';
 	import PixelSays from '../PixelSays.svelte';
-	import { worldVisit } from './worldCall.svelte.ts';
+	import { lineText, worldVisit } from './worldCall.svelte.ts';
 
 	const step = $derived(worldVisit.step);
 	const invite = $derived(worldVisit.invite);
@@ -16,7 +16,7 @@
 	const says = $derived.by(() => {
 		if (step === 'direct') return t('worldCall.join.direct');
 		if (step === 'knocking') return t('worldCall.join.knocking');
-		if (step === 'offer') return t('worldCall.join.offer');
+		if (step === 'offer') return t(invite?.hasBuild ? 'worldCall.join.offerReady' : 'worldCall.join.offer');
 		if (step === 'entering') return t('worldCall.join.entering');
 		if (step === 'done') return worldVisit.through ? t('worldCall.join.throughList') : t('worldCall.join.done');
 		return t('worldCall.join.ask');
@@ -48,6 +48,10 @@
 			</ul>
 		{/if}
 	{/if}
+	{#if step === 'done' && worldVisit.line}
+		<p class="meta">{lineText(worldVisit.line)}</p>
+		{#if worldVisit.slow}<p class="meta">{t('worldCall.line.advice')}</p>{/if}
+	{/if}
 	{#if job}
 		<PixelBar part={fraction(job)} label={jobStage(job)} />
 		<p class="meta">{jobStage(job)}</p>
@@ -58,7 +62,7 @@
 		{:else if step === 'direct'}
 			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldVisit.knock(true)}>{t('worldCall.join.directGo')}</button>
 		{:else if step === 'offer'}
-			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldVisit.enter()}>{t('worldCall.join.enter')}</button>
+			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldVisit.enter()}>{t(invite?.hasBuild ? 'worldCall.join.enterReady' : 'worldCall.join.enter')}</button>
 		{/if}
 		<button type="button" class="ui-btn" onclick={() => worldVisit.close()}>{step === 'done' ? t('deepLink.card.close') : t('deepLink.card.notNow')}</button>
 	{/snippet}

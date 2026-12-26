@@ -13,6 +13,8 @@ use crate::launcher::kid_guard::{self, KidRules};
 use crate::launcher::{launcher_log, paths, WindowKeeper};
 
 const APP_ICO: &[u8] = include_bytes!("../../icons/icon.ico");
+const DRAGON_ICO: &[u8] = include_bytes!("../../icons/dragon/icon.ico");
+const DRAGON_PNG: &[u8] = include_bytes!("../../icons/dragon/icon.png");
 const APP_PNG: &[u8] = include_bytes!("../../icons/256x256.png");
 const APP_ICNS: &[u8] = include_bytes!("../../icons/icon.icns");
 
@@ -328,7 +330,10 @@ fn icon_dir() -> Result<PathBuf, String> {
 }
 
 fn app_icon() -> &'static [u8] {
-    if cfg!(windows) {
+    let dragon = !cfg!(target_os = "macos") && super::claws::is_dragon();
+    if dragon {
+        if cfg!(windows) { DRAGON_ICO } else { DRAGON_PNG }
+    } else if cfg!(windows) {
         APP_ICO
     } else if cfg!(target_os = "macos") {
         APP_ICNS
@@ -369,6 +374,49 @@ pub fn renew_icons() {
         Ok(Err(e)) => launcher_log::append_line(&format!("Значок на ярлыках не обновился: {e}")),
         Err(e) => launcher_log::append_line(&format!("Значок на ярлыках не обновился: {e}")),
     }
+}
+
+pub fn follow_icon(dragon: bool) {
+    renew_icons();
+    if let Err(e) = repaint_own_links(dragon) {
+        launcher_log::append_line(&format!("Ярлык лаунчера остался с прежним значком: {e}"));
+    }
+}
+
+#[cfg(windows)]
+fn repaint_own_links(dragon: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let icon = if dragon {
+        let path = icon_dir()?.join("launcher-dragon.ico");
+        put_if_changed(&path, DRAGON_ICO).map_err(|e| e.to_string())?;
+        path
+    } else {
+        exe.clone()
+    };
+    let script = "$ws = New-Object -ComObject WScript.Shell; \
+        $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')); \
+        Get-ChildItem -LiteralPath $places -Filter '*.lnk' -ErrorAction SilentlyContinue | ForEach-Object { \
+        $s = $ws.CreateShortcut($_.FullName); \
+        if ($s.TargetPath -eq $env:BM_SC_TARGET -and -not $s.Arguments) { $s.IconLocation = $env:BM_SC_ICON; $s.Save() } }";
+    let out = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+        .env("BM_SC_TARGET", &exe)
+        .env("BM_SC_ICON", format!("{},0", icon.display()))
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    tell_desktop();
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn repaint_own_links(_dragon: bool) -> Result<(), String> {
+    Ok(())
 }
 
 #[cfg(windows)]

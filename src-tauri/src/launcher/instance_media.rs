@@ -232,6 +232,9 @@ pub fn serve_image(uri_path: &str) -> Option<(Vec<u8>, &'static str)> {
         let path = custom_icon_path(icon.strip_suffix(".png")?).ok()?;
         return read_capped(&path).map(|bytes| (bytes, "image/png"));
     }
+    if let Some(name) = decoded.strip_prefix("_backdrop/") {
+        return super::backdrop::serve(name);
+    }
     let (row, rel) = decoded.split_once('/')?;
     let mime = match ext_lower(rel).as_str() {
         "png" => "image/png",

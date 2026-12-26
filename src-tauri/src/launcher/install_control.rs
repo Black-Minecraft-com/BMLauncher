@@ -168,6 +168,7 @@ pub fn spawn_game_wait_thread(
         crate::launcher::game_log::finish(&stat_key, pid, &msg);
         console_bus::push(&app, msg);
         crate::launcher::discord::finish_playing(pid);
+        WindowKeeper::never_lost(&app);
         if let Some(post) = &hooks.post_exit {
             if let Err(e) = post.run(Some(&app)) {
                 console_bus::push(&app, e);
@@ -182,6 +183,7 @@ pub fn spawn_game_wait_thread(
             crate::launcher::world_cloud::game_closed(&app, &stat_key, closing);
         }
         if kid.notice_open && crate::launcher::kid_guard::cold_quiet() && !reported {
+            WindowKeeper::on_quiet_game_finished();
             return;
         }
         WindowKeeper::on_game_finished(&app, hooks.quit_when_game_closed, code != Some(0) || reported, reported);

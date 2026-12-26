@@ -50,7 +50,7 @@ use launcher::{
     instance_backup_reveal, instance_backups,
     import_cancel, import_offer, import_offer_dismiss, import_run, import_scan, import_scan_folder, transfer_cancel,
     transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_new_look,
-    shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_state, world_call_stop, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
+    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_state, world_call_stop, world_call_way, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
 };
 
 fn main() {
@@ -328,6 +328,11 @@ fn main() {
             transfer_preview,
             transfer_run,
             transfer_cancel,
+            app_icon_choose,
+            app_icon_state,
+            backdrop_add,
+            backdrop_list,
+            backdrop_remove,
             shortcut_create,
             shortcut_pick_folder,
             shortcut_take_launch,
@@ -346,6 +351,7 @@ fn main() {
             world_call_start,
             world_call_state,
             world_call_stop,
+            world_call_way,
             launcher::world_cloud::world_cloud_overview,
             launcher::world_cloud::world_cloud_rules_save,
             launcher::world_cloud::world_storage_save,
@@ -410,6 +416,11 @@ fn main() {
             }
             Ok(())
         })
-        .run(context)
-        .expect("error while running tauri application");
+        .build(context)
+        .expect("error while running tauri application")
+        .run(|_, event| match event {
+            tauri::RunEvent::ExitRequested { .. } => launcher::farewell::hurry(),
+            tauri::RunEvent::Exit => launcher::farewell::finish(),
+            _ => {}
+        });
 }

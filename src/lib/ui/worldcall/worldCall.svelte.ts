@@ -20,7 +20,15 @@ function readAuto(): boolean {
 	}
 }
 
-export type HostGuest = { id: string; nick: string; place: 'knocking' | 'here' | 'away' };
+export type WorldLine = { relay: boolean; ping: number };
+
+export type HostGuest = { id: string; nick: string; place: 'knocking' | 'here' | 'away'; line: WorldLine | null };
+
+const LINE_EVERY_MS = 3000;
+
+export function lineText(line: WorldLine): string {
+	return t(line.relay ? 'worldCall.line.relay' : 'worldCall.line.direct', { ping: line.ping });
+}
 
 export type HostView = {
 	rowId: string;
@@ -41,6 +49,7 @@ export type InviteView = {
 	mods: number;
 	size: number;
 	missing: string[];
+	hasBuild: boolean;
 };
 
 type EntryView = { rowId: string; address: string };
@@ -139,13 +148,37 @@ class WorldHosting {
 	}
 }
 
+const DIRECT_CODE = /^(bmlauncher:\/*join\?code=)?d/i;
+
 class WorldVisit {
 	step = $state<'closed' | 'ask' | 'direct' | 'knocking' | 'offer' | 'entering' | 'done'>('closed');
 	link = $state('');
 	invite = $state.raw<InviteView | null>(null);
 	error = $state<string | null>(null);
 	through = $state(false);
+	inside = $state(false);
+	line = $state.raw<WorldLine | null>(null);
+	#direct = false;
+	#watching: ReturnType<typeof setInterval> | undefined;
 	#turn = 0;
+
+	get slow(): boolean {
+		return this.#direct && !!this.line?.relay;
+	}
+
+	#watch() {
+		clearInterval(this.#watching);
+		this.inside = true;
+		this.line = null;
+		const look = async () => {
+			const way = await invoke<{ line: WorldLine | null } | null>('world_call_way').catch(() => null);
+			this.inside = !!way;
+			this.line = way?.line ?? null;
+			if (!way) clearInterval(this.#watching);
+		};
+		this.#watching = setInterval(() => void look(), LINE_EVERY_MS);
+		void look();
+	}
 
 	get buildName(): string {
 		return t('worldCall.join.build', { name: this.invite?.name ?? '' });
@@ -163,7 +196,7 @@ class WorldVisit {
 	}
 
 	async knock(agreed = false) {
-		if (!agreed && /^(bmlauncher:\/*join\?code=)?d/i.test(this.link.trim())) {
+		if (!agreed && DIRECT_CODE.test(this.link.trim())) {
 			this.error = null;
 			this.step = 'direct';
 			return;
@@ -209,6 +242,8 @@ class WorldVisit {
 			if (turn !== this.#turn) return;
 			await library.refresh();
 			logUi(`Мир друга: запускаю сборку ${entry.rowId}`);
+			this.#direct = DIRECT_CODE.test(this.link.trim());
+			this.#watch();
 			this.step = 'done';
 			await shortcutLauncher.run(
 				() =>

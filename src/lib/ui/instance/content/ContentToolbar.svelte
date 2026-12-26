@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import Menu from '#lib/ui/Menu.svelte';
 	import { tip } from '#lib/ui/tooltip.ts';
+	import UpdateAllDialog from './UpdateAllDialog.svelte';
 	import type { ContentModel } from './ContentModel.svelte.ts';
 	import type { ContentSortKey } from './contentRow.ts';
 
@@ -13,6 +14,7 @@
 	}: { model: ContentModel; onfind: () => void } = $props();
 
 	const SORTS: readonly ContentSortKey[] = ['name', 'modified', 'size'];
+	let choosing = $state(false);
 	const updates = $derived(model.updates);
 	const empty = $derived(model.rows.length === 0);
 </script>
@@ -69,12 +71,14 @@
 			<RefreshCw size={15} class={updates.loading ? 'spin' : ''} />
 		</button>
 		{#if model.updateCount > 0}
-			<button type="button" class="ui-btn" disabled={updates.busy || updates.loading} onclick={() => updates.updateAll()}>
+			<button type="button" class="ui-btn" disabled={updates.busy || updates.loading} onclick={() => (choosing = true)}>
 				{#if updates.pending.size > 1}<PixelRunner size={14} /> {t('updates.updating')}{:else}{t('updates.updateAll')}{/if}
 			</button>
 		{/if}
 	</div>
 {/if}
+
+{#if choosing}<UpdateAllDialog {updates} onclose={() => (choosing = false)} />{/if}
 
 <style>
 	.toolbar--empty {

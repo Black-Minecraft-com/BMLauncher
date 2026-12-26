@@ -10,10 +10,12 @@
 	import '@fontsource/m-plus-rounded-1c/vietnamese-800.css';
 	import '../app.css';
 	import '#lib/ui/theme.css';
+	import { backdrop } from '#lib/ui/backdrop.svelte.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
+	import BackdropLayer from '#lib/ui/BackdropLayer.svelte';
 	import TitleBar from '#lib/ui/TitleBar.svelte';
 	import Sidebar from '#lib/ui/Sidebar.svelte';
 	import LaunchNotice from '#lib/ui/LaunchNotice.svelte';
@@ -103,6 +105,7 @@
 			const target = startRedirectTarget();
 			if (target) void navigateApp(target);
 		}
+		void backdrop.load();
 		trayBridge.start();
 		trouble.start();
 		startShortcutLaunches();
@@ -124,7 +127,11 @@
 	{@render children()}
 	<ExternalLinkDialog />
 {:else}
-<div class="frame">
+<div
+	class="frame"
+	class:frame--picture={!!backdrop.url}
+>
+	<BackdropLayer />
 	<TitleBar />
 	<div class="frame__stage">
 	<div class="frame__body" inert={settingsDialog.open || parentGate.locked || !!trouble.shown}>
@@ -162,11 +169,26 @@
 
 <style>
 	.frame {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		height: 100vh;
 		background: var(--ui-rail);
 		color: var(--ui-text);
+	}
+
+	.frame--picture :global(.titlebar),
+	.frame--picture :global(.side) {
+		--ui-text-soft: var(--ui-text-strong);
+		--ui-text-muted: var(--ui-text-strong);
+		background: transparent;
+	}
+
+	.frame--picture .frame__main {
+		--ui-text-soft: var(--ui-text);
+		--ui-text-muted: var(--ui-text);
+		background: color-mix(in srgb, var(--ui-bg) 25%, transparent);
 	}
 
 	.frame__stage {
@@ -182,6 +204,10 @@
 		flex: 1;
 		min-height: 0;
 		padding: 0 12px 12px 0;
+	}
+
+	:global(:root:not([data-theme='light'])) .frame--picture .frame__main {
+		background: color-mix(in srgb, var(--ui-surface-hover) 34%, transparent);
 	}
 
 	.frame__asks {
@@ -202,7 +228,6 @@
 		overflow: hidden;
 		border-radius: 18px;
 		background: var(--ui-bg);
-		box-shadow: var(--ui-glass);
 	}
 
 	.frame__page {

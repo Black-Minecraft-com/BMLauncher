@@ -4,7 +4,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use super::auto;
-use super::guest::Visit;
+use super::guest::{Visit, WayView};
 use super::host::{Host, HostView};
 use super::lan::Watcher;
 use super::link::{self, Way};
@@ -27,6 +27,7 @@ pub struct InviteView {
     pub mods: usize,
     pub size: u64,
     pub missing: Vec<String>,
+    pub has_build: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -133,6 +134,7 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
         mods: recipe.mods.len(),
         size: recipe.mods.iter().fold(0, |sum, m| sum.saturating_add(m.size)),
         missing: recipe.missing.clone(),
+        has_build: made.has_build(),
     };
     let old = hold(&VISIT).replace(made);
     if let Some(old) = old {
@@ -146,9 +148,15 @@ pub async fn world_call_enter(app: AppHandle, through_list: bool, label: String)
     allowed()?;
     let visit = visit()?;
     let row_id = visit.row(&app, &recipe::plain_text(&label, recipe::MAX_NAME)).await?;
+    visit.tidy_servers(&row_id);
     let port = visit.open(through_list).await?;
     visit.leave_after_game(row_id.clone());
     Ok(EntryView { row_id, address: format!("127.0.0.1:{port}") })
+}
+
+#[tauri::command]
+pub async fn world_call_way() -> Option<WayView> {
+    visit().ok()?.way().await
 }
 
 #[tauri::command]

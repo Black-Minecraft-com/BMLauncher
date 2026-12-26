@@ -434,6 +434,7 @@ pub async fn launcher_update_install(app: AppHandle) -> Result<(), String> {
     })?;
     if cfg!(not(target_os = "windows")) {
         launcher_log::append_line("Обновление лаунчера: поставилось, перезапускаюсь");
+        crate::launcher::farewell::restarting();
         app.restart();
     }
     Ok(())

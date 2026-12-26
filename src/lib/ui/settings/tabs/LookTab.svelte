@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
 	import HomeBlocks from './look/HomeBlocks.svelte';
+	import { MAC } from '#lib/ui/platform.ts';
+	import BackdropSection from './look/BackdropSection.svelte';
+	import IconSection from './look/IconSection.svelte';
 	import LanguageSection from './look/LanguageSection.svelte';
 	import PaletteSection from './look/PaletteSection.svelte';
 	import PreviewSection from './look/PreviewSection.svelte';
@@ -17,6 +20,8 @@
 {:else if sec === 'theme'}
 	<ThemeSection />
 	<PaletteSection />
+	<BackdropSection />
+	{#if !MAC}<IconSection />{/if}
 {:else if sec === 'preview'}
 	<PreviewSection />
 {:else if sec === 'streamer'}

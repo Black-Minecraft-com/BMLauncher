@@ -29,6 +29,7 @@ mod mod_requires;
 pub(crate) mod discord;
 mod fabric_meta;
 mod file_copy;
+pub mod farewell;
 mod folder_pick;
 mod game_options;
 mod resource_load;
@@ -51,6 +52,7 @@ mod log_mask;
 mod forge_runtime_classpath;
 mod home;
 mod net;
+mod backdrop;
 mod shortcuts;
 mod deep_link;
 mod instance_lock;
@@ -204,7 +206,7 @@ pub use shortcuts::{shortcut_create, shortcut_pick_folder, shortcut_take_launch}
 pub use deep_link::deep_link_take;
 pub use world_call::{
     world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start,
-    world_call_state, world_call_stop,
+    world_call_state, world_call_stop, world_call_way,
 };
 pub use net::{proxy_test, user_agent_test};
 pub use log_window::log_window_open;
@@ -226,7 +228,8 @@ pub fn start_shortcut_listener(app: tauri::AppHandle) {
     std::thread::spawn(shortcuts::renew_icons);
 }
 
-pub use claws::set_default as set_window_icon;
+pub use backdrop::{backdrop_add, backdrop_list, backdrop_remove};
+pub use claws::{app_icon_choose, app_icon_state, set_default as set_window_icon};
 pub use window_keeper::WindowKeeper;
 
 pub fn start_discord_presence() {

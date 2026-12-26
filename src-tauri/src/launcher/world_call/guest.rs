@@ -21,15 +21,37 @@ use crate::launcher::instances;
 use crate::launcher::jobs::{self, Kind, Spec};
 use crate::launcher::launcher_log;
 use crate::launcher::modpack;
+use crate::launcher::server_list;
 
 const CONNECT_WAIT: Duration = Duration::from_secs(25);
 const REPLY_WAIT: Duration = Duration::from_secs(160);
 const LAUNCH_WAIT: Duration = Duration::from_secs(30 * 60);
 const MARKER: &str = "world-call.json";
+const DOORS: std::ops::Range<u16> = 47625..47635;
+const RANDOM_PORTS: u16 = 32768;
+
+pub(super) fn our_entry(world: &str, name: &str, ip: &str) -> bool {
+    let port = ip.strip_prefix("127.0.0.1:").and_then(|p| p.parse::<u16>().ok());
+    port.is_some_and(|p| DOORS.contains(&p) || (p >= RANDOM_PORTS && name == world))
+}
+
+async fn doorway(place: Ipv4Addr) -> std::io::Result<TcpListener> {
+    for port in DOORS {
+        if let Ok(listener) = TcpListener::bind((place, port)).await {
+            return Ok(listener);
+        }
+    }
+    TcpListener::bind((place, 0)).await
+}
 
 #[derive(Serialize, Deserialize)]
 struct Marker {
     digest: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct WayView {
+    pub line: Option<wire::Line>,
 }
 
 pub struct Visit {
@@ -59,7 +81,11 @@ async fn greet(endpoint: &Endpoint, host: &EndpointAddr, secret: &Secret, nick: 
         .map_err(|_| "Друг не ответил, попробуй ещё раз".to_string())?
         .map_err(|_| "Связь с другом прервалась, попробуй ещё раз".to_string())?;
     let refusal = match reply {
-        Reply::Welcome(recipe) => return Ok((connection, recipe.checked()?)),
+        Reply::Welcome(recipe) => {
+            let recipe = recipe.checked()?;
+            tokio::spawn(wire::note_line(connection.clone(), "хозяином".into()));
+            return Ok((connection, recipe));
+        }
         Reply::StaleLink => "Эта ссылка уже не работает, попроси друга прислать новую",
         Reply::Refused => "Друг не впустил в мир",
         Reply::Full => "В мире друга уже нет мест",
@@ -115,10 +141,29 @@ impl Visit {
         Ok(done.row_id)
     }
 
+    pub async fn way(&self) -> Option<WayView> {
+        if self.left.load(Ordering::SeqCst) {
+            return None;
+        }
+        let line = self.connection.try_lock().ok().and_then(|c| wire::line_now(&c));
+        Some(WayView { line })
+    }
+
+    pub fn has_build(&self) -> bool {
+        find_row(&self.recipe).is_some()
+    }
+
+    pub fn tidy_servers(&self, row_id: &str) {
+        let Some(dir) = instances::existing_game_dir(row_id) else { return };
+        if let Err(e) = server_list::forget(&dir, |name, ip| our_entry(&self.recipe.name, name, ip)) {
+            launcher_log::append_line(&format!("Мир друга: старый вход из списка серверов не убрался — {e}"));
+        }
+    }
+
     pub async fn open(self: &Arc<Self>, through_list: bool) -> Result<u16, String> {
         self.drop_tasks();
         let place = if through_list { Ipv4Addr::UNSPECIFIED } else { Ipv4Addr::LOCALHOST };
-        let listener = TcpListener::bind((place, 0)).await.map_err(|e| format!("Не вышло подготовить вход в мир: {e}"))?;
+        let listener = doorway(place).await.map_err(|e| format!("Не вышло подготовить вход в мир: {e}"))?;
         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
         self.keep(tokio::spawn(self.clone().listen(listener)).abort_handle());
         if through_list {
@@ -140,6 +185,7 @@ impl Visit {
                     break;
                 }
             }
+            visit.tidy_servers(&row_id);
             visit.leave_quietly().await;
         });
         self.keep(task.abort_handle());

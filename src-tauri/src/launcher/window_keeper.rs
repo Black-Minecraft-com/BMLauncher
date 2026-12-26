@@ -3,7 +3,10 @@ use std::time::Duration;
 
 use tauri::{AppHandle, CloseRequestApi, Emitter, Manager, Window};
 
+use crate::launcher::discord;
+use crate::launcher::farewell;
 use crate::launcher::home;
+use crate::launcher::install_control;
 use crate::launcher::jobs;
 use crate::launcher::launcher_log;
 use crate::launcher::log_window;
@@ -11,6 +14,7 @@ use crate::launcher::tray;
 
 const MAIN_WINDOW: &str = "main";
 const AFTER_DOWNLOADS: Duration = Duration::from_secs(2);
+const EXIT_PATIENCE: Duration = Duration::from_secs(20);
 
 static RUNNING_GAMES: AtomicUsize = AtomicUsize::new(0);
 static QUIT_WHEN_IDLE: AtomicBool = AtomicBool::new(false);
@@ -69,6 +73,7 @@ impl WindowKeeper {
         if Self::games_running() {
             api.prevent_close();
             QUIT_WHEN_IDLE.store(true, Ordering::SeqCst);
+            discord::refresh();
             let _ = window.hide();
             return;
         }
@@ -105,6 +110,7 @@ impl WindowKeeper {
         }
         ASKED.store(false, Ordering::SeqCst);
         QUIT_WHEN_IDLE.store(true, Ordering::SeqCst);
+        discord::refresh();
         tray::set_visible(app, true);
         if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
             let _ = w.hide();
@@ -121,14 +127,15 @@ impl WindowKeeper {
             tokio::time::sleep(AFTER_DOWNLOADS).await;
             if QUIT_WHEN_IDLE.load(Ordering::SeqCst) && !Self::games_running() && !jobs::unfinished() {
                 launcher_log::append_line("Окно: всё докачано, а лаунчер просили закрыть — выхожу");
-                log_window::close_all(&app);
-                app.exit(0);
+                Self::exit(&app);
             }
         });
     }
 
     pub fn reveal(app: &AppHandle) {
-        QUIT_WHEN_IDLE.store(false, Ordering::SeqCst);
+        if QUIT_WHEN_IDLE.swap(false, Ordering::SeqCst) {
+            discord::refresh();
+        }
         HIDDEN_FOR_GAME.store(false, Ordering::SeqCst);
         let handle = app.clone();
         let shown = app.run_on_main_thread(move || {
@@ -149,17 +156,37 @@ impl WindowKeeper {
         }
     }
 
+    fn exit(app: &AppHandle) {
+        farewell::hurry();
+        log_window::close_all(app);
+        app.exit(0);
+    }
+
     pub fn quit(app: &AppHandle) {
         if !Self::games_running() {
-            log_window::close_all(app);
-            app.exit(0);
+            Self::exit(app);
             return;
         }
         QUIT_WHEN_IDLE.store(true, Ordering::SeqCst);
+        discord::refresh();
         if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
             let _ = w.hide();
         }
         tray::set_visible(app, false);
+    }
+
+    pub fn never_lost(app: &AppHandle) {
+        if !Self::quits_when_idle() {
+            return;
+        }
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(EXIT_PATIENCE);
+            if Self::quits_when_idle() && install_control::games_running() == 0 {
+                launcher_log::append_line("Окно: игра закрыта, а лаунчер всё ещё не вышел — возвращаю значок в трей");
+                tray::set_visible(&app, true);
+            }
+        });
     }
 
     pub fn on_game_started() {
@@ -206,11 +233,19 @@ impl WindowKeeper {
             .is_some_and(|w| !w.is_visible().unwrap_or(true) || w.is_minimized().unwrap_or(false))
     }
 
-    pub fn on_game_finished(app: &AppHandle, quit: bool, crashed: bool, trouble: bool) {
-        let left = RUNNING_GAMES
+    fn one_game_less() -> usize {
+        RUNNING_GAMES
             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| Some(n.saturating_sub(1)))
             .map(|prev| prev.saturating_sub(1))
-            .unwrap_or(0);
+            .unwrap_or(0)
+    }
+
+    pub fn on_quiet_game_finished() {
+        Self::one_game_less();
+    }
+
+    pub fn on_game_finished(app: &AppHandle, quit: bool, crashed: bool, trouble: bool) {
+        let left = Self::one_game_less();
         if trouble {
             TROUBLE_WAITS.store(true, Ordering::SeqCst);
         }
@@ -235,8 +270,7 @@ impl WindowKeeper {
                 Self::finish_downloads_then_quit(app);
             }
             After::Exit => {
-                log_window::close_all(app);
-                app.exit(0);
+                Self::exit(app);
             }
         }
     }

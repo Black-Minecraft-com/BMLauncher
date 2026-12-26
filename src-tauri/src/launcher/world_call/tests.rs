@@ -25,7 +25,18 @@ fn recipe() -> Recipe {
 }
 
 async fn near() -> Endpoint {
-    Endpoint::builder(presets::N0DisableRelay).alpns(vec![wire::ALPN.to_vec()]).bind().await.unwrap()
+    Endpoint::builder(presets::N0DisableRelay)
+        .alpns(vec![wire::ALPN.to_vec()])
+        .clear_ip_transports()
+        .bind_addr("127.0.0.1:0")
+        .unwrap()
+        .bind()
+        .await
+        .unwrap()
+}
+
+fn place(endpoint: &Endpoint) -> iroh::EndpointAddr {
+    endpoint.bound_sockets().into_iter().fold(iroh::EndpointAddr::new(endpoint.id()), |addr, socket| addr.with_ip_addr(socket))
 }
 
 async fn echo_world() -> u16 {
@@ -75,7 +86,7 @@ async fn friend_walks_into_the_world() {
     host.ready(recipe(), echo_world().await);
     let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
     answer_knocks(host.clone(), true);
-    let visit = Visit::knock(near().await, endpoint.addr(), secret, "Friend_1").await.unwrap();
+    let visit = Visit::knock(near().await, place(&endpoint), secret, "Friend_1").await.unwrap();
     assert_eq!(visit.recipe, recipe());
     let port = visit.open(false).await.unwrap();
     let big: Vec<u8> = (0..3_000_000u32).map(|i| (i % 251) as u8).collect();
@@ -90,7 +101,7 @@ async fn friend_walks_into_the_world() {
     let guests = host.view().guests;
     assert_eq!((guests.len(), guests[0].nick.as_str(), guests[0].place), (1, "Friend_1", Place::Here));
 
-    let stranger = Visit::knock(near().await, endpoint.addr(), link::new_secret(), "Stranger").await;
+    let stranger = Visit::knock(near().await, place(&endpoint), link::new_secret(), "Stranger").await;
     assert!(stranger.is_err_and(|e| e.contains("ссылка")));
 
     host.remove(&guests[0].id);
@@ -100,12 +111,35 @@ async fn friend_walks_into_the_world() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn both_sides_see_the_line() {
+    let (host, endpoint) = hosted().await;
+    host.ready(recipe(), echo_world().await);
+    let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
+    answer_knocks(host.clone(), true);
+    let visit = Visit::knock(near().await, place(&endpoint), secret, "Friend").await.unwrap();
+    let line = visit.way().await.unwrap().line.unwrap();
+    assert!(!line.relay && line.ping < 1000);
+    let mut seen = None;
+    for _ in 0..50 {
+        seen = host.view().guests.first().and_then(|g| g.line);
+        if seen.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(!seen.unwrap().relay);
+    visit.leave().await;
+    assert!(visit.way().await.is_none());
+    host.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn friend_returns_after_a_broken_line_without_asking() {
     let (host, endpoint) = hosted().await;
     host.ready(recipe(), echo_world().await);
     let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
     answer_knocks(host.clone(), true);
-    let visit = Visit::knock(near().await, endpoint.addr(), secret, "Friend").await.unwrap();
+    let visit = Visit::knock(near().await, place(&endpoint), secret, "Friend").await.unwrap();
     let port = visit.open(false).await.unwrap();
     assert_eq!(echoed(port, b"one").await, b"one");
     visit.break_line().await;
@@ -121,12 +155,12 @@ async fn refused_friend_gets_nothing() {
     host.ready(recipe(), echo_world().await);
     let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
     answer_knocks(host.clone(), false);
-    let first = Visit::knock(near().await, endpoint.addr(), secret, "Nope").await;
+    let first = Visit::knock(near().await, place(&endpoint), secret, "Nope").await;
     assert!(first.is_err_and(|e| e.contains("не впустил")));
-    let second = Visit::knock(near().await, endpoint.addr(), secret, "Nope").await;
+    let second = Visit::knock(near().await, place(&endpoint), secret, "Nope").await;
     assert!(second.is_err_and(|e| e.contains("не впустил")));
     assert!(host.view().guests.is_empty());
-    let guess = Visit::knock(near().await, endpoint.addr(), link::new_secret(), "Nope").await;
+    let guess = Visit::knock(near().await, place(&endpoint), link::new_secret(), "Nope").await;
     assert!(guess.is_err_and(|e| e.contains("ссылка")));
     assert!(host.view().guests.is_empty());
     host.stop().await;
@@ -299,7 +333,7 @@ async fn one_link_is_enough_for_everyone() {
     answer_knocks(host.clone(), true);
     let mut visits = Vec::new();
     for nick in ["First", "Second", "Third"] {
-        let visit = Visit::knock(near().await, endpoint.addr(), secret, nick).await.unwrap();
+        let visit = Visit::knock(near().await, place(&endpoint), secret, nick).await.unwrap();
         let port = visit.open(false).await.unwrap();
         assert_eq!(echoed(port, b"hello").await, b"hello");
         visits.push(visit);
@@ -309,4 +343,18 @@ async fn one_link_is_enough_for_everyone() {
         visit.leave().await;
     }
     host.stop().await;
+}
+
+#[test]
+fn old_doors_leave_the_server_list_and_real_servers_stay() {
+    let dir = std::env::temp_dir().join(format!("blau-world-doors-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let list = [("Мир", "127.0.0.1:53090"), ("Мир", "127.0.0.1:47625"), ("Свой", "127.0.0.1:25565"), ("Свой", "127.0.0.1:50000"), ("Мир", "mc.example.org")];
+    for (name, ip) in list {
+        crate::launcher::server_list::remember(&dir, name, ip).unwrap();
+    }
+    assert_eq!(crate::launcher::server_list::forget(&dir, |name, ip| super::guest::our_entry("Мир", name, ip)).unwrap(), 2);
+    let left: Vec<String> = crate::launcher::server_list::entries(&dir).into_iter().map(|(_, ip)| ip).collect();
+    assert_eq!(left, ["mc.example.org", "127.0.0.1:50000", "127.0.0.1:25565"]);
+    let _ = std::fs::remove_dir_all(&dir);
 }

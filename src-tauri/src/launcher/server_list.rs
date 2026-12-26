@@ -78,6 +78,30 @@ pub fn remember(game_dir: &Path, name: &str, ip: &str) -> Result<bool, String> {
     Ok(true)
 }
 
+pub fn forget(game_dir: &Path, gone: impl Fn(&str, &str) -> bool) -> Result<usize, String> {
+    let path = game_dir.join("servers.dat");
+    let Ok(raw) = std::fs::read(&path) else { return Ok(0) };
+    let Ok(mut root) = fastnbt::from_bytes::<Value>(&raw) else { return Ok(0) };
+    let Value::Compound(map) = &mut root else { return Ok(0) };
+    let Some(Value::List(list)) = map.get_mut("servers") else { return Ok(0) };
+    let before = list.len();
+    list.retain(|s| match s {
+        Value::Compound(c) => match (c.get("name"), c.get("ip")) {
+            (Some(Value::String(name)), Some(Value::String(ip))) => !gone(name, ip),
+            _ => true,
+        },
+        _ => true,
+    });
+    let removed = before - list.len();
+    if removed > 0 {
+        let bytes = fastnbt::to_bytes(&root).map_err(|e| e.to_string())?;
+        let tmp = game_dir.join("servers.dat.tmp");
+        std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    }
+    Ok(removed)
+}
+
 pub fn icons(game_dir: &Path) -> Vec<(String, Option<String>)> {
     let Ok(raw) = std::fs::read(game_dir.join("servers.dat")) else { return Vec::new() };
     let Ok(Value::Compound(map)) = fastnbt::from_bytes::<Value>(&raw) else { return Vec::new() };
