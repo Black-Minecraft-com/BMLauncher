@@ -545,6 +545,7 @@ async function publish(o, version, file, siteDir, redirectsPath) {
 	console.log(`\n✔ Готово: ${version}. Скачать: ${WWW_URL}/download. Лаунчеры увидят обновление при следующем запуске.\n`);
 	const dc = await sendRelease(version);
 	console.log(dc.sent ? '✔ Сообщение в Discord отправлено\n' : `⚠ Discord: ${dc.reason}\n`);
+	await vtAgain(join(READY, file));
 }
 
 function readJson(p) {
@@ -596,8 +597,17 @@ async function vtRescan(path) {
 	return virustotal(path);
 }
 
-function writeScan(www, version, url, scan) {
-	writeKeepingEol(join(www, SCAN), JSON.stringify(scan ? { version, url, ...scan } : null, null, '\t') + '\n');
+function writeScan(www, version, url) {
+	writeKeepingEol(join(www, SCAN), JSON.stringify(url ? { version, url } : null, null, '\t') + '\n');
+}
+
+async function vtAgain(path) {
+	step(`Прошу VirusTotal проверить ${basename(path)} заново`);
+	const since = Date.now() - 60_000;
+	const url = await vtRescan(path);
+	const scan = url ? await vtScan(url, 15 * 60_000, since) : null;
+	if (!scan) return console.log('  ⚠ Итог VirusTotal не получил. Повторить: npm run release -- --virustotal');
+	console.log(scan.names.length ? `  ⚠ Ругаются: ${scan.names.join(', ')}. Отчёт: ${url}` : '  ✔ Никто не ругается');
 }
 
 async function vtScan(url, waitMs = 5 * 60_000, since = 0) {
@@ -613,14 +623,15 @@ async function vtScan(url, waitMs = 5 * 60_000, since = 0) {
 				const st = a?.last_analysis_stats;
 				const total = st ? st.malicious + st.suspicious + st.undetected + st.harmless : 0;
 				if (total > 0 && a.last_analysis_date * 1000 > since) {
-					const scan = { found: st.malicious, total, date: new Date(a.last_analysis_date * 1000).toISOString().slice(0, 10) };
+					const names = Object.values(a.last_analysis_results ?? {}).filter((x) => x.category === 'malicious').map((x) => x.engine_name);
+					const scan = { found: st.malicious, total, names };
 					console.log(`  VirusTotal: ${scan.found} из ${scan.total}`);
 					return scan;
 				}
 			}
 		} catch {}
 		if (Date.now() > until) {
-			console.log('  VirusTotal ещё проверяет — итог на сайт допишет npm run release -- --virustotal --push');
+			console.log('  VirusTotal ещё проверяет');
 			return null;
 		}
 		await sleep(20_000);
@@ -784,15 +795,7 @@ if (o.virustotal) {
 	const exePath = join(READY, builtFile);
 	if (!builtFile) fail('Не нашёл установщик последней версии');
 	if (!existsSync(exePath)) run(ghBin(), ['release', 'download', `v${built.version}`, '-p', builtFile, '-D', READY, '-R', BUILD_REPO]);
-	step(`Прошу VirusTotal проверить ${builtFile} заново`);
-	const since = Date.now() - 60_000;
-	const url = await vtRescan(exePath);
-	const scan = url ? await vtScan(url, 15 * 60_000, since) : null;
-	if (!scan) fail('Итог проверки VirusTotal получить не удалось');
-	writeScan(o.www, built.version, url, scan);
-	commit(o.www, `Проверка BM Launcher ${built.version} на VirusTotal`, [SCAN]);
-	if (o.push) run('git', ['push', '-q'], { cwd: o.www });
-	console.log(`\n✔ Итог VirusTotal для ${built.version} записан${o.push ? ' и выложен' : ' и закоммичен (выложить: git push в playbm.app)'}\n`);
+	await vtAgain(exePath);
 	process.exit(0);
 }
 if (!o.dirty && out('git', ['status', '--porcelain', '--', '.', ...[...bumpFiles, NOTES].map((f) => `:(exclude)${f}`)]))
@@ -867,7 +870,7 @@ try {
 } catch {}
 step('Отдаю установщик на проверку VirusTotal');
 const vt = await virustotal(exe);
-writeScan(o.www, version, vt, vt ? await vtScan(vt) : null);
+writeScan(o.www, version, vt);
 const entry = { version, date: changelogDate(), at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), changes: { ...changes } };
 changelog = [entry, ...changelog.filter((r) => r.version !== version)].sort((a, b) => cmp(b.version, a.version));
 writeKeepingEol(changelogPath, JSON.stringify(changelog, null, '\t') + '\n');

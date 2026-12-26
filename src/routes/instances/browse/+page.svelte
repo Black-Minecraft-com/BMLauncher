@@ -27,6 +27,7 @@
 	import InstanceLogs from '#lib/ui/instance/InstanceLogs.svelte';
 	import { contentUpdates } from '#lib/ui/instance/contentUpdates.svelte.ts';
 	import { trayPlayRequest } from '#lib/ui/tray.svelte.ts';
+	import { WORLD_CALL, worldHosting } from '#lib/ui/worldcall/worldCall.svelte.ts';
 	import PackExportDialog from '#lib/ui/export/PackExportDialog.svelte';
 	import { openFolder } from '#lib/ui/folders.ts';
 	import { describeVersion, displayName, errorText, formatLastPlayed, formatPlayTime, splitVersionId } from '#lib/ui/home/describe.ts';
@@ -37,7 +38,7 @@
 	import ShortcutDialog from '#lib/ui/shortcut/ShortcutDialog.svelte';
 	import { focusOnMount } from '#lib/ui/focus.ts';
 	import type { InstanceCategoryDto } from '#lib/packages/instances/index.ts';
-	import { ArrowLeft, ArrowLeftRight, Boxes, Check, DatabaseBackup, Files, Folder, FolderOpen, Globe, Image, Lock, LockOpen, MonitorUp, Package, Palette, Play, Plus, RefreshCw, ScrollText, Share2, SlidersHorizontal, Sparkles, Star, Tag } from '@lucide/svelte';
+	import { ArrowLeft, ArrowLeftRight, Boxes, Check, DatabaseBackup, Files, Folder, FolderOpen, Globe, Image, Lock, LockOpen, MonitorUp, Package, Palette, Play, Plus, RefreshCw, ScrollText, Share2, SlidersHorizontal, Sparkles, Star, Tag, Users } from '@lucide/svelte';
 
 	type Tab = 'content' | 'files' | 'worlds' | 'shots' | 'logs';
 
@@ -313,6 +314,11 @@
 				<button type="button" class="ui-icon-btn" aria-label={t('shortcut.menu')} use:tip={{ text: t('shortcut.menu'), side: 'bottom' }} onclick={() => (shortcutOpen = true)}>
 					<MonitorUp size={16} />
 				</button>
+				{#if WORLD_CALL}
+					<button type="button" class="ui-icon-btn" aria-label={t('worldCall.host.title')} use:tip={{ text: t('worldCall.host.title'), side: 'bottom' }} onclick={() => void worldHosting.open(row.rowId)}>
+						<Users size={16} />
+					</button>
+				{/if}
 				<button type="button" class="ui-icon-btn" aria-label={t('export.share')} use:tip={{ text: t('export.share'), side: 'bottom' }} onclick={() => (sharing = true)}>
 					<Share2 size={16} />
 				</button>

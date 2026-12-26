@@ -1,0 +1,160 @@
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use serde::Serialize;
+use tauri::AppHandle;
+
+use super::auto;
+use super::guest::Visit;
+use super::host::{Host, HostView};
+use super::lan::Watcher;
+use super::link::{self, Way};
+use super::recipe;
+use super::wire;
+use crate::launcher::install_control;
+use crate::launcher::instances;
+use crate::launcher::kid_guard;
+use crate::launcher::launcher_log;
+
+static HOST: Mutex<Option<Arc<Host>>> = Mutex::new(None);
+static VISIT: Mutex<Option<Arc<Visit>>> = Mutex::new(None);
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InviteView {
+    pub name: String,
+    pub minecraft: String,
+    pub loader: Option<String>,
+    pub mods: usize,
+    pub size: u64,
+    pub missing: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryView {
+    pub row_id: String,
+    pub address: String,
+}
+
+fn hold<T>(slot: &'static Mutex<Option<T>>) -> MutexGuard<'static, Option<T>> {
+    slot.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn allowed() -> Result<(), String> {
+    if kid_guard::gate_on() {
+        return Err("Включён пример на вход в лаунчер, поэтому игра с друзьями закрыта".into());
+    }
+    Ok(())
+}
+
+fn host() -> Result<Arc<Host>, String> {
+    hold(&HOST).clone().filter(|h| !h.is_stopped()).ok_or_else(|| "Мир для друзей сейчас закрыт".into())
+}
+
+pub fn is_hosting() -> bool {
+    host().is_ok()
+}
+
+fn visit() -> Result<Arc<Visit>, String> {
+    hold(&VISIT).clone().ok_or_else(|| "Сначала открой ссылку друга".into())
+}
+
+#[tauri::command]
+pub fn world_call_state() -> Option<HostView> {
+    host().ok().map(|h| h.view())
+}
+
+#[tauri::command]
+pub async fn world_call_start(app: AppHandle, row_id: String) -> Result<HostView, String> {
+    auto::decline(None);
+    begin(app, row_id.trim()).await
+}
+
+pub async fn begin(app: AppHandle, row_id: &str) -> Result<HostView, String> {
+    allowed()?;
+    if install_control::row_idle_quiet(row_id) {
+        return Err("Сначала запусти эту сборку и зайди в свой мир".into());
+    }
+    if let Ok(now) = host() {
+        if now.row_id() == row_id {
+            return Ok(now.view());
+        }
+        now.stop().await;
+    }
+    let watcher = Watcher::open()?;
+    let label = instances::library_snapshot()?.rows.into_iter().find(|r| r.row_id == row_id).map(|r| r.label).unwrap_or_else(|| row_id.into());
+    let made = Host::new(Some(app), row_id, &label, auto::texts(), wire::endpoint(Way::Private).await?);
+    let old = hold(&HOST).replace(made.clone());
+    if let Some(old) = old.filter(|h| !h.is_stopped()) {
+        old.stop().await;
+    }
+    made.start(watcher);
+    launcher_log::append_line(&format!("Мир для друзей: жду открытый мир в сборке {row_id}"));
+    Ok(made.view())
+}
+
+#[tauri::command]
+pub async fn world_call_invite(private: bool) -> Result<String, String> {
+    host()?.invite(if private { Way::Private } else { Way::Direct }).await
+}
+
+#[tauri::command]
+pub fn world_call_answer(id: String, yes: bool) -> Result<(), String> {
+    host()?.answer(&id, yes)
+}
+
+#[tauri::command]
+pub fn world_call_remove(id: String) -> Result<(), String> {
+    host()?.remove(&id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn world_call_stop() {
+    let old = hold(&HOST).take();
+    if let Some(old) = old {
+        auto::decline(old.port());
+        old.stop().await;
+    }
+}
+
+#[tauri::command]
+pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, String> {
+    allowed()?;
+    let (id, secret, way) = link::read(&code)?;
+    world_call_leave().await;
+    launcher_log::append_line("Мир друга: стучусь по ссылке");
+    let made = Visit::knock(wire::endpoint(way).await?, id.into(), secret, &wire::clean_nick(&nick)).await?;
+    let recipe = &made.recipe;
+    let view = InviteView {
+        name: recipe.name.clone(),
+        minecraft: recipe.minecraft.clone(),
+        loader: recipe.loader.clone(),
+        mods: recipe.mods.len(),
+        size: recipe.mods.iter().fold(0, |sum, m| sum.saturating_add(m.size)),
+        missing: recipe.missing.clone(),
+    };
+    let old = hold(&VISIT).replace(made);
+    if let Some(old) = old {
+        old.leave().await;
+    }
+    Ok(view)
+}
+
+#[tauri::command]
+pub async fn world_call_enter(app: AppHandle, through_list: bool, label: String) -> Result<EntryView, String> {
+    allowed()?;
+    let visit = visit()?;
+    let row_id = visit.row(&app, &recipe::plain_text(&label, recipe::MAX_NAME)).await?;
+    let port = visit.open(through_list).await?;
+    visit.leave_after_game(row_id.clone());
+    Ok(EntryView { row_id, address: format!("127.0.0.1:{port}") })
+}
+
+#[tauri::command]
+pub async fn world_call_leave() {
+    let old = hold(&VISIT).take();
+    if let Some(old) = old {
+        old.leave().await;
+    }
+}

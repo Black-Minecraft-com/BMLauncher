@@ -317,7 +317,19 @@ pub fn stock_installed() {
 }
 
 pub fn stored(version_id: &str) -> Option<(Vec<u8>, String)> {
-    shelf(|s, dir| s.stored(dir, version_id)).ok().flatten()
+    let listed = shelf(|s, dir| s.stored(dir, version_id)).ok().flatten();
+    #[cfg(debug_assertions)]
+    if let Some(trial) = trial(version_id) {
+        return Some((trial, min_loader(version_id)?));
+    }
+    listed
+}
+
+#[cfg(debug_assertions)]
+fn trial(version_id: &str) -> Option<Vec<u8>> {
+    let (game, kind) = split_version(version_id)?;
+    let name = format!("{}-{game}.jar", format!("{kind:?}").to_lowercase());
+    std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("dev-mod").join(name)).ok()
 }
 
 pub fn genuine(version_id: &str, bytes: &[u8]) -> bool {

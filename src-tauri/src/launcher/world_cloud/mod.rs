@@ -12,5 +12,6 @@ mod tests;
 mod tls;
 mod transfer;
 
+pub use archive::in_use;
 pub use commands::*;
 pub use engine::{forget_row, game_closed, start};

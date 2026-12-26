@@ -11,6 +11,7 @@ import { invalidateContentUpdates } from './instance/contentUpdates.svelte.ts';
 import { library } from './library.svelte';
 import { shortcutLauncher } from './shortcut/shortcutLaunch.svelte';
 import { logUi } from './uiLog';
+import { WORLD_CALL, worldVisit } from './worldcall/worldCall.svelte.ts';
 import { newPlaces, rowFits, type NewPlace, type PlaceRow, type ProjectVersionBrief } from './catalog/installWhere.ts';
 
 export type DeepLinkInstall = {
@@ -26,7 +27,7 @@ export type DeepLinkPlay = {
 	title: string | null;
 };
 
-type DeepLinkRequest = { install: DeepLinkInstall | null; play: DeepLinkPlay | null; error: string | null };
+type DeepLinkRequest = { install: DeepLinkInstall | null; play: DeepLinkPlay | null; join: { code: string } | null; error: string | null };
 
 type ShaderHelpDto = { hasPacks: boolean; state: string; name?: string; projectId?: string };
 
@@ -145,6 +146,11 @@ async function runPending() {
 	}
 	if (req.play) {
 		await runPlay(req.play);
+		return;
+	}
+	if (req.join) {
+		if (WORLD_CALL) await worldVisit.follow(req.join.code);
+		else downloads.note(t('worldCall.soon'), true);
 		return;
 	}
 	const install = req.install;

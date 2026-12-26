@@ -7,6 +7,11 @@ on:
         description: Тег, ветка или коммит для сборки
         required: false
         default: ''
+      trial:
+        description: Пробная сборка с игрой с друзьями, не для выпуска
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +55,7 @@ jobs:
       - name: Сборка установщика
         run: npx tauri build --bundles nsis
         env:
+          VITE_WORLD_CALL: ${{ inputs.trial && '1' || '' }}
           BM_CURSEFORGE_KEY: ${{ secrets.BM_CURSEFORGE_KEY }}
           BM_GOOGLE_CLIENT_ID: ${{ secrets.BM_GOOGLE_CLIENT_ID }}
           BM_GOOGLE_CLIENT_SECRET: ${{ secrets.BM_GOOGLE_CLIENT_SECRET }}
@@ -61,7 +67,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: windows
+          name: windows${{ inputs.trial && '-trial' || '' }}
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 7

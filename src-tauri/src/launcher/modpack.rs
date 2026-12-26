@@ -249,6 +249,17 @@ pub async fn install_local(app: &AppHandle, path: &Path, name: Option<&str>) -> 
     install_bytes(app, &client, bytes, &title, name, None, stage).await
 }
 
+pub async fn install_index(app: &AppHandle, index: &Value, name: &str) -> Result<ModpackInstalled, String> {
+    use std::io::Write;
+    let mut packed = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    packed.start_file("modrinth.index.json", zip::write::SimpleFileOptions::default()).map_err(|e| e.to_string())?;
+    packed.write_all(index.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    let bytes = packed.finish().map_err(|e| e.to_string())?.into_inner();
+    let client = content::http()?;
+    let stage = PackStage::of_file(&bytes, name).await?;
+    install_bytes(app, &client, bytes, name, Some(name), None, stage).await
+}
+
 async fn install_bytes(
     app: &AppHandle,
     client: &reqwest::Client,

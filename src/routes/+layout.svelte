@@ -23,6 +23,7 @@
 	import { startShortcutLaunches } from '#lib/ui/shortcut/shortcutLaunch.svelte.ts';
 	import { startDeepLinks } from '#lib/ui/deepLink.svelte.ts';
 	import DeepLinkHost from '#lib/ui/DeepLinkHost.svelte';
+	import WorldCallHost from '#lib/ui/worldcall/WorldCallHost.svelte';
 	import CreateInstanceHost from '#lib/ui/create/CreateInstanceHost.svelte';
 	import { BootSplash } from '#lib/ui/bootSplash.svelte.ts';
 	import SettingsDialog from '#lib/ui/SettingsDialog.svelte';
@@ -154,6 +155,7 @@
 	{/if}
 	<ExternalLinkDialog />
 	<DeepLinkHost />
+	<WorldCallHost />
 	<CreateInstanceHost />
 </div>
 {/if}

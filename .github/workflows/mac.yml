@@ -7,6 +7,11 @@ on:
         description: Тег или ветка для сборки
         required: false
         default: ''
+      trial:
+        description: Пробная сборка с игрой с друзьями, не для выпуска
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -48,6 +53,7 @@ jobs:
       - name: Сборка .app и .dmg (Intel + Apple Silicon)
         run: npx tauri build --target universal-apple-darwin --bundles app,dmg
         env:
+          VITE_WORLD_CALL: ${{ inputs.trial && '1' || '' }}
           BM_CURSEFORGE_KEY: ${{ secrets.BM_CURSEFORGE_KEY }}
           BM_GOOGLE_CLIENT_ID: ${{ secrets.BM_GOOGLE_CLIENT_ID }}
           BM_GOOGLE_CLIENT_SECRET: ${{ secrets.BM_GOOGLE_CLIENT_SECRET }}
@@ -71,7 +77,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: mac
+          name: mac${{ inputs.trial && '-trial' || '' }}
           path: |
             src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.app.tar.gz

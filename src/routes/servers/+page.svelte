@@ -13,6 +13,7 @@
 	import ServerFilterPanel from '#lib/ui/servers/ServerFilterPanel.svelte';
 	import ServerActiveFilters from '#lib/ui/servers/ServerActiveFilters.svelte';
 	import ServerView, { type ServerFilterKind } from '#lib/ui/servers/ServerView.svelte';
+	import WorldCallCard from '#lib/ui/worldcall/WorldCallCard.svelte';
 	import UpdateNotice from '#lib/ui/UpdateNotice.svelte';
 	import { serverLauncher } from '#lib/ui/servers/serverPlay.svelte.ts';
 	import CatalogEmpty from '#lib/ui/catalog/CatalogEmpty.svelte';
@@ -224,6 +225,7 @@
 					<ServerView hit={viewing} onback={closeServer} onfilter={filterBy} />
 				{/key}
 			{:else}
+			<WorldCallCard />
 			<div class="searchbar">
 				<label class="search">
 					<Search size={16} />

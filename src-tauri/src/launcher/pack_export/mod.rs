@@ -1,9 +1,9 @@
 mod commands;
-mod exporter;
-mod hashes;
+pub(crate) mod exporter;
+pub(crate) mod hashes;
 mod job;
-mod loader;
-mod lookup;
+pub(crate) mod loader;
+pub(crate) mod lookup;
 pub(crate) mod names;
 mod plan;
 mod scan;

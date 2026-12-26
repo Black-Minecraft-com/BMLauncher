@@ -132,6 +132,7 @@ mod retreat;
 mod whole_file;
 mod window_keeper;
 mod world_backup;
+mod world_call;
 mod world_twin;
 pub mod world_cloud;
 
@@ -201,6 +202,10 @@ pub use instance_packs::start as start_instance_packs;
 pub use shader_help::shader_help;
 pub use shortcuts::{shortcut_create, shortcut_pick_folder, shortcut_take_launch};
 pub use deep_link::deep_link_take;
+pub use world_call::{
+    world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start,
+    world_call_state, world_call_stop,
+};
 pub use net::{proxy_test, user_agent_test};
 pub use log_window::log_window_open;
 

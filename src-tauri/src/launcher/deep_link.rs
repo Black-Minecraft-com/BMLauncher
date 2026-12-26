@@ -32,9 +32,16 @@ pub struct DeepLinkPlay {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DeepLinkJoin {
+    pub code: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DeepLinkRequest {
     pub install: Option<DeepLinkInstall>,
     pub play: Option<DeepLinkPlay>,
+    pub join: Option<DeepLinkJoin>,
     pub error: Option<String>,
 }
 
@@ -42,6 +49,7 @@ pub struct DeepLinkRequest {
 pub enum Link {
     Install(DeepLinkInstall),
     Play(DeepLinkPlay),
+    Join(DeepLinkJoin),
 }
 
 static PENDING: Mutex<Option<DeepLinkRequest>> = Mutex::new(None);
@@ -58,15 +66,19 @@ pub fn remember(url: &str) {
     let request = match parse(url) {
         Ok(Link::Install(install)) => {
             launcher_log::append_line(&format!("Ссылка bmlauncher: ставлю {} {}", install.project_type, install.project_id));
-            DeepLinkRequest { install: Some(install), play: None, error: None }
+            DeepLinkRequest { install: Some(install), ..Default::default() }
         }
         Ok(Link::Play(play)) => {
             launcher_log::append_line(&format!("Ссылка bmlauncher: играть на {} на версии {}", play.server, play.version));
-            DeepLinkRequest { install: None, play: Some(play), error: None }
+            DeepLinkRequest { play: Some(play), ..Default::default() }
+        }
+        Ok(Link::Join(join)) => {
+            launcher_log::append_line("Ссылка bmlauncher: в мир друга");
+            DeepLinkRequest { join: Some(join), ..Default::default() }
         }
         Err(error) => {
             launcher_log::append_line(&format!("Ссылка bmlauncher: {error}"));
-            DeepLinkRequest { install: None, play: None, error: Some(error) }
+            DeepLinkRequest { error: Some(error), ..Default::default() }
         }
     };
     if let Ok(mut slot) = PENDING.lock() {
@@ -87,7 +99,7 @@ pub fn parse(url: &str) -> Result<Link, String> {
     let mut params: HashMap<&'static str, String> = HashMap::new();
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (key, raw) = pair.split_once('=').unwrap_or((pair, ""));
-        if let Some(name) = ["project", "type", "version", "title", "server"].into_iter().find(|n| *n == key) {
+        if let Some(name) = ["project", "type", "version", "title", "server", "code"].into_iter().find(|n| *n == key) {
             params.entry(name).or_insert_with(|| decode(raw));
         }
     }
@@ -95,6 +107,7 @@ pub fn parse(url: &str) -> Result<Link, String> {
     match path.trim_end_matches('/') {
         "install" => install_link(&params),
         "play" => play_link(&params),
+        "join" => crate::launcher::world_call::checked_code(param(&params, "code")).map(|code| Link::Join(DeepLinkJoin { code })),
         _ => Err("Лаунчер понимает только ссылки на установку и на игру".into()),
     }
 }
@@ -245,14 +258,14 @@ mod tests {
     fn install(url: &str) -> DeepLinkInstall {
         match parse(url).unwrap() {
             Link::Install(install) => install,
-            Link::Play(_) => panic!("ждали установку, пришла игра"),
+            other => panic!("ждали установку, пришло {other:?}"),
         }
     }
 
     fn play(url: &str) -> DeepLinkPlay {
         match parse(url).unwrap() {
             Link::Play(play) => play,
-            Link::Install(_) => panic!("ждали игру, пришла установка"),
+            other => panic!("ждали игру, пришло {other:?}"),
         }
     }
 
@@ -320,6 +333,12 @@ mod tests {
         assert!(parse("bmlauncher://install?project=x&type=mod&version=../v").is_err());
         assert!(parse("bmlauncher://launch?project=x&type=mod").is_err());
         assert!(parse("https://install?project=x&type=mod").is_err());
+    }
+
+    #[test]
+    fn join_link_needs_a_whole_code() {
+        assert!(parse("bmlauncher://join").is_err());
+        assert!(parse("bmlauncher://join?code=abc").is_err());
     }
 
     #[test]
