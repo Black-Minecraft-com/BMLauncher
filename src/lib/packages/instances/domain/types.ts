@@ -57,6 +57,7 @@ export type InstancePrefsDto = {
 	track?: VersionTrackDto | null;
 	declinedVersion?: string | null;
 	javaPath?: string | null;
+	javaAuto?: boolean;
 	customIcon?: number | null;
 	updateChannel?: UpdateChannelDto | null;
 	locked?: boolean;

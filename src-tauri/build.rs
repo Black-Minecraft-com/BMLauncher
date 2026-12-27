@@ -60,6 +60,13 @@ fn cloud_keys() -> bool {
 }
 
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        let owner = "src/launcher/friends/owner.m";
+        println!("cargo:rerun-if-changed={owner}");
+        cc::Build::new().file(owner).flag("-fobjc-arc").flag("-fblocks").compile("bm_owner");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+        println!("cargo:rustc-link-lib=framework=LocalAuthentication");
+    }
     write_release_notes();
     let whole = [curseforge_key(), cloud_keys()].iter().all(|ready| *ready);
     if !whole {

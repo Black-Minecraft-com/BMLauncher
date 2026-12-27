@@ -55,16 +55,21 @@ pub fn instance_prefs_set_overrides(row_id: String, overrides: InstanceOverrides
 }
 
 #[tauri::command]
-pub fn instance_prefs_set_java(row_id: String, path: Option<String>) -> Result<InstancePrefs, String> {
+pub fn instance_prefs_set_java(row_id: String, path: Option<String>, automatic: Option<bool>) -> Result<InstancePrefs, String> {
     let rid = row_id.trim();
     let path = path.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
     if let Some(p) = path.as_deref() {
         let major = crate::launcher::java_resolve::check_java(&std::path::PathBuf::from(p)).map_err(|e| format!("Эта Java не годится: {}", e.code()))?;
         launcher_log::append_line(&format!("Java: для «{rid}» игрок выбрал Java {major} ({p})"));
-    } else {
+    } else if automatic.unwrap_or(false) {
         launcher_log::append_line(&format!("Java: для «{rid}» — снова пусть Пиксель подбирает сам"));
+    } else {
+        launcher_log::append_line(&format!("Java: для «{rid}» берём общую настройку"));
     }
-    InstancePrefsStore::update(rid, |p| p.java_path = path)
+    InstancePrefsStore::update(rid, |p| {
+        p.java_auto = path.is_none() && automatic.unwrap_or(false);
+        p.java_path = path;
+    })
 }
 
 fn decode_icon_png(png_base64: Option<String>) -> Result<Option<Vec<u8>>, String> {

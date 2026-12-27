@@ -1,0 +1,11 @@
+.friend-color {
+	--ink: var(--ui-accent);
+	background: radial-gradient(ellipse at 95% 105%, color-mix(in srgb, var(--ink) 26%, transparent), transparent 67%),
+		linear-gradient(112deg, transparent 45%, color-mix(in srgb, var(--ink) 9%, transparent));
+}
+.friend-color[data-tone="0"] { background: transparent; }
+.friend-color[data-tone="1"] { --ink: #a26dff; }
+.friend-color[data-tone="2"] { --ink: #239be8; }
+.friend-color[data-tone="3"] { --ink: #20be8b; }
+.friend-color[data-tone="4"] { --ink: #fd9354; }
+.friend-color[data-tone="5"] { --ink: #ef589d; }

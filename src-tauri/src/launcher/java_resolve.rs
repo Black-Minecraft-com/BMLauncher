@@ -184,7 +184,7 @@ fn fallback_java_from_version_id(version_id: &str) -> u32 {
 fn parse_java_major(text: &str) -> Option<u32> {
     for line in text.lines() {
         let lower = line.to_lowercase();
-        let idx = lower.find("version \"")?;
+        let Some(idx) = lower.find("version \"") else { continue };
         let rest = &line[idx + "version \"".len()..];
         let token = rest
             .split_whitespace()
@@ -246,11 +246,24 @@ fn java_version_text(exe: &PathBuf) -> Option<String> {
     Some(text)
 }
 
+pub fn is_java_executable(exe: &std::path::Path) -> bool {
+    let Some(name) = exe.file_name().and_then(|s| s.to_str()) else { return false };
+    exe.is_absolute() && if cfg!(windows) {
+        name.eq_ignore_ascii_case("java.exe") || name.eq_ignore_ascii_case("javaw.exe")
+    } else {
+        name == "java"
+    }
+}
+
 pub fn check_java(exe: &PathBuf) -> Result<u32, JavaProblem> {
     if !exe.is_file() {
         return Err(JavaProblem::Missing);
     }
-    let text = java_version_text(exe).ok_or(JavaProblem::Broken)?;
+    let console = exe.with_file_name("java.exe");
+    let probe = if cfg!(windows) && exe.file_name().and_then(|s| s.to_str()).is_some_and(|s| s.eq_ignore_ascii_case("javaw.exe")) && console.is_file() {
+        &console
+    } else { exe };
+    let text = java_version_text(probe).ok_or(JavaProblem::Broken)?;
     let major = parse_java_major(&text).ok_or(JavaProblem::Broken)?;
     if !text.contains("64-Bit") {
         return Err(JavaProblem::Bits32);

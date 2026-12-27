@@ -126,6 +126,10 @@ impl WindowKeeper {
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(AFTER_DOWNLOADS).await;
             if QUIT_WHEN_IDLE.load(Ordering::SeqCst) && !Self::games_running() && !jobs::unfinished() {
+                if super::friends::Friends::in_call() {
+                    Self::reveal(&app);
+                    return;
+                }
                 launcher_log::append_line("Окно: всё докачано, а лаунчер просили закрыть — выхожу");
                 Self::exit(&app);
             }
@@ -265,6 +269,7 @@ impl WindowKeeper {
         match next {
             After::Stay => {}
             After::Reveal => Self::reveal(app),
+            After::Exit if super::friends::Friends::in_call() => Self::reveal(app),
             After::Exit if jobs::unfinished() => {
                 launcher_log::append_line("Окно: игра закрыта, но загрузка ещё идёт — выйду, когда докачаю");
                 Self::finish_downloads_then_quit(app);

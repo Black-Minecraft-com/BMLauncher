@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Component, Snippet } from 'svelte';
+	import { tick, type Component, type Snippet } from 'svelte';
+	import { ContextMenu } from './ContextMenu';
 	import { ChevronDown, MoreHorizontal } from '@lucide/svelte';
 	import { tip } from './tooltip';
 
@@ -10,6 +11,8 @@
 		text,
 		chip = false,
 		align = 'right',
+		contextTarget,
+		contextOnly = false,
 		onopen
 	}: {
 		label: string;
@@ -18,6 +21,8 @@
 		text?: string;
 		chip?: boolean;
 		align?: 'left' | 'right';
+		contextTarget?: HTMLElement;
+		contextOnly?: boolean;
 		onopen?: () => void;
 	} = $props();
 
@@ -25,7 +30,33 @@
 
 	let open = $state(false);
 	let root = $state<HTMLElement | null>(null);
+	let panel = $state<HTMLElement>();
 	let place = $state('');
+
+	$effect(() => {
+		const anchor = contextTarget;
+		if (!anchor) return;
+		async function show(event: MouseEvent) {
+			const target = event.target;
+			if (!anchor || !(target instanceof Element) || event.defaultPrevented) return;
+			if (target.closest('[role="menu"], input, textarea, [contenteditable="true"]')) return;
+			if (contextOnly && target.closest('button, a')) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const point = new ContextMenu(event, anchor);
+			place = 'left: 0; top: 0; visibility: hidden; max-height: calc(100vh - 16px)';
+			open = true;
+			onopen?.();
+			await tick();
+			if (!open || !panel) return;
+			const { left, top } = point.position(panel.offsetWidth, panel.offsetHeight);
+			place = `left: ${left}px; top: ${top}px; max-height: calc(100vh - 16px)`;
+			await tick();
+			panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+		}
+		anchor.addEventListener('contextmenu', show);
+		return () => anchor.removeEventListener('contextmenu', show);
+	});
 
 	function measure() {
 		if (!root) return;
@@ -63,20 +94,20 @@
 
 <svelte:window onpointerdown={onPointer} onkeydown={onKey} onresize={close} onscrollcapture={onScroll} />
 
-<div class="menu" bind:this={root}>
-	{#if text}
+<div class="menu" class:menu--context={contextOnly} bind:this={root}>
+	{#if text && !contextOnly}
 		<button type="button" class="menu__text" class:ui-btn={!chip} class:menu__chip={chip} aria-label={label} use:tip={{ text: open ? '' : label, side: 'top' }} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
 			<Icon size={15} />
 			<span class="menu__label">{text}</span>
 			<span class="menu__caret" class:menu__caret--open={open} aria-hidden="true"><ChevronDown size={14} /></span>
 		</button>
-	{:else}
+	{:else if !contextOnly}
 		<button type="button" class="ui-icon-btn" aria-label={label} use:tip={{ text: open ? '' : label, side: 'top' }} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
 			<Icon size={17} />
 		</button>
 	{/if}
 	{#if open}
-		<div class="menu__panel" style={place} role="menu">
+		<div class="menu__panel" bind:this={panel} style={place} role="menu" aria-label={label}>
 			{@render children(close)}
 		</div>
 	{/if}
@@ -101,6 +132,27 @@
 
 	.menu {
 		position: relative;
+	}
+
+	.menu--context {
+		display: contents;
+	}
+
+	.menu--context .menu__panel {
+		min-width: 178px;
+		padding: 6px;
+		border-radius: 13px;
+		box-shadow: 0 9px 26px rgb(0 0 0 / .26);
+	}
+
+	.menu--context .menu__panel :global(.menu-item) {
+		padding: 10px 12px;
+		font-weight: 650;
+		border-radius: 8px;
+	}
+
+	.menu--context .menu__panel :global(svg) {
+		color: var(--ui-accent);
 	}
 
 	.menu__text {

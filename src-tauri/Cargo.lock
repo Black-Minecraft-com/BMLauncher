@@ -439,11 +439,12 @@ dependencies = [
 
 [[package]]
 name = "blau_launcher"
-version = "1.6.2"
+version = "1.6.3"
 dependencies = [
  "ammonia",
  "arboard",
  "base64 0.22.1",
+ "cc",
  "chrono",
  "dirs 5.0.1",
  "discord-rich-presence",
@@ -489,6 +490,7 @@ dependencies = [
  "webview2-com",
  "windows",
  "windows-core",
+ "windows-future",
  "windows-sys 0.61.2",
  "x11rb",
  "zip",

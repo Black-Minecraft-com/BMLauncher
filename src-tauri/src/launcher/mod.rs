@@ -55,6 +55,7 @@ mod net;
 mod backdrop;
 mod shortcuts;
 mod deep_link;
+pub(crate) mod friends;
 mod instance_lock;
 mod instance_prefs;
 mod instance_launch;
@@ -248,7 +249,7 @@ pub use commands::{
     instance_screenshots, instance_screenshot_delete, instance_worlds, instance_world_copies, instance_world_restore, parent_gate_get, parent_gate_set, kid_reveal_if_idle, instance_mods, content_groups_load, content_groups_save, instance_pack_load, instance_mod_set_enabled, instance_mod_links, instance_mods_remove, instance_mod_duplicates, instance_mod_duplicate_remove, instance_pack_list, instance_pack_set_enabled, instance_pack_remove, instance_watch, instances_create_copy, instances_delete,
     instances_favorite_add, instances_favorite_remove, instances_launch_row, instances_list,
     instances_rename,
-    java_install_runtime, java_install_vendor, java_list_bundled_runtimes,
+    java_check_default, java_install_runtime, java_install_vendor, java_list_bundled_runtimes,
     java_list_vendors,
     java_list_system_installations, java_open_bundled_runtime_folder, java_remove_bundled_runtime, launcher_wipe_all, launcher_wipe_preview,
     launcher_installed_version_ids, launcher_log_info, launcher_log_path, launcher_log_ui, launcher_java_reset, launcher_memory_confirm, launcher_open_data_folder,

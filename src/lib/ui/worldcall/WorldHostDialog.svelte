@@ -54,8 +54,11 @@
 	{#if !worldHosting.hidden && guests.some((g) => g.line?.relay)}<p class="note">{t('worldCall.line.advice')}</p>{/if}
 	{#snippet actions()}
 		{#if view?.phase === 'ready' && view.open}
+			<button type="button" class="ui-btn" onclick={() => void worldHosting.copy(true)}>
+				{#if worldHosting.copied && worldHosting.codeOnly}<Check size={15} /> {t('worldCall.host.copied')}{:else}<Copy size={15} /> {t('friends.copyCode')}{/if}
+			</button>
 			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldHosting.copy()}>
-				{#if worldHosting.copied}<Check size={15} /> {t('worldCall.host.copied')}{:else}<Copy size={15} /> {t('worldCall.host.copy')}{/if}
+				{#if worldHosting.copied && !worldHosting.codeOnly}<Check size={15} /> {t('worldCall.host.copied')}{:else}<Copy size={15} /> {t('worldCall.host.copy')}{/if}
 			</button>
 		{:else if !view && !worldHosting.busy}
 			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldHosting.start()}>{t('deepLink.card.retry')}</button>

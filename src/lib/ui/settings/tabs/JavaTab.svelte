@@ -6,6 +6,7 @@
 	import LaunchSettings from '#lib/ui/settings/LaunchSettings.svelte';
 	import type { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
 	import JavaDownload from './java/JavaDownload.svelte';
+	import JavaDefaultPicker from './java/JavaDefaultPicker.svelte';
 	import JavaList from './java/JavaList.svelte';
 	import JavaUpdates from './java/JavaUpdates.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
@@ -15,7 +16,7 @@
 
 {#if sec === 'installed'}
 	<SettingsGroup>
-		<PixelSays>{t('settings.java.autoNote')}</PixelSays>
+		<JavaDefaultPicker choice={java.preferred} />
 	</SettingsGroup>
 	<SettingsGroup title={t('settings.java.bundled')}>
 		<JavaList {java} />

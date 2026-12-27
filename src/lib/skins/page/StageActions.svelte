@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { Feather, Music, Pause, Flag, Paintbrush, Play, Square, WavesHorizontal } from '@lucide/svelte';
+	import { Feather, Music, Pause, Paintbrush, Play, Square, WavesHorizontal } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import { skinUi } from '../skinUi.svelte.ts';
+	import CapeArt from './CapeArt.svelte';
 	import LightMenu from './LightMenu.svelte';
 	import { drawing } from '../draw/drawing.svelte.ts';
 	import { fitsOneRow } from './rowFit.ts';
@@ -58,7 +59,10 @@
 		<button type="button" class="ui-btn stage__draw" aria-label={t('skins.edit')} disabled={page.trial.applying} onclick={() => void drawing.copy({ url: page.stageUrl, variant: page.stage.variant, name: page.stageName })} use:tip={iconTip(t('skins.edit'))}><Paintbrush size={15} /></button>
 		<LightMenu />
 		{#if page.shelf.msUuid && skinUi.tab !== 'pseudo'}
-			<button type="button" class="ui-btn" aria-label={t('skins.cape')} disabled={page.shelf.loading || !page.trial.shown || page.trial.applying} onclick={() => page.editor.start()} use:tip={iconTip(t('skins.cape'))}><Flag size={15} /></button>
+			<button type="button" class="ui-btn stage__cape" aria-label={t('skins.cape')} disabled={page.shelf.loading || !page.trial.shown || page.trial.applying} onclick={() => page.editor.start()} use:tip={iconTip(t('skins.cape'))}>
+				<CapeArt url={page.trial.shownCape?.dataUrl ?? null} width={11} height={17} />
+				<span>{t('skins.cape')}</span>
+			</button>
 		{/if}
 	</div>
 </div>

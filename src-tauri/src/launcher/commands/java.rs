@@ -6,10 +6,22 @@ use crate::launcher::java_runtime;
 use crate::launcher::launcher_log;
 
 #[tauri::command]
-pub fn java_list_system_installations(
+pub async fn java_list_system_installations(
     refresh: bool,
-) -> java_locator::JavaSystemInstallationsSnapshot {
-    java_locator::find_all_java_installations_cached(refresh)
+) -> Result<java_locator::JavaSystemInstallationsSnapshot, String> {
+    tokio::task::spawn_blocking(move || java_locator::find_all_java_installations_cached(refresh))
+        .await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn java_check_default(path: String) -> Result<u32, String> {
+    tokio::task::spawn_blocking(move || {
+        let exe = std::path::PathBuf::from(path.trim());
+        if !crate::launcher::java_resolve::is_java_executable(&exe) {
+            return Err("settings.java.invalidFile".into());
+        }
+        crate::launcher::java_resolve::check_java(&exe).map_err(|e| format!("javaCheck.{}", e.code()))
+    }).await.map_err(|_| "javaCheck.broken".to_string())?
 }
 
 #[tauri::command]
@@ -45,7 +57,10 @@ pub async fn java_install_vendor(app: AppHandle, vendor: String, major: u32) -> 
 #[tauri::command]
 pub fn launcher_java_reset(row_id: String) -> Result<(), String> {
     let rid = row_id.trim();
-    InstancePrefsStore::update(rid, |p| p.java_path = None)?;
+    InstancePrefsStore::update(rid, |p| {
+        p.java_path = None;
+        p.java_auto = true;
+    })?;
     launcher_log::append_line(&format!("Java: для «{rid}» игрок выбрал «пусть Пиксель сам» — выбранную Java убрал"));
     Ok(())
 }

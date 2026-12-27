@@ -3,10 +3,10 @@ mod commands;
 mod guest;
 mod host;
 mod lan;
-mod link;
+pub(super) mod link;
 mod panel;
 mod recipe;
-mod wire;
+pub(super) mod wire;
 #[cfg(test)]
 mod tests;
 

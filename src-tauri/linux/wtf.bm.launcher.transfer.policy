@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>BM Launcher</vendor>
+  <action id="wtf.bm.launcher.transfer">
+    <description>Transfer BM Launcher friends to another computer</description>
+    <description xml:lang="ru">Перенос друзей BM Launcher на другой компьютер</description>
+    <message>Confirm moving your BM Launcher friends to another computer</message>
+    <message xml:lang="ru">Подтвердите перенос друзей BM Launcher на другой компьютер</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

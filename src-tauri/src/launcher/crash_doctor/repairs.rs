@@ -98,6 +98,7 @@ pub(super) fn set_memory(prefs: &mut InstancePrefs, common: &LaunchTweaks, mb: u
 
 pub(super) fn set_java(prefs: &mut InstancePrefs, least: Option<u32>) {
     prefs.java_path = None;
+    prefs.java_auto = true;
     prefs.java_min = least.filter(|v| *v > 8);
 }
 
@@ -121,6 +122,7 @@ mod tests {
     fn java_choice_is_released() {
         let mut p = InstancePrefs { java_path: Some("C:/java8".into()), java_min: Some(17), ..InstancePrefs::default() };
         set_java(&mut p, Some(21));
+        assert!(p.java_auto);
         assert_eq!((p.java_path.as_deref(), p.java_min), (None, Some(21)));
         set_java(&mut p, Some(8));
         assert_eq!(p.java_min, None);

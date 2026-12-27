@@ -1,3 +1,5 @@
+import { profiles } from './FriendProfiles.svelte.ts';
+
 const NOTES = [
 	{ from: 0, pitch: 659.25, length: 0.32 },
 	{ from: 0.13, pitch: 987.77, length: 0.55 }
@@ -33,6 +35,7 @@ function voice(c: AudioContext, type: OscillatorType, pitch: number, at: number,
 }
 
 export function knockSound() {
+	if (profiles.mine.presence === 'quiet') return;
 	const c = context();
 	if (!c) return;
 	const start = c.currentTime + 0.02;

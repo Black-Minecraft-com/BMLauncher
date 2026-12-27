@@ -8,6 +8,7 @@
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
 	import { pseudo } from '../pseudo/pseudo.svelte.ts';
 	import { skinUi } from '../skinUi.svelte.ts';
+	import CapesGroup from './CapesGroup.svelte';
 	import SavedSkins from './SavedSkins.svelte';
 	import SkinShop from './SkinShop.svelte';
 	import type { SkinsPage } from './skinsPage.svelte.ts';
@@ -51,6 +52,7 @@
 
 {#if msUuid}
 	<SavedSkins {page} {onbrowse} />
+	<CapesGroup {page} />
 	<SkinShop {page} />
 {/if}
 

@@ -8,13 +8,14 @@
 	import type { LibraryRowActions } from './libraryRowActions.ts';
 
 	let {
+		anchor,
 		row,
 		categories,
 		actions
-	}: { row: InstanceListRowDto; categories: readonly InstanceCategoryDto[]; actions: LibraryRowActions } = $props();
+	}: { anchor?: HTMLElement; row: InstanceListRowDto; categories: readonly InstanceCategoryDto[]; actions: LibraryRowActions } = $props();
 </script>
 
-<Menu label={t('instances.actions', { name: displayName(row) })}>
+<Menu contextTarget={anchor} label={t('instances.actions', { name: displayName(row) })}>
 	{#snippet children(close)}
 		<button type="button" class="menu-item" onclick={() => (close(), actions.openFolder(row))}>
 			<FolderOpen size={15} /> {t('common.openFolder')}

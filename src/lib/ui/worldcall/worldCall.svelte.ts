@@ -58,6 +58,7 @@ class WorldHosting {
 	view = $state.raw<HostView | null>(null);
 	shown = $state(false);
 	copied = $state(false);
+	codeOnly = $state(false);
 	hidden = $state(false);
 	auto = $state(readAuto());
 	error = $state<string | null>(null);
@@ -115,9 +116,11 @@ class WorldHosting {
 		this.copied = false;
 	}
 
-	async copy() {
+	async copy(codeOnly = false) {
 		await this.#try(async () => {
-			await navigator.clipboard.writeText(await invoke<string>('world_call_invite', { private: this.hidden }));
+			const link = await invoke<string>('world_call_invite', { private: this.hidden });
+			await navigator.clipboard.writeText(codeOnly ? link.split('code=')[1] : link);
+			this.codeOnly = codeOnly;
 			this.copied = true;
 			clearTimeout(this.#timer);
 			this.#timer = setTimeout(() => (this.copied = false), 4000);

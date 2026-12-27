@@ -275,6 +275,7 @@ impl Host {
     }
 
     fn ring(&self, text: &str) {
+        if crate::launcher::friends::profile::quiet() { return; }
         let Some(app) = self.app.as_ref().filter(|_| !self.in_game.load(Ordering::SeqCst)) else { return };
         if let Err(e) = app.notification().builder().title("BM Launcher").body(text).show() {
             launcher_log::append_line(&format!("Мир для друзей: не показал уведомление — {e}"));

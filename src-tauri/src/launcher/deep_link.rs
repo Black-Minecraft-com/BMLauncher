@@ -42,6 +42,7 @@ pub struct DeepLinkRequest {
     pub install: Option<DeepLinkInstall>,
     pub play: Option<DeepLinkPlay>,
     pub join: Option<DeepLinkJoin>,
+    pub friend: Option<String>,
     pub error: Option<String>,
 }
 
@@ -50,6 +51,7 @@ pub enum Link {
     Install(DeepLinkInstall),
     Play(DeepLinkPlay),
     Join(DeepLinkJoin),
+    Friend(String),
 }
 
 static PENDING: Mutex<Option<DeepLinkRequest>> = Mutex::new(None);
@@ -72,6 +74,7 @@ pub fn remember(url: &str) {
             launcher_log::append_line(&format!("Ссылка bmlauncher: играть на {} на версии {}", play.server, play.version));
             DeepLinkRequest { play: Some(play), ..Default::default() }
         }
+        Ok(Link::Friend(code)) => DeepLinkRequest { friend: Some(code), ..Default::default() },
         Ok(Link::Join(join)) => {
             launcher_log::append_line("Ссылка bmlauncher: в мир друга");
             DeepLinkRequest { join: Some(join), ..Default::default() }
@@ -107,6 +110,7 @@ pub fn parse(url: &str) -> Result<Link, String> {
     match path.trim_end_matches('/') {
         "install" => install_link(&params),
         "play" => play_link(&params),
+        "friend" => super::friends::checked(param(&params, "code")).map(Link::Friend),
         "join" => crate::launcher::world_call::checked_code(param(&params, "code")).map(|code| Link::Join(DeepLinkJoin { code })),
         _ => Err("Лаунчер понимает только ссылки на установку и на игру".into()),
     }

@@ -137,8 +137,8 @@ export class InstancesFacade {
 		return invoke<InstancePrefsDto>('instance_prefs_set_overrides', { rowId, overrides });
 	}
 
-	setJava(rowId: string, path: string | null): Promise<InstancePrefsDto> {
-		return invoke<InstancePrefsDto>('instance_prefs_set_java', { rowId, path });
+	setJava(rowId: string, path: string | null, automatic = false): Promise<InstancePrefsDto> {
+		return invoke<InstancePrefsDto>('instance_prefs_set_java', { rowId, path, automatic });
 	}
 
 	pickFile(title: string): Promise<string | null> {

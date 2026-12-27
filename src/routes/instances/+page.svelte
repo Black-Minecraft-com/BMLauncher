@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { FolderInput } from '@lucide/svelte';
+	import { FolderInput, Plus, SquarePlus } from '@lucide/svelte';
+	import Menu from '#lib/ui/Menu.svelte';
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { createHomeScreen } from '#lib/packages/home/index.ts';
@@ -86,6 +87,8 @@
 		await dialogs.attempt(task);
 	}
 
+	let libraryArea = $state<HTMLDivElement>();
+
 	function nickFor(row: InstanceListRowDto): string | null {
 		return homeNick || row.nick?.trim() || null;
 	}
@@ -136,7 +139,17 @@
 	});
 </script>
 
-<div class="page">
+<div class="page" bind:this={libraryArea}>
+	<Menu contextOnly contextTarget={libraryArea} label={t('nav.instances')}>
+		{#snippet children(close)}
+			<button type="button" class="menu-item" onclick={() => { close(); createDialog.show(); }}>
+				<Plus size={17} /> {t('instances.new')}
+			</button>
+			<button type="button" class="menu-item" onclick={() => { close(); dialogs.openNewCategory(null); }}>
+				<SquarePlus size={16} /> {t('content.group.new')}
+			</button>
+		{/snippet}
+	</Menu>
 	<LibraryHeader bind:query={view.query} />
 
 	<div class="toolbar">

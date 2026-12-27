@@ -115,6 +115,7 @@ export function tip(node: HTMLElement, options: TipOptions) {
 	return {
 		update(next: TipOptions) {
 			opts = normalize(next);
+			if (!opts.text) return hide();
 			if (el) {
 				fill(el.firstChild as HTMLElement, opts.text);
 				place(el, node, opts.side);

@@ -13,7 +13,9 @@
 	import { appIcon } from './appIcon.svelte.ts';
 	import { closeHover, watchMacClose } from './closeHover.svelte.ts';
 
-	let { subtitle = null }: { subtitle?: string | null } = $props();
+	import FriendsMenu from './worldcall/FriendsMenu.svelte';
+
+	let { subtitle = null, friends = false }: { subtitle?: string | null; friends?: boolean } = $props();
 
 
 	let maximized = $state(false);
@@ -80,6 +82,7 @@
 <header class="titlebar" class:titlebar--mac={MAC} data-tauri-drag-region>
 	{#if !MAC}<span class="titlebar__logo" class:titlebar__logo--dragon={appIcon.dragon} aria-hidden="true"></span>{/if}
 	<span class="titlebar__name" data-tauri-drag-region>{APP_NAME}</span>
+	{#if friends}<FriendsMenu />{/if}
 	{#if subtitle}<span class="titlebar__sub" data-tauri-drag-region>{MAC ? '— ' : ''}{subtitle}</span>{/if}
 	{#if native}
 		<div class="titlebar__controls">

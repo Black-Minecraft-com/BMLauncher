@@ -1,20 +1,26 @@
 {
 	"ru": [
-		"Поставь на фон лаунчера свою картинку или гифку. Добавь сразу несколько, и они будут плавно сменять друг друга. Насколько приглушить картинку, решаешь сам",
-		"Скучаешь по старому дракону? Верни его на иконку лаунчера: «Внешний вид», раздел «Тема, фон, иконка». На Mac пока только блок травы",
-		"«Обновить всё» сначала показывает список: что обновится и до какой версии. Лишнее можно снять",
-		"Играешь с другом? Теперь видно пинг и как вы соединились: напрямую или через посредника. Если не напрямую, подскажу, что проверить",
-		"Уже был в мире друга? Жми «Зайти в мир», второй раз ставить сборку не нужно",
-		"Прибрался в оформлении: убрал лишние рамки вокруг блоков, стало спокойнее и в тёмной теме, и в светлой",
-		"Исправил мелкие ошибки"
+		"Выбирай Java по умолчанию для всех сборок. В отдельной сборке можно указать свою Java или включить автоподбор",
+		"В «Моих сборках» нажми правой кнопкой на сборку для действий с ней или на свободное место для создания сборки или группы",
+		"Метка «Новое» в настройках подскажет, что изменилось. Наведи на неё курсор, чтобы узнать подробности",
+		"Рядом с логотипом появились «Друзья». Нажми на двух человечков, чтобы открыть список. Если случайно нажмёшь мимо, меню останется на месте",
+		"Добавляй друзей по одноразовой ссылке, коду или QR-коду. Сверьте код на обоих экранах перед подтверждением. Одинаковый ник не даёт доступ к чужим друзьям",
+		"Нажми на свой профиль в меню друзей, чтобы выбрать аватар, цвет и короткий статус. В режиме «Не беспокоить» звонки и стук в мир приходят без звука",
+		"Позвони другу прямо из лаунчера. Можно общаться до запуска игры и после выхода из неё. Сначала микрофон выключен, включи его в верхней панели",
+		"Открой мир для сети и позови друга из списка. Ссылку или код по-прежнему можно отправить вручную через «Играть вместе»",
+		"В профиле появился перенос друзей на другой компьютер. Нужны оба устройства и подтверждение на старом. Игровые аккаунты и пароли остаются на месте",
+		"В разделе «Скины» теперь видны твои плащи. Примерь любой из них или посмотри, как скин выглядит без плаща"
 	],
 	"en": [
-		"Set your own picture or GIF as the launcher background. Add several and they will smoothly take turns. You choose how much to fade the picture",
-		"Miss the old dragon? Bring it back as the launcher icon: Appearance, “Theme, background, icon”. On Mac it’s the grass block only for now",
-		"“Update all” now shows a list first: what will be updated and to which version. Untick anything you don’t want",
-		"Playing with a friend? Now you can see the ping and how you are connected: directly or through a relay. If it’s not direct, I’ll tell you what to check",
-		"Been in your friend’s world before? Just join it, no need to install the build again",
-		"Tidied up the look: no more extra outlines around blocks, so both the dark and light themes feel calmer",
-		"Fixed small bugs"
+		"Choose a default Java for all instances. Each instance can still use its own Java or automatic selection",
+		"Right-click an instance for actions or empty space in My Instances to create an instance or group",
+		"Hover over the New badge in settings to see what changed",
+		"Click the two people next to the logo to open Friends. The menu stays open if you accidentally click outside it",
+		"Add friends with a one-time link, code or QR code. Compare the verification codes on both screens before accepting. A matching nickname alone never grants access to someone else’s friends",
+		"Open your profile in Friends to pick an avatar, color and short status. Do Not Disturb silences incoming calls and knocks on your world",
+		"Call a friend from the launcher before starting Minecraft or after leaving the game. Your microphone starts muted. Turn it on in the top bar",
+		"Open your world to LAN and invite a friend from your list. You can still share a link or code manually through Play together",
+		"Move your friends to another computer from your profile. You need both devices and must approve the move on the old one. Game accounts and passwords stay put",
+		"See your capes in Skins. Try one on or preview your skin without a cape"
 	]
 }

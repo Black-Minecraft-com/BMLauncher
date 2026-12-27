@@ -44,6 +44,7 @@
 
 	const CURRENT = '';
 	const OTHER = '__other__';
+	const AUTO = '__auto__';
 
 	let { row, onclose }: { row: InstanceListRowDto; onclose: () => void } = $props();
 
@@ -178,11 +179,12 @@
 		...library.offlineNicks().map((n) => ({ value: `nick:${n}`, label: nickTag(n), note: t('servers.offline') }))
 	]);
 
-	const javaPath = $derived(prefs?.javaPath ?? '');
+	const javaPath = $derived(prefs?.javaPath ?? (prefs?.javaAuto ? AUTO : ''));
 	const javaOptions = $derived([
-		{ value: '', label: t('instance.settings.javaAuto'), note: t('instance.settings.javaAutoNote') },
+		{ value: '', label: t('settings.java.inherit'), note: home?.useCustomJava && home.customJavaExecutable ? home.customJavaExecutable : t('instance.settings.javaAuto') },
+		{ value: AUTO, label: t('instance.settings.javaAuto'), note: t('instance.settings.javaAutoNote') },
 		...javas.map((j) => ({ value: j.javaExecutable, label: `Java ${j.major}`, note: j.version ?? j.vendor })),
-		...(javaPath && !javas.some((j) => j.javaExecutable === javaPath) ? [{ value: javaPath, label: javaPath }] : []),
+		...(javaPath && javaPath !== AUTO && !javas.some((j) => j.javaExecutable === javaPath) ? [{ value: javaPath, label: javaPath }] : []),
 		{ value: OTHER, label: t('instance.settings.javaOther') }
 	]);
 
@@ -286,7 +288,7 @@
 			if (!picked) return;
 			value = picked;
 		}
-		void persist(() => instances.setJava(row.rowId, value || null));
+		void persist(() => instances.setJava(row.rowId, value === AUTO ? null : value || null, value === AUTO));
 	}
 
 	function setJoinKind(kind: string) {

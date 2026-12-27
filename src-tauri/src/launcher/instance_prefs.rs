@@ -53,6 +53,8 @@ pub struct InstancePrefs {
     pub declined_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub java_path: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub java_auto: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub java_min: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -168,6 +170,7 @@ impl InstancePrefs {
             && self.track.is_none()
             && self.declined_version.is_none()
             && self.java_path.is_none()
+            && !self.java_auto
             && self.java_min.is_none()
             && self.custom_icon.is_none()
             && self.update_channel.is_none()

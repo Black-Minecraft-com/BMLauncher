@@ -44,6 +44,7 @@ class SkinUi {
 	stuck = $state(false);
 	wish = $state<'party' | 'fly' | null>(null);
 	showSaved = $state(true);
+	showCapes = $state(true);
 	showDefaults = $state(true);
 	showOthers = $state(true);
 

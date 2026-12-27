@@ -26,6 +26,7 @@
 		actions: LibraryRowActions;
 	} = $props();
 
+	let anchor = $state<HTMLLIElement>();
 	const kindText = $derived(
 		row.kind === 'primary' ? describeVersion(row.sourceVersionId) : `${t('instances.copy')} · ${describeVersion(row.sourceVersionId)}`
 	);
@@ -35,7 +36,7 @@
 	const meta = $derived(`${kindText} · ${playText}`);
 </script>
 
-<li class="row" class:row--tile={tile}>
+<li class="row" class:row--tile={tile} bind:this={anchor}>
 	<button type="button" class="row__open" onclick={() => actions.open(row)}>
 		<LockSticker locked={!!row.locked} size={tile ? 20 : 17}>
 			<span class="row__icon" aria-hidden="true">
@@ -70,7 +71,7 @@
 	>
 		<Star size={16} fill={row.isFavorite ? 'currentColor' : 'none'} />
 	</button>
-	<LibraryRowMenu {row} {categories} {actions} />
+	<LibraryRowMenu {row} {categories} {actions} {anchor} />
 	<button type="button" class="ui-btn ui-btn--accent row__play" disabled={busy} onclick={() => actions.play(row)}>
 		<Play size={15} /> {t('common.play')}
 	</button>

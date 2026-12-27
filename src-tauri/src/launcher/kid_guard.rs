@@ -391,6 +391,17 @@ fn gate_file() -> Result<PathBuf, String> {
     Ok(paths::launcher_settings_dir()?.join("parent-gate.json"))
 }
 
+pub(crate) fn transfer_allowed() -> bool {
+    let Ok(path) = gate_file() else { return false };
+    let unlocked = match std::fs::read(path) {
+        Ok(raw) => serde_json::from_slice::<Gate>(&raw).is_ok_and(|gate| !gate.on),
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    };
+    unlocked && !cold_quiet()
+        && ARMED.lock().is_ok_and(|rows| rows.is_empty())
+        && WATCHES.lock().is_ok_and(|rows| rows.is_empty())
+}
+
 pub fn gate_on() -> bool {
     gate_file()
         .ok()

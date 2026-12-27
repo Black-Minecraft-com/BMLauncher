@@ -132,7 +132,7 @@
 	class:frame--picture={!!backdrop.url}
 >
 	<BackdropLayer />
-	<TitleBar />
+	<TitleBar friends />
 	<div class="frame__stage">
 	<div class="frame__body" inert={settingsDialog.open || parentGate.locked || !!trouble.shown}>
 		<Sidebar />

@@ -2,6 +2,7 @@ import { t } from '#lib/i18n/index.svelte.ts';
 import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 import type { BundledJavaRowDto } from '#lib/packages/home/index.ts';
 import type { SettingsHome } from './settingsHome.svelte.ts';
+import { JavaDefault } from './JavaDefault.svelte.ts';
 
 type JavaProgress = { phase: string; downloaded?: number; total?: number };
 type JavaVendor = { id: string; name: string; majors: number[] };
@@ -40,7 +41,11 @@ export class JavaRuntimes {
 			: t('settings.java.downloaded', { done: bytes(p.downloaded) });
 	});
 
-	constructor(private readonly settings: SettingsHome) {}
+	readonly preferred: JavaDefault;
+
+	constructor(private readonly settings: SettingsHome) {
+		this.preferred = new JavaDefault(settings);
+	}
 
 	async load() {
 		this.vendor = this.settings.home?.javaVendor ?? 'temurin';

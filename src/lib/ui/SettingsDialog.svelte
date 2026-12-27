@@ -8,6 +8,7 @@
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
 	import { JavaRuntimes } from '#lib/ui/settings/javaRuntimes.svelte.ts';
 	import { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
+	import { settingsNews } from '#lib/ui/settings/SettingsNews.svelte.ts';
 	import DiscordTab from '#lib/ui/settings/tabs/DiscordTab.svelte';
 	import GameTab from '#lib/ui/settings/tabs/GameTab.svelte';
 	import JavaRemoveConfirm from '#lib/ui/settings/tabs/java/JavaRemoveConfirm.svelte';
@@ -45,7 +46,10 @@
 	<div class="page">
 		<nav class="tabs" aria-label={t('settings.sections')}>
 			{#each TABS as x (x.id)}
-				<button type="button" class="tab" class:tab--active={tab === x.id} onclick={() => (settingsDialog.tab = x.id)}>{#if x.id === 'about'}<PawPrint size={14} />{/if}{t(x.label)}</button>
+				{@const news = settingsNews.hint(x.id)}
+				<button type="button" class="tab" class:tab--active={tab === x.id} class:fresh={!!news} use:tip={{ text: news, side: 'bottom' }} onclick={() => (settingsDialog.tab = x.id)}>
+					{#if x.id === 'about'}<PawPrint size={14} />{/if}{t(x.label)}
+				</button>
 			{/each}
 		</nav>
 
@@ -62,13 +66,15 @@
 						<nav class="side" aria-label={t('settings.subsections')}>
 							{#each sections as x (x.id)}
 								{@const Icon = x.icon}
+								{@const news = settingsNews.hint(tab, x.id)}
 								<button
 									type="button"
 									class="side__item"
 									class:side__item--active={sec === x.id}
+									class:fresh={!!news}
 									aria-label={t(x.label)}
 									aria-current={sec === x.id ? 'page' : undefined}
-									use:tip={{ text: t(x.label), side: 'right' }}
+									use:tip={{ text: news ? t(x.label) + ' · ' + news : t(x.label), side: 'right' }}
 									onclick={() => (settingsDialog.section[tab] = x.id)}
 								>
 									<Icon size={19} />
@@ -139,6 +145,19 @@
 
 	.tab:hover {
 		color: var(--ui-text-strong);
+	}
+
+	.fresh { position: relative; }
+	.fresh::after {
+		content: '';
+		position: absolute;
+		right: 2px;
+		top: 2px;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--ui-accent);
+		box-shadow: 0 0 0 2px var(--ui-surface);
 	}
 
 	.tab--active,

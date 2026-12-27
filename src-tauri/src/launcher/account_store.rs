@@ -208,7 +208,7 @@ pub(crate) mod protect {
 }
 
 #[cfg(not(windows))]
-mod protect {
+pub(crate) mod protect {
     pub const ENCRYPTED: bool = false;
 
     pub fn seal(plain: &[u8]) -> Result<Vec<u8>, String> {

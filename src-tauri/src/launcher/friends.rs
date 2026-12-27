@@ -1,0 +1,844 @@
+use super::account_store::{machine_key, protect};
+use super::paths;
+use super::world_call::wire;
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD as BASE, Engine};
+use iroh::{
+    endpoint::{presets, PortmapperConfig},
+    Endpoint, EndpointId, SecretKey,
+};
+use rand::{rngs::OsRng, RngCore};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::Write,
+    path::PathBuf,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use tokio::{
+    sync::{oneshot, Mutex, OnceCell, Semaphore},
+    time::timeout,
+};
+
+const PROTOCOL: &[u8] = b"bmlauncher/friends/1";
+const PREFIX: &str = "bmlauncher://friend?code=";
+const INVALID: &str = "friends.invalid";
+const STORAGE: &str = "friends.storage";
+const UNAVAILABLE: &str = "friends.unavailable";
+const WAIT: Duration = Duration::from_secs(15);
+static SERVICE: OnceCell<Arc<Friends>> = OnceCell::const_new();
+
+#[derive(Serialize, Deserialize)]
+struct Book {
+    #[serde(default)]
+    profile: profile::Profile,
+    key: [u8; 32],
+    contacts: BTreeMap<String, String>,
+}
+
+struct Vault(PathBuf);
+
+impl Vault {
+    fn load(&self) -> Result<Book, String> {
+        match fs::read(&self.0) {
+            Ok(bytes) => serde_json::from_slice(&protect::open(&bytes).ok_or(STORAGE)?)
+                .map_err(|_| STORAGE.into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let mut key = [0; 32];
+                OsRng.fill_bytes(&mut key);
+                let book = Book {
+                    profile: Default::default(),
+                    key,
+                    contacts: BTreeMap::new(),
+                };
+                self.save(&book)?;
+                Ok(book)
+            }
+            Err(_) => Err(STORAGE.into()),
+        }
+    }
+
+    fn save(&self, book: &Book) -> Result<(), String> {
+        let bytes =
+            protect::seal(&serde_json::to_vec(book).map_err(|_| STORAGE)?).map_err(|_| STORAGE)?;
+        let tmp = self.0.with_extension(format!("{}.tmp", OsRng.next_u64()));
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&tmp).map_err(|_| STORAGE)?;
+        let result = file.write_all(&bytes).and_then(|_| file.sync_all());
+        drop(file);
+        result.and_then(|_| fs::rename(&tmp, &self.0)).map_err(|_| {
+            let _ = fs::remove_file(tmp);
+            STORAGE.to_string()
+        })
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+enum Request {
+    Profile(String),
+    Call,
+    World(String),
+    Add { token: [u8; 16], name: String },
+    Ping,
+}
+
+#[derive(Serialize, Deserialize)]
+enum Reply {
+    Profile(profile::Profile),
+    Unchanged,
+    Answered,
+    Delivered,
+    Yes(String),
+    Online,
+    No,
+}
+
+#[derive(Clone, Serialize)]
+pub struct Person {
+    id: String,
+    name: String,
+}
+
+#[derive(Serialize)]
+pub struct Snapshot {
+    identity: String,
+    ringing: Option<voice::Caller>,
+    offer: Option<Person>,
+    contacts: Vec<Person>,
+    pending: Option<Person>,
+}
+
+struct Invitation {
+    token: [u8; 16],
+    deadline: Instant,
+    name: String,
+}
+
+struct Pending {
+    person: Person,
+    answer: oneshot::Sender<Reply>,
+}
+
+struct State {
+    retired: bool,
+    call: Option<voice::Slot>,
+    offers: BTreeMap<String, (Instant, String)>,
+    book: Book,
+    invitation: Option<Invitation>,
+    pending: Option<Pending>,
+}
+
+impl State {
+    fn expire(&mut self) {
+        self.offers.retain(|_, (until, _)| *until > Instant::now());
+        if self.pending.as_ref().is_some_and(|p| p.answer.is_closed()) {
+            self.pending = None;
+        }
+        if self
+            .invitation
+            .as_ref()
+            .is_some_and(|i| Instant::now() >= i.deadline)
+        {
+            self.invitation = None;
+            self.pending = None;
+        }
+    }
+
+    fn queue(&mut self, person: Person, token: [u8; 16]) -> Option<oneshot::Receiver<Reply>> {
+        self.expire();
+        if self.invitation.as_ref()?.token != token
+            || self.pending.is_some()
+            || self.book.contacts.contains_key(&person.id)
+            || !valid(&person.name)
+        {
+            return None;
+        }
+        let (answer, receiver) = oneshot::channel();
+        self.pending = Some(Pending { person, answer });
+        Some(receiver)
+    }
+
+    fn update(&mut self, vault: &Vault, id: String, name: Option<String>) -> Result<(), String> {
+        if self.retired {
+            return Err("move.restart".into());
+        }
+        let mut next = Book {
+            profile: self.book.profile.clone(),
+            key: self.book.key,
+            contacts: self.book.contacts.clone(),
+        };
+        match name {
+            Some(name) => {
+                next.contacts.insert(id, name);
+            }
+            None => {
+                next.contacts.remove(&id);
+            }
+        }
+        vault.save(&next)?;
+        self.book = next;
+        Ok(())
+    }
+}
+
+fn valid(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 16 && wire::clean_nick(name) == name
+}
+
+fn decode(text: &str) -> Result<(EndpointId, [u8; 16]), String> {
+    let code = text.strip_prefix(PREFIX).unwrap_or(text);
+    if code.len() != 64 {
+        return Err(INVALID.into());
+    }
+    let data = BASE.decode(code).map_err(|_| INVALID)?;
+    let id =
+        EndpointId::from_bytes(data[..32].try_into().map_err(|_| INVALID)?).map_err(|_| INVALID)?;
+    Ok((id, data[32..].try_into().map_err(|_| INVALID)?))
+}
+
+pub fn checked(code: &str) -> Result<String, String> {
+    decode(code)?;
+    Ok(format!("{PREFIX}{code}"))
+}
+
+pub(crate) struct Friends {
+    endpoint: Endpoint,
+    state: Mutex<State>,
+    vault: Vault,
+}
+
+impl Friends {
+    async fn get() -> Result<&'static Arc<Self>, String> {
+        let service = SERVICE
+            .get_or_try_init(|| async {
+                let vault = Vault(
+                    paths::launcher_settings_dir()?.join(format!("friends-{}.dat", machine_key())),
+                );
+                let book = vault.load()?;
+                book.profile.apply();
+                let endpoint = Endpoint::builder(presets::N0)
+                    .alpns(vec![PROTOCOL.to_vec()])
+                    .secret_key(SecretKey::from_bytes(&book.key))
+                    .clear_ip_transports()
+                    .portmapper_config(PortmapperConfig::Disabled)
+                    .bind()
+                    .await
+                    .map_err(|_| UNAVAILABLE)?;
+                let service = Arc::new(Self {
+                    endpoint,
+                    vault,
+                    state: Mutex::new(State {
+                        retired: false,
+                        call: None,
+                        offers: BTreeMap::new(),
+                        book,
+                        pending: None,
+                        invitation: None,
+                    }),
+                });
+                tokio::spawn(service.clone().listen());
+                Ok::<_, String>(service)
+            })
+            .await?;
+        if service.state.lock().await.retired {
+            return Err("move.restart".into());
+        }
+        Ok(service)
+    }
+
+    async fn listen(self: Arc<Self>) {
+        let slots = Arc::new(Semaphore::new(16));
+        while let Some(incoming) = self.endpoint.accept().await {
+            let Ok(slot) = slots.clone().try_acquire_owned() else {
+                continue;
+            };
+            let service = self.clone();
+            tokio::spawn(async move {
+                let _slot = slot;
+                let _ = timeout(Duration::from_secs(120), async {
+                    let connection = incoming.await.ok()?;
+                    let (mut send, mut recv) = connection.accept_bi().await.ok()?;
+                    let request = wire::receive(&mut recv, 512).await.ok()?;
+                    let id = connection.remote_id().to_string();
+                    if matches!(request, Request::Call) {
+                        tokio::spawn(service.incoming(connection, send, recv));
+                        return Some(());
+                    }
+                    let reply = tokio::select! {
+                        _ = connection.closed() => return None,
+                        reply = service.reply(id, request) => reply,
+                    };
+                    wire::send(&mut send, &reply).await.ok()?;
+                    send.finish().ok()?;
+                    let _ = send.stopped().await;
+                    Some(())
+                })
+                .await;
+            });
+        }
+    }
+
+    async fn reply(&self, id: String, request: Request) -> Reply {
+        match request {
+            Request::Profile(version) => self.profile_reply(&id, &version).await,
+            Request::Call => Reply::No,
+            Request::World(code) => {
+                let mut state = self.state.lock().await;
+                state.expire();
+                if state.book.profile.offline()
+                    || !state.book.contacts.contains_key(&id)
+                    || state.offers.contains_key(&id)
+                    || !code.starts_with("bmlauncher://join?code=")
+                    || super::world_call::checked_code(&code).is_err()
+                {
+                    return Reply::No;
+                }
+                state
+                    .offers
+                    .insert(id, (Instant::now() + Duration::from_secs(300), code));
+                Reply::Delivered
+            }
+            Request::Ping => {
+                let state = self.state.lock().await;
+                if !state.book.profile.offline() && state.book.contacts.contains_key(&id) {
+                    Reply::Online
+                } else {
+                    Reply::No
+                }
+            }
+            Request::Add { token, name } => {
+                let receiver = self.state.lock().await.queue(Person { id, name }, token);
+                let Some(receiver) = receiver else {
+                    return Reply::No;
+                };
+                timeout(Duration::from_secs(90), receiver)
+                    .await
+                    .ok()
+                    .and_then(Result::ok)
+                    .unwrap_or(Reply::No)
+            }
+        }
+    }
+
+    async fn exchange(
+        &self,
+        id: impl Into<iroh::EndpointAddr>,
+        request: Request,
+    ) -> Result<Reply, String> {
+        let id = id.into();
+        if id.id == self.endpoint.id() {
+            return Err("friends.self".into());
+        }
+        let wait = if !matches!(request, Request::Add { .. }) {
+            WAIT
+        } else {
+            Duration::from_secs(110)
+        };
+        timeout(wait, async {
+            let connection = timeout(WAIT, self.endpoint.connect(id, PROTOCOL))
+                .await
+                .ok()?
+                .ok()?;
+            let (mut send, mut recv) = connection.open_bi().await.ok()?;
+            wire::send(&mut send, &request).await.ok()?;
+            send.finish().ok()?;
+            let limit = if matches!(request, Request::Profile(_)) {
+                32768
+            } else {
+                512
+            };
+            wire::receive(&mut recv, limit).await.ok()
+        })
+        .await
+        .ok()
+        .flatten()
+        .ok_or_else(|| UNAVAILABLE.into())
+    }
+}
+
+#[tauri::command]
+pub async fn friends_state() -> Result<Snapshot, String> {
+    let service = Friends::get().await?;
+    let mut state = service.state.lock().await;
+    state.expire();
+    Ok(Snapshot {
+        identity: service.endpoint.id().to_string(),
+        ringing: state.call.as_ref().and_then(voice::Slot::ringing),
+        offer: state.offers.keys().find_map(|id| {
+            state.book.contacts.get(id).map(|name| Person {
+                id: id.clone(),
+                name: name.clone(),
+            })
+        }),
+        contacts: state
+            .book
+            .contacts
+            .iter()
+            .map(|(id, name)| Person {
+                id: id.clone(),
+                name: name.clone(),
+            })
+            .collect(),
+        pending: state.pending.as_ref().map(|p| p.person.clone()),
+    })
+}
+
+#[tauri::command]
+pub async fn friends_link(name: String) -> Result<String, String> {
+    if !valid(&name) {
+        return Err("friends.nick".into());
+    }
+    let service = Friends::get().await?;
+    timeout(WAIT, service.endpoint.online())
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    let mut state = service.state.lock().await;
+    state.expire();
+    if state.pending.is_some() {
+        return Err("friends.pending".into());
+    }
+    let mut token = [0; 16];
+    OsRng.fill_bytes(&mut token);
+    state.invitation = Some(Invitation {
+        token,
+        deadline: Instant::now() + Duration::from_secs(900),
+        name,
+    });
+    let mut data = service.endpoint.id().as_bytes().to_vec();
+    data.extend_from_slice(&token);
+    Ok(format!("{PREFIX}{}", BASE.encode(data)))
+}
+
+#[tauri::command]
+pub async fn friends_request(code: String, name: String) -> Result<(), String> {
+    if !valid(&name) {
+        return Err("friends.nick".into());
+    }
+    let (id, token) = decode(code.trim())?;
+    let service = Friends::get().await?;
+    let key = id.to_string();
+    if service.state.lock().await.book.contacts.contains_key(&key) {
+        return Err("friends.known".into());
+    }
+    match service.exchange(id, Request::Add { token, name }).await? {
+        Reply::Yes(name) if valid(&name) => {
+            service
+                .state
+                .lock()
+                .await
+                .update(&service.vault, key, Some(name))
+        }
+        _ => Err("friends.declined".into()),
+    }
+}
+
+#[tauri::command]
+pub async fn friends_answer(id: String, accept: bool) -> Result<(), String> {
+    let service = Friends::get().await?;
+    let mut state = service.state.lock().await;
+    state.expire();
+    if !state.pending.as_ref().is_some_and(|p| p.person.id == id) {
+        return Err("friends.declined".into());
+    }
+    let pending = state.pending.take().ok_or(INVALID)?;
+    let invite = state.invitation.take().ok_or(INVALID)?;
+    let reply = if accept {
+        state.update(&service.vault, id, Some(pending.person.name))?;
+        Reply::Yes(invite.name)
+    } else {
+        Reply::No
+    };
+    pending.answer.send(reply).map_err(|_| UNAVAILABLE.into())
+}
+
+#[tauri::command]
+pub async fn friends_remove(id: String) -> Result<(), String> {
+    let service = Friends::get().await?;
+    let mut state = service.state.lock().await;
+    state.update(&service.vault, id.clone(), None)?;
+    if state.call.as_ref().is_some_and(|slot| slot.peer == id) {
+        state.call = None;
+    }
+    state.offers.remove(&id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn friends_ping(id: String) -> Result<bool, String> {
+    let service = Friends::get().await?;
+    if !service.state.lock().await.book.contacts.contains_key(&id) {
+        return Ok(false);
+    }
+    Ok(matches!(
+        service
+            .exchange(
+                id.parse::<EndpointId>().map_err(|_| INVALID)?,
+                Request::Ping
+            )
+            .await,
+        Ok(Reply::Online)
+    ))
+}
+
+#[tauri::command]
+pub async fn friends_invite(id: String, private: bool) -> Result<(), String> {
+    let service = Friends::get().await?;
+    if !service.state.lock().await.book.contacts.contains_key(&id) {
+        return Err(INVALID.into());
+    }
+    let code = super::world_call::world_call_invite(private)
+        .await
+        .map_err(|_| "friends.closed")?;
+    if !service.state.lock().await.book.contacts.contains_key(&id) {
+        return Err(INVALID.into());
+    }
+    match service
+        .exchange(
+            id.parse::<EndpointId>().map_err(|_| INVALID)?,
+            Request::World(code),
+        )
+        .await?
+    {
+        Reply::Delivered => Ok(()),
+        _ => Err("friends.notDelivered".into()),
+    }
+}
+
+#[tauri::command]
+pub async fn friends_offer(id: String) -> Result<String, String> {
+    let mut state = Friends::get().await?.state.lock().await;
+    state.expire();
+    state
+        .offers
+        .remove(&id)
+        .map(|(_, code)| code)
+        .ok_or_else(|| "friends.closed".into())
+}
+
+pub(crate) mod profile;
+pub(crate) mod transfer;
+pub(crate) mod voice;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub(super) async fn local() -> Arc<Friends> {
+        let endpoint = Endpoint::builder(presets::N0DisableRelay)
+            .clear_address_lookup()
+            .alpns(vec![PROTOCOL.to_vec()])
+            .clear_ip_transports()
+            .bind_addr("127.0.0.1:0")
+            .unwrap()
+            .bind()
+            .await
+            .unwrap();
+        let vault =
+            Vault(std::env::temp_dir().join(format!("bm-friends-{}.dat", OsRng.next_u64())));
+        let book = Book {
+            profile: Default::default(),
+            key: endpoint.secret_key().to_bytes(),
+            contacts: BTreeMap::new(),
+        };
+        let server = Arc::new(Friends {
+            endpoint,
+            vault,
+            state: Mutex::new(State {
+                retired: false,
+                call: None,
+                book,
+                offers: BTreeMap::new(),
+                invitation: None,
+                pending: None,
+            }),
+        });
+        tokio::spawn(server.clone().listen());
+        server
+    }
+
+    #[test]
+    fn link_and_code_match() {
+        let id = SecretKey::from_bytes(&[6; 32]).public();
+        let mut data = id.as_bytes().to_vec();
+        data.extend_from_slice(&[7; 16]);
+        let code = BASE.encode(data);
+        let link = checked(&code).unwrap();
+        assert_eq!(decode(&link).unwrap(), (id, [7; 16]));
+        assert_eq!(decode(&code).unwrap(), decode(&link).unwrap());
+        assert!(decode(&format!("p{code}")).is_err());
+        assert!(decode("bad").is_err());
+        assert!(
+            matches!(super::super::deep_link::parse(&link), Ok(super::super::deep_link::Link::Friend(value)) if value == link)
+        );
+    }
+
+    #[tokio::test]
+    async fn matching_nickname_does_not_grant_access() {
+        let host = local().await;
+        let friend = local().await;
+        let stranger = local().await;
+        let addr = host
+            .endpoint
+            .bound_sockets()
+            .into_iter()
+            .fold(iroh::EndpointAddr::new(host.endpoint.id()), |a, s| {
+                a.with_ip_addr(s)
+            });
+        let known = friend.endpoint.id().to_string();
+        let unknown = stranger.endpoint.id().to_string();
+        {
+            let mut state = host.state.lock().await;
+            state.book.contacts.insert(known.clone(), "SameNick".into());
+            state.book.profile.note = "Hello".into();
+            state.book.profile.version = "1234".into();
+            state.book.profile.presence = profile::Presence::Quiet;
+        }
+        assert!(matches!(
+            stranger
+                .exchange(
+                    addr.clone(),
+                    Request::Add {
+                        token: [0; 16],
+                        name: "SameNick".into()
+                    }
+                )
+                .await,
+            Ok(Reply::No)
+        ));
+        assert!(matches!(
+            stranger
+                .exchange(addr.clone(), Request::Profile(String::new()))
+                .await,
+            Ok(Reply::No)
+        ));
+        assert!(matches!(
+            stranger.exchange(addr.clone(), Request::Ping).await,
+            Ok(Reply::No)
+        ));
+        assert!(matches!(
+            stranger.exchange(addr.clone(), Request::Call).await,
+            Ok(Reply::No)
+        ));
+        assert!(
+            matches!(friend.exchange(addr.clone(), Request::Profile(String::new())).await, Ok(Reply::Profile(p)) if p.note == "Hello" && p.presence == profile::Presence::Quiet)
+        );
+        assert!(matches!(
+            friend
+                .exchange(addr.clone(), Request::Profile("1234".into()))
+                .await,
+            Ok(Reply::Unchanged)
+        ));
+        {
+            let mut state = host.state.lock().await;
+            assert!(!state.book.contacts.contains_key(&unknown));
+            assert_eq!(state.book.contacts[&known], "SameNick");
+            state.book.profile.presence = profile::Presence::Offline;
+        }
+        assert!(matches!(
+            friend
+                .exchange(addr.clone(), Request::Profile(String::new()))
+                .await,
+            Ok(Reply::No)
+        ));
+        assert!(matches!(
+            friend.exchange(addr, Request::Ping).await,
+            Ok(Reply::No)
+        ));
+        host.endpoint.close().await;
+        friend.endpoint.close().await;
+        stranger.endpoint.close().await;
+    }
+
+    #[tokio::test]
+    async fn call_requires_consent_and_moves_frames_both_ways() {
+        let host = local().await;
+        let guest = local().await;
+        let addr = host
+            .endpoint
+            .bound_sockets()
+            .into_iter()
+            .fold(iroh::EndpointAddr::new(host.endpoint.id()), |a, s| {
+                a.with_ip_addr(s)
+            });
+        let (a, mut received_a) = tokio::sync::mpsc::unbounded_channel::<serde_json::Value>();
+        let (b, mut received_b) = tokio::sync::mpsc::unbounded_channel::<serde_json::Value>();
+        let output = tauri::ipc::Channel::new(move |value| {
+            let _ = a.send(value.deserialize().unwrap());
+            Ok(())
+        });
+        let input = tauri::ipc::Channel::new(move |value| {
+            let _ = b.send(value.deserialize().unwrap());
+            Ok(())
+        });
+        guest
+            .state
+            .lock()
+            .await
+            .book
+            .contacts
+            .insert(host.endpoint.id().to_string(), "Host".into());
+        assert!(guest
+            .call(addr.clone(), "denied".into(), output.clone())
+            .await
+            .is_err());
+        assert!(host.state.lock().await.call.is_none());
+        assert_eq!(received_a.recv().await.unwrap(), "end");
+        host.state
+            .lock()
+            .await
+            .book
+            .contacts
+            .insert(guest.endpoint.id().to_string(), "Guest".into());
+        let caller = guest.clone();
+        let task = tokio::spawn(async move { caller.call(addr, "dial".into(), output).await });
+        timeout(WAIT, async {
+            let token = loop {
+                if let Some(slot) = host.state.lock().await.call.as_ref() {
+                    break slot.ringing().unwrap().token;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            };
+            assert!(host.audio(&token, vec![1]).await.is_err());
+            assert!(host.pickup("wrong", input.clone()).await.is_err());
+            host.pickup(&token, input).await.unwrap();
+            assert_eq!(received_a.recv().await.unwrap(), "live");
+            assert_eq!(received_b.recv().await.unwrap(), "live");
+            assert!(Friends::in_call());
+            assert!(host.audio(&token, vec![1; 1276]).await.is_err());
+            guest.audio("dial", vec![1, 2, 3]).await.unwrap();
+            host.audio(&token, vec![5, 6]).await.unwrap();
+            assert_eq!(
+                received_b.recv().await.unwrap(),
+                serde_json::json!({"audio":[1,2,3]})
+            );
+            assert_eq!(
+                received_a.recv().await.unwrap(),
+                serde_json::json!({"audio":[5,6]})
+            );
+            host.state.lock().await.finish(&token);
+            task.await.unwrap().unwrap();
+            assert!(guest.state.lock().await.call.is_none());
+            assert!(!Friends::in_call());
+            assert_eq!(received_a.recv().await.unwrap(), "end");
+        })
+        .await
+        .unwrap();
+        host.endpoint.close().await;
+        guest.endpoint.close().await;
+    }
+
+    #[tokio::test]
+    async fn local_consent_presence_and_private_world() {
+        let host = local().await;
+        let guest = local().await;
+        let peer = guest.endpoint.id().to_string();
+        let addr = host
+            .endpoint
+            .bound_sockets()
+            .into_iter()
+            .fold(iroh::EndpointAddr::new(host.endpoint.id()), |a, s| {
+                a.with_ip_addr(s)
+            });
+        let code = super::super::world_call::link::make(
+            host.endpoint.id(),
+            &[3; 16],
+            super::super::world_call::link::Way::Private,
+        );
+        assert!(matches!(
+            guest.exchange(addr.clone(), Request::Ping).await,
+            Ok(Reply::No)
+        ));
+        assert!(matches!(
+            guest
+                .exchange(addr.clone(), Request::World(code.clone()))
+                .await,
+            Ok(Reply::No)
+        ));
+        host.state.lock().await.invitation = Some(Invitation {
+            token: [9; 16],
+            deadline: Instant::now() + WAIT,
+            name: "Host".into(),
+        });
+        let add = |token| Request::Add {
+            token,
+            name: "Guest".into(),
+        };
+        assert!(matches!(
+            guest.exchange(addr.clone(), add([0; 16])).await,
+            Ok(Reply::No)
+        ));
+        let approval = async {
+            loop {
+                let mut state = host.state.lock().await;
+                if let Some(pending) = state.pending.take() {
+                    assert_eq!(pending.person.id, peer);
+                    assert!(state.book.contacts.is_empty());
+                    state.invitation.take();
+                    state
+                        .update(&host.vault, peer.clone(), Some(pending.person.name))
+                        .unwrap();
+                    assert!(pending.answer.send(Reply::Yes("Host".into())).is_ok());
+                    break;
+                }
+                drop(state);
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        let (answer, approved) = tokio::join!(
+            guest.exchange(addr.clone(), add([9; 16])),
+            timeout(WAIT, approval)
+        );
+        approved.unwrap();
+        assert!(matches!(answer, Ok(Reply::Yes(name)) if name == "Host"));
+        assert_eq!(host.vault.load().unwrap().contacts[&peer], "Guest");
+        assert!(matches!(
+            guest.exchange(addr.clone(), Request::Ping).await,
+            Ok(Reply::Online)
+        ));
+        assert!(matches!(
+            guest.exchange(addr.clone(), Request::World(code)).await,
+            Ok(Reply::Delivered)
+        ));
+        host.state.lock().await.offers.clear();
+        let direct = super::super::world_call::link::make(
+            host.endpoint.id(),
+            &[3; 16],
+            super::super::world_call::link::Way::Direct,
+        );
+        assert!(matches!(
+            guest.exchange(addr.clone(), Request::World(direct.clone())).await,
+            Ok(Reply::Delivered)
+        ));
+        assert_eq!(host.state.lock().await.offers[&peer].1, direct);
+        host.state.lock().await.offers.clear();
+        assert!(matches!(
+            guest
+                .exchange(addr.clone(), Request::World("bmlauncher://join?code=bad".into()))
+                .await,
+            Ok(Reply::No)
+        ));
+        host.state
+            .lock()
+            .await
+            .update(&host.vault, peer.clone(), None)
+            .unwrap();
+        assert!(matches!(
+            guest.exchange(addr.clone(), add([9; 16])).await,
+            Ok(Reply::No)
+        ));
+        assert!(matches!(
+            guest.exchange(addr, Request::Ping).await,
+            Ok(Reply::No)
+        ));
+        fs::remove_file(&host.vault.0).unwrap();
+        host.endpoint.close().await;
+        guest.endpoint.close().await;
+    }
+}

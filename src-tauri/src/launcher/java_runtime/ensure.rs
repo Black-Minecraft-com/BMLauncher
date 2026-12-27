@@ -6,7 +6,7 @@ use tauri::AppHandle;
 use crate::launcher::console_bus;
 use crate::launcher::home::HomePersist;
 use crate::launcher::install_control;
-use crate::launcher::instance_prefs::InstancePrefsStore;
+use crate::launcher::instance_prefs::{InstancePrefs, InstancePrefsStore};
 use crate::launcher::java_cmd_builder;
 use crate::launcher::java_resolve::{self, JavaMajorRequirement, JavaSource};
 
@@ -88,6 +88,24 @@ pub async fn ensure_java_for_version_manifest(
     Ok((p, req_java))
 }
 
+struct JavaChoice {
+    exe: PathBuf,
+    scope: &'static str,
+}
+
+impl JavaChoice {
+    fn for_launch(home: &HomePersist, prefs: &InstancePrefs, intel: bool) -> Option<Self> {
+        if let Some(path) = prefs.java_path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+            return Some(Self { exe: path.into(), scope: "для сборки" });
+        }
+        if prefs.java_auto || !home.use_custom_java || intel {
+            return None;
+        }
+        let exe = PathBuf::from(home.custom_java_executable.as_deref()?.trim());
+        java_resolve::is_java_executable(&exe).then_some(Self { exe, scope: "по умолчанию" })
+    }
+}
+
 pub async fn ensure_java_for_launch(
     app: &AppHandle,
     home: &HomePersist,
@@ -116,12 +134,12 @@ pub async fn ensure_java_for_launch(
             .unwrap_or_default()
     ));
 
-    if let Some(chosen) = prefs.java_path.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        let exe = PathBuf::from(chosen);
+    let intel = needs_intel_java(ver);
+    if let Some(JavaChoice { exe, scope }) = JavaChoice::for_launch(home, &prefs, intel) {
         match java_resolve::check_java(&exe) {
             Ok(m) if java_resolve::fits(m, &req_java) => {
                 crate::launcher::launcher_log::append_line(&format!(
-                    "Java: для этой сборки выбрана Java {m} ({}), запускаю на ней",
+                    "Java: {scope} выбрана Java {m} ({}), запускаю на ней",
                     exe.display()
                 ));
                 return Ok((exe, req_java, JavaSource::Chosen));
@@ -129,18 +147,17 @@ pub async fn ensure_java_for_launch(
             Ok(m) => console_bus::push(
                 app,
                 format!(
-                    "Выбранная для сборки Java {m} не подходит (нужна {}), беру Java лаунчера",
+                    "Выбранная {scope} Java {m} не подходит (нужна {}), беру Java лаунчера",
                     java_resolve::requirement_summary(&req_java)
                 ),
             ),
             Err(problem) => console_bus::push(
                 app,
-                format!("Выбранная для сборки Java ({}) не годится: {}, беру Java лаунчера", exe.display(), problem.code()),
+                format!("Выбранная {scope} Java ({}) не годится: {}, беру Java лаунчера", exe.display(), problem.code()),
             ),
         }
     }
 
-    let intel = needs_intel_java(ver);
     if intel {
         crate::launcher::launcher_log::append_line(&format!(
             "Java: у {version_id} графика только для Intel — на этом Mac возьму Java для Intel через Rosetta"
@@ -150,6 +167,38 @@ pub async fn ensure_java_for_launch(
     let p = resolve_or_install(app, home, &req_java, &main_preview, intel, "launch").await?;
     let source = java_resolve::source_of(&p);
     Ok((p, req_java, source))
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::*;
+
+    #[test]
+    fn individual_choice_and_automatic_repair_override_default() {
+        let global = if cfg!(windows) { "C:/jdk/bin/java.exe" } else { "/opt/jdk/bin/java" };
+        let mut home = HomePersist { custom_java_executable: Some(global.into()), ..Default::default() };
+        let mut prefs = InstancePrefs::default();
+        assert!(JavaChoice::for_launch(&home, &prefs, false).is_none());
+        home.use_custom_java = true;
+        assert_eq!(JavaChoice::for_launch(&home, &prefs, false).unwrap().exe, PathBuf::from(global));
+        assert!(JavaChoice::for_launch(&home, &prefs, true).is_none());
+        prefs.java_path = Some("own-java".into());
+        assert_eq!(JavaChoice::for_launch(&home, &prefs, false).unwrap().exe, PathBuf::from("own-java"));
+        prefs.java_path = None;
+        prefs.java_auto = true;
+        assert!(JavaChoice::for_launch(&home, &prefs, false).is_none());
+        let json = serde_json::to_value(&prefs).unwrap();
+        assert_eq!(json["javaAuto"], true);
+    }
+
+    #[test]
+    fn invalid_default_is_ignored_and_legacy_rules_still_apply() {
+        let home = HomePersist { use_custom_java: true, custom_java_executable: Some("other".into()), ..Default::default() };
+        assert!(JavaChoice::for_launch(&home, &InstancePrefs::default(), false).is_none());
+        assert!(!java_resolve::fits(25, &JavaMajorRequirement::ExactMajor(8)));
+        assert!(java_resolve::fits(25, &JavaMajorRequirement::Minimum(21)));
+        assert!(!java_resolve::fits(17, &JavaMajorRequirement::Minimum(21)));
+    }
 }
 
 async fn native_java(app: &AppHandle, home: &HomePersist, want: u32, intel: bool, progress_phase: &str) -> Result<Option<PathBuf>, String> {
