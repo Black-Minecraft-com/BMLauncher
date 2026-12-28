@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { noteGroups } from '../src/lib/ui/noteGroups.ts';
 import { sendRelease } from './discord.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -279,7 +280,8 @@ const ORIGIN = `## Where the files come from\n\nBuilt by GitHub Actions from [th
 
 function releaseNotes(o, version) {
 	const c = readJson(join(o.www, 'src', 'lib', 'changelog.json')).find((r) => r.version === version)?.changes ?? {};
-	const part = (title, list) => (list?.length ? `## ${title}\n\n${list.map((x) => `- ${x}`).join('\n')}\n` : '');
+	const points = (g) => `${g.title ? `### ${g.title}\n\n` : ''}${g.items.map((x) => `- ${x}`).join('\n')}\n`;
+	const part = (title, list) => (list?.length ? `## ${title}\n\n${noteGroups(list).map(points).join('\n')}` : '');
 	return [part('Что нового', c.ru), part('What is new', c.en), ORIGIN].filter(Boolean).join('\n');
 }
 

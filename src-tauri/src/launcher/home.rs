@@ -737,7 +737,7 @@ mod tests {
 
     #[test]
     fn launcher_place_during_the_game_is_remembered() {
-        for place in [Retreat::Tray, Retreat::Minimize, Retreat::Stay] {
+        for place in [Retreat::Tray, Retreat::Minimize, Retreat::Stay, Retreat::Close] {
             let mut home = persist_from_map(HashMap::new());
             home.while_gaming = place;
             assert_eq!(reload(&home).while_gaming, place);

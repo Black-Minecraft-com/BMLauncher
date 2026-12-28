@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 use crate::launcher::console_bus;
 use crate::launcher::crash_doctor::{self, CrashWatch};
 use crate::launcher::launcher_log;
+use crate::launcher::left_games::{self, LeftGame};
 use crate::launcher::play_stats;
 use crate::launcher::pulse;
 use crate::launcher::retreat::Retreat;
@@ -22,6 +23,9 @@ struct Running {
     version_id: String,
     game_dir: PathBuf,
     java: PathBuf,
+    started: u64,
+    count_time: bool,
+    needs_launcher: bool,
 }
 
 pub const ROW_BUSY: &str = "Эта сборка сейчас запущена — закрой игру и попробуй ещё раз";
@@ -107,7 +111,47 @@ fn shares_dir_with_others(pid: u32, dir: &Path) -> bool {
     RUNNING.lock().is_ok_and(|g| g.iter().any(|r| r.pid != pid && r.game_dir == dir))
 }
 
-fn forget(pid: u32) {
+pub fn needs_launcher() -> bool {
+    RUNNING.lock().map_or(true, |g| g.iter().any(|r| r.needs_launcher))
+}
+
+pub fn adopt(game: &LeftGame) {
+    if let Ok(mut g) = RUNNING.lock() {
+        g.push(Running {
+            pid: game.pid,
+            row_id: game.row_id.clone(),
+            version_id: game.version_id.clone(),
+            game_dir: game.game_dir.clone(),
+            java: game.java.clone(),
+            started: game.started,
+            count_time: game.count_time,
+            needs_launcher: false,
+        });
+    }
+}
+
+pub fn leave_games() -> Result<(), String> {
+    let g = RUNNING.lock().map_err(|e| e.to_string())?;
+    if g.is_empty() {
+        return Err("игра уже закрыта".into());
+    }
+    let mut left = Vec::new();
+    for r in g.iter() {
+        left.push(LeftGame {
+            pid: r.pid,
+            born: left_games::born(r.pid).ok_or("не вижу процесс игры")?,
+            row_id: r.row_id.clone(),
+            version_id: r.version_id.clone(),
+            game_dir: r.game_dir.clone(),
+            java: r.java.clone(),
+            started: r.started,
+            count_time: r.count_time,
+        });
+    }
+    left_games::remember(&left)
+}
+
+pub fn forget(pid: u32) {
     if let Ok(mut g) = RUNNING.lock() {
         g.retain(|r| r.pid != pid);
     }
@@ -143,6 +187,9 @@ pub fn spawn_game_wait_thread(
             version_id: version_id.to_string(),
             game_dir: watch.game_dir.clone(),
             java: watch.java_path.clone(),
+            started: left_games::seconds(std::time::SystemTime::now()),
+            count_time: hooks.count_time,
+            needs_launcher: hooks.post_exit.is_some() || crate::launcher::kid_guard::watches(pid),
         });
     }
     let presence_hidden = crate::launcher::instance_prefs::InstancePrefsStore::get(&watch.row_id).discord_hidden;

@@ -36,6 +36,12 @@ pub struct PackVersion {
     pub published: String,
 }
 
+pub struct PackLink {
+    pub url: String,
+    pub sha1: String,
+    pub size: u64,
+}
+
 pub(super) struct PackFile {
     pub(super) path: String,
     pub(super) sha1: String,
@@ -172,6 +178,24 @@ pub async fn backfill_icons() -> Result<u32, String> {
     Ok(filled)
 }
 
+pub fn installed_version(game_dir: &Path) -> Option<String> {
+    let raw = std::fs::read(game_dir.join(".blau").join("modpack.json")).ok()?;
+    let marker: Value = serde_json::from_slice(&raw).ok()?;
+    marker["versionId"].as_str().filter(|v| !v.is_empty()).map(str::to_string)
+}
+
+pub async fn pack_link(version_id: &str) -> Result<PackLink, String> {
+    let version = content::api_get(&content::http()?, &format!("/version/{}", content::urlencode(version_id))).await?;
+    let files = version["files"].as_array().cloned().unwrap_or_default();
+    let packs: Vec<&Value> = files.iter().filter(|f| f["filename"].as_str().is_some_and(|n| n.to_lowercase().ends_with(".mrpack"))).collect();
+    let file = packs.iter().find(|f| f["primary"].as_bool() == Some(true)).or_else(|| packs.first()).ok_or("У сборки нет файла")?;
+    Ok(PackLink {
+        url: file["url"].as_str().ok_or("У сборки нет ссылки")?.to_string(),
+        sha1: file["hashes"]["sha1"].as_str().unwrap_or_default().to_string(),
+        size: file["size"].as_u64().unwrap_or(0),
+    })
+}
+
 async fn pick_version(client: &reqwest::Client, project_id: &str, version_id: Option<&str>) -> Result<Value, String> {
     if let Some(vid) = version_id.filter(|v| !v.is_empty()) {
         let v = content::api_get(client, &format!("/version/{}", content::urlencode(vid))).await?;
@@ -249,11 +273,16 @@ pub async fn install_local(app: &AppHandle, path: &Path, name: Option<&str>) -> 
     install_bytes(app, &client, bytes, &title, name, None, stage).await
 }
 
-pub async fn install_index(app: &AppHandle, index: &Value, name: &str) -> Result<ModpackInstalled, String> {
+pub async fn install_index(app: &AppHandle, index: &Value, name: &str, settings: Vec<(String, Vec<u8>)>) -> Result<ModpackInstalled, String> {
     use std::io::Write;
     let mut packed = zip::ZipWriter::new(Cursor::new(Vec::new()));
     packed.start_file("modrinth.index.json", zip::write::SimpleFileOptions::default()).map_err(|e| e.to_string())?;
     packed.write_all(index.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (path, body) in settings {
+        packed.start_file(format!("overrides/{path}"), stored).map_err(|e| e.to_string())?;
+        packed.write_all(&body).map_err(|e| e.to_string())?;
+    }
     let bytes = packed.finish().map_err(|e| e.to_string())?.into_inner();
     let client = content::http()?;
     let stage = PackStage::of_file(&bytes, name).await?;

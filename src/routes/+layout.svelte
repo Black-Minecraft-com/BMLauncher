@@ -24,6 +24,7 @@
 	import { trouble } from '#lib/ui/trouble/trouble.svelte.ts';
 	import LaunchAsks from '#lib/ui/LaunchAsks.svelte';
 	import { startShortcutLaunches } from '#lib/ui/shortcut/shortcutLaunch.svelte.ts';
+	import { windowAway } from '#lib/ui/windowAway.svelte.ts';
 	import { startDeepLinks } from '#lib/ui/deepLink.svelte.ts';
 	import DeepLinkHost from '#lib/ui/DeepLinkHost.svelte';
 	import WorldCallHost from '#lib/ui/worldcall/WorldCallHost.svelte';
@@ -107,6 +108,7 @@
 		const stopSplash = new BootSplash(document).start();
 		const stopClicks = logUiClicks(() => readable(page.url));
 		parentGate.start();
+		const stopAway = windowAway.start();
 		if (page.url.pathname === '/' && !page.url.search) {
 			const target = startRedirectTarget();
 			if (target) void navigateApp(target);
@@ -119,6 +121,7 @@
 		startDeepLinks();
 		return () => {
 			stopSplash();
+			stopAway();
 			stopTheme();
 			stopErrorLog();
 			stopClicks();

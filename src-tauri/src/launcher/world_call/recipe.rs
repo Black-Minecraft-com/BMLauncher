@@ -9,10 +9,14 @@ use crate::launcher::content;
 use crate::launcher::cosmetics;
 use crate::launcher::curseforge::watch::{fingerprint, CfWatch};
 use crate::launcher::launcher_log;
+use crate::launcher::modpack;
 use crate::launcher::pack_export::hashes::FileHashes;
 use crate::launcher::pack_export::exporter::RowInfo;
 use crate::launcher::pack_export::loader::GameStack;
 use crate::launcher::pack_export::lookup::Catalog;
+
+use super::gifts::{self, Gift};
+use super::pack_settings::known_id;
 
 const MODRINTH: &str = "https://cdn.modrinth.com/";
 const SOURCES: [&str; 3] = [MODRINTH, "https://edge.forgecdn.net/", "https://mediafilez.forgecdn.net/"];
@@ -37,6 +41,10 @@ pub struct Recipe {
     pub loader_version: Option<String>,
     pub mods: Vec<RecipeMod>,
     pub missing: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gifts: Vec<Gift>,
 }
 
 fn dependency_key(loader: &str) -> Option<&'static str> {
@@ -49,7 +57,7 @@ fn dependency_key(loader: &str) -> Option<&'static str> {
     }
 }
 
-fn known_source(url: &str) -> bool {
+pub(super) fn known_source(url: &str) -> bool {
     SOURCES.iter().any(|s| url.starts_with(s))
 }
 
@@ -140,11 +148,15 @@ impl Recipe {
         let spare = on_curseforge(&dir, &rest).await;
         let mut mods = Vec::new();
         let mut missing = Vec::new();
+        let mut gifts = Vec::new();
         for m in local {
             let url = modrinth(&m).or_else(|| spare.get(&m.sha1.to_lowercase()).cloned());
             match url.filter(|_| plain_jar(&m.file)) {
                 Some(url) => mods.push(RecipeMod { file: m.file, sha1: m.sha1, url, size: m.size }),
-                None => missing.push(plain_text(&m.file, 200)),
+                None => {
+                    missing.push(plain_text(&m.file, 200));
+                    gifts.push(Gift { file: m.file, sha1: m.sha1, size: m.size });
+                }
             }
         }
         Self {
@@ -154,6 +166,8 @@ impl Recipe {
             loader_version: stack.loader_version,
             mods,
             missing,
+            pack: modpack::installed_version(&row.game_dir),
+            gifts,
         }
         .checked()
     }
@@ -161,6 +175,7 @@ impl Recipe {
     pub fn checked(mut self) -> Result<Self, String> {
         self.name = plain_text(&self.name, MAX_NAME);
         self.missing = self.missing.iter().take(MAX_MODS).map(|m| plain_text(m, 200)).collect();
+        self.pack = self.pack.filter(|id| known_id(id));
         let loader_ok = match (&self.loader, &self.loader_version) {
             (None, _) => self.mods.is_empty(),
             (Some(l), Some(v)) => dependency_key(l).is_some() && version_like(v),
@@ -175,11 +190,27 @@ impl Recipe {
                     && m.sha1.bytes().all(|b| b.is_ascii_hexdigit())
                     && known_source(&m.url)
             });
+        let fair = |g: &Gift| {
+            plain_jar(&g.file)
+                && !cosmetics::is_our_mod(&g.file)
+                && g.sha1.len() == 40
+                && g.sha1.bytes().all(|b| b.is_ascii_hexdigit())
+                && (1..=gifts::MAX_SIZE).contains(&g.size)
+        };
+        self.gifts.truncate(MAX_MODS);
+        self.gifts.retain(|g| fair(g) && names.insert(g.file.to_lowercase()));
+        if self.loader.is_none() {
+            self.gifts.clear();
+        }
         if version_like(&self.minecraft) && loader_ok && mods_ok {
             Ok(self)
         } else {
             Err(BAD.into())
         }
+    }
+
+    pub fn hopeless(&self) -> Vec<String> {
+        self.missing.iter().filter(|m| !self.gifts.iter().any(|g| g.file == **m)).cloned().collect()
     }
 
     pub fn index(&self) -> Value {

@@ -6,6 +6,7 @@ use iroh::{
     endpoint::{presets, Incoming, PortmapperConfig},
     Endpoint, EndpointId, SecretKey,
 };
+use futures_util::stream::{self, StreamExt};
 use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -92,6 +93,7 @@ enum Request {
     World(String),
     Add { token: [u8; 16], name: String },
     Ping,
+    Mods { door: String, guest: String },
 }
 
 #[derive(Serialize, Deserialize)]
@@ -105,6 +107,7 @@ enum Reply {
     No,
     Met { id: String, name: String },
     Direct { addr: iroh::EndpointAddr, token: [u8; 16] },
+    Mine,
 }
 
 #[derive(Clone, Serialize)]
@@ -417,6 +420,14 @@ impl Friends {
                     .insert(id, (Instant::now() + Duration::from_secs(300), code));
                 Reply::Delivered
             }
+            Request::Mods { door, guest } => {
+                let friend = self.state.lock().await.book.contacts.contains_key(&id);
+                if friend && super::world_call::trust(&door, &guest) {
+                    Reply::Mine
+                } else {
+                    Reply::No
+                }
+            }
             Request::Ping => {
                 let state = self.state.lock().await;
                 if !state.book.profile.offline() && state.book.contacts.contains_key(&id) {
@@ -437,6 +448,20 @@ impl Friends {
                     .unwrap_or(Reply::No)
             }
         }
+    }
+
+    pub(crate) async fn vouch(door: String, guest: String) -> Option<String> {
+        Self::get().await.ok()?.whose(door, guest).await
+    }
+
+    async fn whose(&self, door: String, guest: String) -> Option<String> {
+        let contacts = self.state.lock().await.book.contacts.clone();
+        let asks = contacts.into_iter().filter_map(|(id, name)| Some((id.parse::<EndpointId>().ok()?, name))).map(|(id, name)| {
+            let request = Request::Mods { door: door.clone(), guest: guest.clone() };
+            async move { matches!(self.exchange(id, request).await, Ok(Reply::Mine)).then_some(name) }
+        });
+        let mut answers = std::pin::pin!(stream::iter(asks).buffer_unordered(16).filter_map(std::future::ready));
+        answers.next().await
     }
 
     async fn exchange(
@@ -701,6 +726,28 @@ mod tests {
             .bind()
             .await
             .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn only_a_friend_confirms_the_world_is_his() {
+        if !super::super::kid_guard::transfer_allowed() {
+            return;
+        }
+        let (me, friend) = (local().await, local().await);
+        let (host, visit) = super::super::world_call::busy_world().await;
+        super::super::world_call::pretend(Some(host.clone()));
+        let (door, guest) = visit.ids();
+        let ask = |door: &str| me.exchange(address(&friend.endpoint), Request::Mods { door: door.into(), guest: guest.clone() });
+        assert!(matches!(ask(&door).await, Ok(Reply::No)));
+        friend.state.lock().await.update(&friend.vault, me.endpoint.id().to_string(), Some("Me".into())).unwrap();
+        assert!(matches!(ask(&guest).await, Ok(Reply::No)));
+        assert!(matches!(ask(&door).await, Ok(Reply::Mine)));
+        super::super::world_call::pretend(None);
+        assert!(matches!(ask(&door).await, Ok(Reply::No)));
+        assert_eq!(me.whose(door, guest.clone()).await, None);
+        visit.leave().await;
+        host.stop().await;
+        let _ = fs::remove_file(&friend.vault.0);
     }
 
     #[tokio::test]

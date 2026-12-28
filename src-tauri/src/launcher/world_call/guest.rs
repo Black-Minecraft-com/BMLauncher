@@ -1,21 +1,26 @@
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use iroh::endpoint::Connection;
 use iroh::{Endpoint, EndpointAddr};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use tauri::AppHandle;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::AbortHandle;
 
+use super::gifts::{self, Basket, Gift};
 use super::lan;
 use super::link::Secret;
+use super::pack_settings::{self, Settings};
 use super::recipe::Recipe;
 use super::wire::{self, Hello, Reply};
+use crate::launcher::console_bus;
 use crate::launcher::content;
+use crate::launcher::friends;
 use crate::launcher::install_control;
 use crate::launcher::instances;
 use crate::launcher::jobs::{self, Kind, Spec};
@@ -26,6 +31,7 @@ use crate::launcher::server_list;
 const CONNECT_WAIT: Duration = Duration::from_secs(25);
 const REPLY_WAIT: Duration = Duration::from_secs(160);
 const LAUNCH_WAIT: Duration = Duration::from_secs(30 * 60);
+const MEGABYTE: u64 = 1024 * 1024;
 const MARKER: &str = "world-call.json";
 const DOORS: std::ops::Range<u16> = 47625..47635;
 const RANDOM_PORTS: u16 = 32768;
@@ -47,6 +53,23 @@ async fn doorway(place: Ipv4Addr) -> std::io::Result<TcpListener> {
 #[derive(Serialize, Deserialize)]
 struct Marker {
     digest: String,
+    #[serde(default)]
+    pack: Option<String>,
+    #[serde(default)]
+    gifts: Vec<Gift>,
+}
+
+impl Marker {
+    fn read(game_dir: &Path) -> Option<Self> {
+        serde_json::from_slice(&std::fs::read(game_dir.join(".blau").join(MARKER)).ok()?).ok()
+    }
+
+    fn write(&self, game_dir: &Path) -> Result<(), String> {
+        let dir = game_dir.join(".blau");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let body = serde_json::to_vec(self).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join(MARKER), body).map_err(|e| e.to_string())
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -95,8 +118,7 @@ async fn greet(endpoint: &Endpoint, host: &EndpointAddr, secret: &Secret, nick: 
 }
 
 fn installed(game_dir: &Path, recipe: &Recipe) -> bool {
-    let marker = std::fs::read(game_dir.join(".blau").join(MARKER)).ok().and_then(|raw| serde_json::from_slice::<Marker>(&raw).ok());
-    marker.is_some_and(|m| m.digest == recipe.digest()) && recipe.mods.iter().all(|m| game_dir.join("mods").join(&m.file).is_file())
+    Marker::read(game_dir).is_some_and(|m| m.digest == recipe.digest()) && recipe.mods.iter().all(|m| game_dir.join("mods").join(&m.file).is_file())
 }
 
 fn find_row(recipe: &Recipe) -> Option<(String, PathBuf)> {
@@ -126,19 +148,130 @@ impl Visit {
         }
     }
 
-    pub async fn row(&self, app: &AppHandle, label: &str) -> Result<String, String> {
-        if let Some((row_id, _)) = find_row(&self.recipe) {
+    pub async fn befriend(&self) -> Option<String> {
+        let name = friends::Friends::vouch(self.host.id.to_string(), self.endpoint.id().to_string()).await;
+        launcher_log::append_line(&format!("Мир друга: {}", if name.is_some() { "хозяин у меня в друзьях, моды передаст сам" } else { "хозяина среди друзей не нашёл" }));
+        name
+    }
+
+    async fn lacking(&self, dir: &Path) -> Vec<Gift> {
+        let (mods, gifts) = (dir.join("mods"), self.recipe.gifts.clone());
+        tokio::task::spawn_blocking(move || gifts.into_iter().filter(|g| !gifts::lies_in(&mods, g)).collect()).await.unwrap_or_default()
+    }
+
+    pub async fn wanted(&self) -> Vec<Gift> {
+        match find_row(&self.recipe) {
+            Some((_, dir)) => self.lacking(&dir).await,
+            None => self.recipe.gifts.clone(),
+        }
+    }
+
+    pub async fn receive(&self, basket: &Basket, wanted: &[Gift], tell: &(dyn Fn(u64, u64) + Sync)) -> Result<(), String> {
+        let total = wanted.iter().map(|g| g.size).sum();
+        let mut before = 0;
+        for gift in wanted {
+            basket.bring(&self.endpoint, &self.host, gift, &|have| tell(before + have, total)).await?;
+            before += gift.size;
+        }
+        Ok(())
+    }
+
+    async fn fetch_gifts(&self, app: &AppHandle, wanted: &[Gift]) -> Result<Option<Basket>, String> {
+        if wanted.is_empty() {
+            return Ok(None);
+        }
+        let basket = Basket::new()?;
+        let shown = AtomicU64::new(u64::MAX);
+        let tell = |have: u64, total: u64| {
+            let (done, all) = (have / MEGABYTE, total.div_ceil(MEGABYTE).max(1));
+            if shown.swap(done, Ordering::Relaxed) != done {
+                let text = console_bus::tr("progress.friendMods", json!({ "done": done, "total": all }));
+                console_bus::emit_progress(app, "modpack", done as u32, all as u32, text);
+            }
+        };
+        tell(0, wanted.iter().map(|g| g.size).sum());
+        self.receive(&basket, wanted, &tell).await?;
+        Ok(Some(basket))
+    }
+
+    async fn lay_gifts(&self, dir: &Path, basket: Option<Basket>, wanted: &[Gift]) -> Result<(), String> {
+        let Some(mut marker) = Marker::read(dir) else { return Ok(()) };
+        let mods = dir.join("mods");
+        for old in marker.gifts.iter().filter(|g| !self.recipe.gifts.contains(g)) {
+            if gifts::lies_in(&mods, old) {
+                std::fs::remove_file(mods.join(&old.file)).map_err(|e| format!("{}: {e}", old.file))?;
+            }
+        }
+        if let Some(basket) = basket {
+            for gift in wanted {
+                basket.put(gift, &mods).await?;
+            }
+        }
+        marker.gifts = self.recipe.gifts.clone();
+        marker.write(dir)
+    }
+
+    pub async fn row(&self, app: &AppHandle, label: &str, take: bool) -> Result<String, String> {
+        let name = if label.is_empty() { self.recipe.name.as_str() } else { label };
+        if let Some((row_id, dir)) = find_row(&self.recipe) {
             install_control::row_idle(&row_id, "Вход в мир друга")?;
+            self.catch_up(app, &dir, name, take).await?;
             launcher_log::append_line(&format!("Мир друга: такая сборка уже есть — {row_id}"));
             return Ok(row_id);
         }
-        let name = if label.is_empty() { self.recipe.name.as_str() } else { label };
-        let done = jobs::run(app, Spec::new(Kind::Modpack, name), modpack::install_index(app, &self.recipe.index(), name)).await?;
-        let dir = instances::existing_game_dir(&done.row_id).ok_or("Сборка не найдена")?.join(".blau");
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let body = serde_json::to_vec(&Marker { digest: self.recipe.digest() }).map_err(|e| e.to_string())?;
-        std::fs::write(dir.join(MARKER), body).map_err(|e| e.to_string())?;
-        Ok(done.row_id)
+        jobs::run(app, Spec::new(Kind::Modpack, name), async {
+            let wanted = if take { self.recipe.gifts.as_slice() } else { &[] };
+            let basket = self.fetch_gifts(app, wanted).await?;
+            let settings = self.settings(app).await;
+            let pack = settings.as_ref().and(self.recipe.pack.clone());
+            let done = modpack::install_index(app, &self.recipe.index(), name, settings.unwrap_or_default()).await?;
+            let dir = instances::existing_game_dir(&done.row_id).ok_or("Сборка не найдена")?;
+            Marker { digest: self.recipe.digest(), pack, gifts: Vec::new() }.write(&dir)?;
+            if take {
+                self.lay_gifts(&dir, basket, wanted).await?;
+            }
+            Ok(done.row_id)
+        })
+        .await
+    }
+
+    async fn settings(&self, app: &AppHandle) -> Option<Settings> {
+        let version = self.recipe.pack.as_deref()?;
+        match pack_settings::fetch(app, version, &self.recipe.name).await {
+            Ok(settings) => {
+                launcher_log::append_line(&format!("Мир друга: настройки модпака {version}, файлов {}", settings.len()));
+                Some(settings)
+            }
+            Err(e) => {
+                launcher_log::append_line(&format!("Мир друга: настройки модпака {version} не скачались, захожу без них — {e}"));
+                None
+            }
+        }
+    }
+
+    async fn catch_up(&self, app: &AppHandle, dir: &Path, name: &str, take: bool) -> Result<(), String> {
+        let marker = Marker::read(dir);
+        let old_settings = self.recipe.pack.is_some() && marker.as_ref().is_none_or(|m| m.pack != self.recipe.pack);
+        let new_gifts = take && marker.as_ref().is_none_or(|m| m.gifts != self.recipe.gifts);
+        let wanted = if take { self.lacking(dir).await } else { Vec::new() };
+        if !old_settings && !new_gifts && wanted.is_empty() {
+            return Ok(());
+        }
+        jobs::run(app, Spec::new(Kind::Modpack, name), async {
+            let basket = self.fetch_gifts(app, &wanted).await?;
+            let settings = if old_settings { self.settings(app).await } else { None };
+            jobs::seal()?;
+            if let Some(settings) = settings {
+                pack_settings::lay(&settings, dir)?;
+                let gifts = marker.map(|m| m.gifts).unwrap_or_default();
+                Marker { digest: self.recipe.digest(), pack: self.recipe.pack.clone(), gifts }.write(dir)?;
+            }
+            if take {
+                self.lay_gifts(dir, basket, &wanted).await?;
+            }
+            Ok(())
+        })
+        .await
     }
 
     pub async fn way(&self) -> Option<WayView> {
@@ -209,6 +342,11 @@ impl Visit {
     async fn leave_quietly(&self) {
         self.left.store(true, Ordering::SeqCst);
         self.endpoint.close().await;
+    }
+
+    #[cfg(test)]
+    pub fn ids(&self) -> (String, String) {
+        (self.host.id.to_string(), self.endpoint.id().to_string())
     }
 
     #[cfg(test)]

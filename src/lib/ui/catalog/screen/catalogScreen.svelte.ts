@@ -16,7 +16,8 @@ import { PlacePicker } from './placePicker.svelte.ts';
 import { Problem } from './problem.svelte.ts';
 import { ProjectVersions } from './projectVersions.svelte.ts';
 import { ProjectViewer } from './projectViewer.svelte.ts';
-import type { ScreenOptions } from './types.ts';
+import { sameView } from './sameView.ts';
+import { START_TYPES, type ScreenOptions } from './types.ts';
 
 export class CatalogScreenState {
 	readonly options: ScreenOptions;
@@ -88,6 +89,14 @@ export class CatalogScreenState {
 		await this.search.restart();
 	}
 
+	async openType(next: ProjectType) {
+		if (!START_TYPES.includes(next)) return;
+		this.viewer.hit = null;
+		if (this.search.type === next) return;
+		this.search.query = '';
+		await this.pickType(next);
+	}
+
 	pickSource(next: CatalogSource) {
 		if (this.search.source !== next) setCatalogSource(next);
 	}
@@ -139,7 +148,8 @@ export class CatalogScreenState {
 	#restore(): boolean {
 		const { search, target, viewer } = this;
 		const saved = modsMemory.read();
-		if (!saved || saved.source !== search.source) return false;
+		const asked = this.options.startType;
+		if (!saved || saved.source !== search.source || !sameView(saved.type, asked)) return false;
 		search.type = saved.type;
 		search.query = saved.query;
 		search.sort = saved.sort;
@@ -149,7 +159,7 @@ export class CatalogScreenState {
 		search.categories = saved.categories;
 		registerCategories(search.categories);
 		search.gameVersions = saved.gameVersions;
-		viewer.hit = saved.viewing;
+		viewer.hit = asked ? null : saved.viewing;
 		viewer.listScroll = saved.listScroll;
 		this.#scrollTop = saved.scroll;
 		void restoreScroll(search.scroller, saved.scroll);

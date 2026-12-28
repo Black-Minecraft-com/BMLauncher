@@ -8,6 +8,7 @@
 	import FxLayer from './stage/FxLayer.svelte';
 	import { StageScene } from './stage/scene.svelte.ts';
 	import { studioPrefs } from './studioPrefs.svelte';
+	import { windowAway } from '../ui/windowAway.svelte';
 
 	let {
 		skin,
@@ -95,7 +96,7 @@
 	});
 
 	$effect(() => {
-		if (scene.viewer) scene.viewer.renderPaused = paused;
+		if (scene.viewer) scene.viewer.renderPaused = paused || windowAway.on;
 	});
 
 	onMount(() => scene.mount({ box, canvas, shadow }));

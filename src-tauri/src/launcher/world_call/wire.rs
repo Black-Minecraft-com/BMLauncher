@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use tokio::io::AsyncReadExt;
 use tokio::net::TcpStream;
 
+use super::gifts;
 use super::link::Way;
 use super::recipe::Recipe;
 use crate::launcher::launcher_log;
@@ -32,7 +33,7 @@ pub enum Reply {
 }
 
 pub async fn endpoint(way: Way) -> Result<Endpoint, String> {
-    let plain = Endpoint::builder(presets::N0).alpns(vec![ALPN.to_vec()]);
+    let plain = Endpoint::builder(presets::N0).alpns(vec![ALPN.to_vec(), gifts::ALPN.to_vec()]);
     let made = match way {
         Way::Private => plain.clear_ip_transports().portmapper_config(PortmapperConfig::Disabled),
         Way::Direct => plain,

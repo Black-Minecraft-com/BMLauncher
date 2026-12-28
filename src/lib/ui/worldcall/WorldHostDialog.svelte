@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Check, Copy, X } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { formatSize } from '../export/types.ts';
 	import Modal from '../Modal.svelte';
 	import PixelSays from '../PixelSays.svelte';
 	import Switch from '../Switch.svelte';
@@ -38,6 +39,12 @@
 	{/if}
 	{#if byLink}
 		<Switch checked={worldHosting.auto} hint={t('worldCall.auto.hint')} onchange={(on) => worldHosting.pickAuto(on)}>{t('worldCall.auto.title')}</Switch>
+	{/if}
+	{#if view?.phase === 'ready' && view.gifts.length}
+		<p class="note">{t('worldCall.gift.host', { n: view.gifts.length })}</p>
+		<ul class="missing">
+			{#each view.gifts as gift (gift.file)}<li>{gift.file} · {formatSize(gift.size)}</li>{/each}
+		</ul>
 	{/if}
 	{#if view?.phase === 'ready' && view.missing.length}
 		<p class="note">{t('worldCall.missing', { n: view.missing.length })}</p>

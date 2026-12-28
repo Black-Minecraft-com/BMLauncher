@@ -9,6 +9,8 @@ import { profiles, type Presence } from './FriendProfiles.svelte.ts';
 export type Person = { id: string; name: string };
 type Snapshot = { identity: string; contacts: Person[]; pending: Person | null; offer: Person | null; ringing: Caller | null };
 
+const ANSWER_PATIENCE = 4000;
+
 class AddressBook {
 	retired = $state(false);
 	identity = $state('');
@@ -60,7 +62,7 @@ class AddressBook {
 		const update = () => {
 			if (this.enabled && !parentGate.locked) void this.refresh();
 		};
-		if (this.enabled) void profiles.load().then(update).catch(() => this.message = 'friends.storage');
+		if (this.enabled) void profiles.load().then(() => this.check()).catch(() => this.message = 'friends.storage');
 		const timer = setInterval(update, 2500);
 		return () => {
 			clearInterval(timer);
@@ -106,7 +108,7 @@ class AddressBook {
 			const worker = async () => {
 				while (queue.length && !parentGate.locked) {
 					const person = queue.shift()!;
-					this.online[person.id] = await profiles.read(person.id);
+					await this.look(person.id);
 				}
 			};
 			await Promise.all(Array.from({ length: 4 }, worker));
@@ -115,6 +117,15 @@ class AddressBook {
 			else this.message = 'friends.storage';
 		} finally {
 			this.checking = false;
+		}
+	}
+
+	private async look(id: string) {
+		const silent = setTimeout(() => (this.online[id] ??= false), ANSWER_PATIENCE);
+		try {
+			this.online[id] = await profiles.read(id);
+		} finally {
+			clearTimeout(silent);
 		}
 	}
 

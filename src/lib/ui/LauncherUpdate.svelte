@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { backendText } from '#lib/i18n/backend.ts';
 	import Modal from './Modal.svelte';
+	import NoteList from './NoteList.svelte';
 	import PixelSays from './PixelSays.svelte';
 	import { launcherUpdate as lu } from './launcherUpdate.svelte.ts';
 
@@ -39,9 +40,9 @@
 		{#if items.length}
 			<section class="changes">
 				<h3 class="changes__title">{t('lupdate.changes')}</h3>
-				<ul class="changes__list">
-					{#each items as item, i (i)}<li>{item}</li>{/each}
-				</ul>
+				<div class="changes__list">
+					<NoteList notes={items} />
+				</div>
 			</section>
 		{/if}
 		{#if downloading}
@@ -92,16 +93,8 @@
 	}
 
 	.changes__list {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
 		max-height: min(36vh, 320px);
-		margin: 0;
-		padding-left: 1.2em;
 		overflow-y: auto;
-		color: var(--ui-text-soft);
-		font-size: 13px;
-		line-height: 1.5;
 	}
 
 	.bar {

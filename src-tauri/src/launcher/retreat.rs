@@ -12,6 +12,7 @@ pub enum Retreat {
     Tray,
     Minimize,
     Stay,
+    Close,
     #[serde(skip)]
     AtOnce,
 }
@@ -32,6 +33,7 @@ impl Retreat {
             "tray" => Some(Self::Tray),
             "minimize" => Some(Self::Minimize),
             "stay" => Some(Self::Stay),
+            "close" => Some(Self::Close),
             _ => None,
         }
     }
@@ -46,15 +48,20 @@ impl Retreat {
             Self::Tray | Self::AtOnce => "tray",
             Self::Minimize => "minimize",
             Self::Stay => "stay",
+            Self::Close => "close",
         }
     }
 
     pub fn waits_for_window(self) -> bool {
-        matches!(self, Self::Tray | Self::Minimize)
+        matches!(self, Self::Tray | Self::Minimize | Self::Close)
     }
 
     pub fn when_game_is_open(self, app: &AppHandle, pid: u32) {
         if !self.waits_for_window() || !install_control::is_running(pid) {
+            return;
+        }
+        if self == Self::Close {
+            WindowKeeper::leave_game_alone(app, pid);
             return;
         }
         if console_bus::downloading() {
@@ -97,7 +104,7 @@ mod tests {
 
     #[test]
     fn names_survive_saving() {
-        for r in [Retreat::Tray, Retreat::Minimize, Retreat::Stay] {
+        for r in [Retreat::Tray, Retreat::Minimize, Retreat::Stay, Retreat::Close] {
             assert_eq!(Retreat::parse(r.name()), Some(r));
         }
     }
@@ -105,7 +112,7 @@ mod tests {
     #[test]
     fn only_quiet_shortcut_hides_before_the_window() {
         assert!(!Retreat::AtOnce.waits_for_window());
-        assert!(Retreat::Tray.waits_for_window() && Retreat::Minimize.waits_for_window());
+        assert!(Retreat::Tray.waits_for_window() && Retreat::Minimize.waits_for_window() && Retreat::Close.waits_for_window());
         assert!(!Retreat::Stay.waits_for_window());
     }
 }

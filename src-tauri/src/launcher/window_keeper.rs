@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, CloseRequestApi, Emitter, Manager, Window};
 
+use crate::launcher::console_bus;
 use crate::launcher::discord;
 use crate::launcher::farewell;
 use crate::launcher::home;
@@ -11,10 +12,12 @@ use crate::launcher::jobs;
 use crate::launcher::launcher_log;
 use crate::launcher::log_window;
 use crate::launcher::tray;
+use crate::launcher::window_rest;
 
 const MAIN_WINDOW: &str = "main";
 const AFTER_DOWNLOADS: Duration = Duration::from_secs(2);
 const EXIT_PATIENCE: Duration = Duration::from_secs(20);
+const LINGER: Duration = Duration::from_secs(60);
 
 static RUNNING_GAMES: AtomicUsize = AtomicUsize::new(0);
 static QUIT_WHEN_IDLE: AtomicBool = AtomicBool::new(false);
@@ -68,6 +71,7 @@ impl WindowKeeper {
         if close_to_tray {
             api.prevent_close();
             let _ = window.hide();
+            window_rest::look(window.app_handle());
             return;
         }
         if Self::games_running() {
@@ -75,6 +79,7 @@ impl WindowKeeper {
             QUIT_WHEN_IDLE.store(true, Ordering::SeqCst);
             discord::refresh();
             let _ = window.hide();
+            window_rest::look(window.app_handle());
             return;
         }
         let guarded = jobs::guarded();
@@ -100,6 +105,7 @@ impl WindowKeeper {
         tray::set_visible(app, true);
         if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
             let _ = w.hide();
+            window_rest::look(app);
         }
     }
 
@@ -114,6 +120,7 @@ impl WindowKeeper {
         tray::set_visible(app, true);
         if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
             let _ = w.hide();
+            window_rest::look(app);
         }
         launcher_log::append_line("Окно: спрятал лаунчер, докачиваю и закроюсь сам");
     }
@@ -151,6 +158,7 @@ impl WindowKeeper {
             let ok = w.show().is_ok();
             let _ = w.unminimize();
             let _ = w.set_focus();
+            window_rest::look(&handle);
             if !ok {
                 launcher_log::append_line("Окно: Windows не дал показать лаунчер");
             }
@@ -175,6 +183,7 @@ impl WindowKeeper {
         discord::refresh();
         if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
             let _ = w.hide();
+            window_rest::look(app);
         }
         tray::set_visible(app, false);
     }
@@ -212,6 +221,7 @@ impl WindowKeeper {
         }
         let gone = if minimize { w.minimize() } else { w.hide() }.is_ok();
         if gone {
+            window_rest::look(app);
             HIDDEN_FOR_GAME.store(true, Ordering::SeqCst);
             launcher_log::append_line(&format!(
                 "Окно: прячу лаунчер, пока идёт игра (запущено: {running}); покажу, когда закроются все"
@@ -222,6 +232,53 @@ impl WindowKeeper {
             }
         }
         gone
+    }
+
+    fn needed(app: &AppHandle) -> Option<&'static str> {
+        if super::friends::Friends::in_call() {
+            Some("идёт звонок")
+        } else if super::world_call::is_hosting() || super::world_call::is_visiting() {
+            Some("открыта игра с другом")
+        } else if jobs::unfinished() || jobs::guarded() {
+            Some("не всё докачано")
+        } else if install_control::needs_launcher() {
+            Some("этой игре лаунчер ещё нужен")
+        } else if log_window::any_open(app) {
+            Some("открыты логи")
+        } else {
+            None
+        }
+    }
+
+    pub fn leave_game_alone(app: &AppHandle, pid: u32) {
+        let mut away = false;
+        let mut told = None;
+        while install_control::is_running(pid) {
+            if away && !Self::out_of_sight(app) {
+                launcher_log::append_line("Окно: лаунчер снова открыли, сам закрываться не буду");
+                return;
+            }
+            let needed = Self::needed(app);
+            if needed.is_some() && needed != told {
+                launcher_log::append_line(&format!("Окно: пока не закрываюсь, {}", needed.unwrap_or_default()));
+            }
+            told = needed;
+            if away && needed.is_none() {
+                match install_control::leave_games() {
+                    Ok(()) => {
+                        launcher_log::append_line("Окно: игра открыта, лаунчер закрывается, как просили в настройках");
+                        Self::exit(app);
+                    }
+                    Err(e) => launcher_log::append_line(&format!("Окно: остаюсь у часов, {e}")),
+                }
+                return;
+            }
+            if !away && !console_bus::downloading() {
+                Self::step_aside(app, false);
+                away = Self::out_of_sight(app);
+            }
+            std::thread::sleep(LINGER);
+        }
     }
 
     pub fn hidden_for_game() -> bool {

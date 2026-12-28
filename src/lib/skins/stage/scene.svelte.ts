@@ -5,6 +5,7 @@ import { BODY, fit } from '../fit';
 import { createLife, type Activity, type Life } from '../life';
 import { createModrinthIdle, type ModrinthIdle } from '../modrinthIdle';
 import type { StageView } from '../skinUi.svelte.ts';
+import { windowAway } from '../../ui/windowAway.svelte';
 import { release, Studio } from '../studio';
 import { AmbientEffects } from './ambient';
 import { HitCombo } from './combo.svelte.ts';
@@ -201,7 +202,7 @@ export class StageScene {
 	#tick = (ts: number) => {
 		const dt = this.#prevTs ? Math.min((ts - this.#prevTs) / 1000, 0.1) : 0;
 		this.#prevTs = ts;
-		if (this.viewer) this.#frame(this.viewer, ts, dt);
+		if (this.viewer && !windowAway.on) this.#frame(this.viewer, ts, dt);
 		this.#raf = requestAnimationFrame(this.#tick);
 	};
 

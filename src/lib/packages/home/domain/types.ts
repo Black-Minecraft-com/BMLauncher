@@ -10,7 +10,7 @@ export type ProxyPrefsDto = {
 
 export const EMPTY_PROXY: ProxyPrefsDto = { enabled: false, kind: 'http', host: '', port: 0, user: '', password: '', off: [] };
 
-export type WhileGaming = 'tray' | 'minimize' | 'stay';
+export type WhileGaming = 'tray' | 'minimize' | 'stay' | 'close';
 
 export type HomePersistDto = {
 	nicks: string[];

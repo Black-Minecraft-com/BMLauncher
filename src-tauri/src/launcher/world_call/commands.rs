@@ -4,6 +4,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use super::auto;
+use super::gifts::Gift;
 use super::guest::{Visit, WayView};
 use super::host::{Host, HostView};
 use super::lan::Watcher;
@@ -27,6 +28,7 @@ pub struct InviteView {
     pub mods: usize,
     pub size: u64,
     pub missing: Vec<String>,
+    pub gifts: Vec<Gift>,
     pub has_build: bool,
 }
 
@@ -54,6 +56,19 @@ fn host() -> Result<Arc<Host>, String> {
 
 pub fn is_hosting() -> bool {
     host().is_ok()
+}
+
+#[cfg(test)]
+pub fn pretend(made: Option<Arc<Host>>) {
+    *hold(&HOST) = made;
+}
+
+pub fn trust(door: &str, guest: &str) -> bool {
+    kid_guard::transfer_allowed() && host().is_ok_and(|h| h.trust(door, guest))
+}
+
+pub fn is_visiting() -> bool {
+    hold(&VISIT).is_some()
 }
 
 fn visit() -> Result<Arc<Visit>, String> {
@@ -138,7 +153,8 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
         loader: recipe.loader.clone(),
         mods: recipe.mods.len(),
         size: recipe.mods.iter().fold(0, |sum, m| sum.saturating_add(m.size)),
-        missing: recipe.missing.clone(),
+        missing: recipe.hopeless(),
+        gifts: made.wanted().await,
         has_build: made.has_build(),
     };
     let old = hold(&VISIT).replace(made);
@@ -149,10 +165,19 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
 }
 
 #[tauri::command]
-pub async fn world_call_enter(app: AppHandle, through_list: bool, label: String) -> Result<EntryView, String> {
+pub async fn world_call_befriend() -> Result<Option<String>, String> {
+    allowed()?;
+    if !kid_guard::transfer_allowed() {
+        return Ok(None);
+    }
+    Ok(visit()?.befriend().await)
+}
+
+#[tauri::command]
+pub async fn world_call_enter(app: AppHandle, through_list: bool, label: String, take: bool) -> Result<EntryView, String> {
     allowed()?;
     let visit = visit()?;
-    let row_id = visit.row(&app, &recipe::plain_text(&label, recipe::MAX_NAME)).await?;
+    let row_id = visit.row(&app, &recipe::plain_text(&label, recipe::MAX_NAME), take && kid_guard::transfer_allowed()).await?;
     visit.tidy_servers(&row_id);
     let port = visit.open(through_list).await?;
     visit.leave_after_game(row_id.clone());

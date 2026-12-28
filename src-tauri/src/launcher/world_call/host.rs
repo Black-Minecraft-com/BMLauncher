@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::net::Ipv4Addr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -14,6 +14,7 @@ use tokio::net::TcpStream;
 use tokio::sync::{oneshot, OnceCell, Semaphore};
 
 use super::auto::{self, Texts};
+use super::gifts::{self, Gift};
 use super::lan::Watcher;
 use super::link::{self, Secret, Way};
 use super::panel::{Ask, Knock, Panel, State};
@@ -71,6 +72,7 @@ pub struct HostView {
     pub open: bool,
     pub mods: usize,
     pub missing: Vec<String>,
+    pub gifts: Vec<Gift>,
     pub guests: Vec<GuestView>,
     pub error: Option<String>,
     pub handed: bool,
@@ -90,6 +92,8 @@ struct Inner {
     recipe: Option<Recipe>,
     invited: bool,
     admitted: HashSet<EndpointId>,
+    trusted: HashSet<EndpointId>,
+    shelf: Option<PathBuf>,
     guests: HashMap<EndpointId, Guest>,
     error: Option<String>,
     handed: Option<u16>,
@@ -169,6 +173,8 @@ impl Host {
                 recipe: None,
                 invited: false,
                 admitted: HashSet::new(),
+                trusted: HashSet::new(),
+                shelf: None,
                 guests: HashMap::new(),
                 error: None,
                 handed: None,
@@ -260,7 +266,8 @@ impl Host {
             phase: inner.phase,
             open: inner.port.is_some(),
             mods: inner.recipe.as_ref().map_or(0, |r| r.mods.len()),
-            missing: inner.recipe.as_ref().map(|r| r.missing.clone()).unwrap_or_default(),
+            missing: inner.recipe.as_ref().map(Recipe::hopeless).unwrap_or_default(),
+            gifts: inner.recipe.as_ref().map(|r| r.gifts.clone()).unwrap_or_default(),
             guests: guests.into_iter().map(|(_, g)| g).collect(),
             error: inner.error.clone(),
             handed: inner.handed.is_some() && inner.handed == inner.port,
@@ -291,6 +298,36 @@ impl Host {
             inner.phase = Phase::Ready;
         }
         self.tell();
+    }
+
+    #[cfg(test)]
+    pub fn stock(&self, mods: PathBuf) {
+        self.lock().shelf = Some(mods);
+    }
+
+    pub fn trust(&self, door: &str, guest: &str) -> bool {
+        let mine = self.endpoint.id().to_string() == door || self.direct.get().is_some_and(|d| d.id().to_string() == door);
+        let mut inner = self.lock();
+        let known = inner.admitted.iter().find(|id| id.to_string() == guest).copied();
+        match known.filter(|_| mine && !self.is_stopped()) {
+            Some(id) => {
+                inner.trusted.insert(id);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn gift(&self, guest: EndpointId, sha1: &str) -> Option<(PathBuf, Gift)> {
+        if self.is_stopped() {
+            return None;
+        }
+        let inner = self.lock();
+        if !inner.trusted.contains(&guest) || !inner.admitted.contains(&guest) {
+            return None;
+        }
+        let gift = inner.recipe.as_ref()?.gifts.iter().find(|g| g.sha1.eq_ignore_ascii_case(sha1))?;
+        Some((inner.shelf.as_ref()?.join(&gift.file), gift.clone()))
     }
 
     async fn door(self: &Arc<Self>, way: Way) -> Result<EndpointId, String> {
@@ -343,6 +380,7 @@ impl Host {
             let key = inner.guests.keys().find(|key| key.to_string() == id).copied();
             key.and_then(|key| {
                 inner.admitted.remove(&key);
+                inner.trusted.remove(&key);
                 inner.guests.remove(&key)
             })
         };
@@ -492,6 +530,7 @@ impl Host {
                         recipe.missing.len()
                     ));
                     inner.recipe = Some(recipe);
+                    inner.shelf = instances::existing_game_dir(&self.row_id).map(|dir| dir.join("mods"));
                     inner.phase = Phase::Ready;
                 }
                 Err(e) => {
@@ -512,6 +551,10 @@ impl Host {
 
     async fn serve(self: Arc<Self>, incoming: Incoming) {
         let Ok(connection) = incoming.await else { return };
+        if connection.alpn() == gifts::ALPN {
+            let guest = connection.remote_id();
+            return gifts::hand_out(connection, |sha1| self.gift(guest, sha1)).await;
+        }
         let greeting = async {
             let (send, mut recv) = connection.accept_bi().await.map_err(|e| e.to_string())?;
             let hello: Hello = wire::receive(&mut recv, wire::HELLO_LIMIT).await?;

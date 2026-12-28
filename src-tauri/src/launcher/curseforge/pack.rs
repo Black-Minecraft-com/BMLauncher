@@ -10,7 +10,7 @@ use crate::launcher::console_bus::{self, ProgressVariant};
 use crate::launcher::content;
 use crate::launcher::home;
 use crate::launcher::jobs;
-use crate::launcher::modpack::ModpackInstalled;
+use crate::launcher::modpack::{ModpackInstalled, PackLink};
 use crate::launcher::pack_stage::PackStage;
 use crate::launcher::vanilla_install;
 
@@ -33,6 +33,19 @@ pub(super) fn pack_version_id(manifest: &Value) -> Result<String, String> {
     Ok(match loader {
         Some(l) => format!("{mc}-{l}"),
         None => mc.to_string(),
+    })
+}
+
+pub async fn pack_link(version_id: &str) -> Result<PackLink, String> {
+    let (mod_id, file_id) = version_nums(version_id)?;
+    let file = file_info(&http()?, mod_id, file_id).await?;
+    if !file["fileName"].as_str().is_some_and(|n| n.to_lowercase().ends_with(".zip")) {
+        return Err("Это не модпак".into());
+    }
+    Ok(PackLink {
+        url: opt_url(&file["downloadUrl"]).ok_or("Автор модпака не разрешил скачивать его лаунчерам")?,
+        sha1: file_sha1(&file),
+        size: file["fileLength"].as_u64().unwrap_or(0),
     })
 }
 

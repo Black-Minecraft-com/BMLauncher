@@ -3,6 +3,7 @@
 	import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 	import { onMount } from 'svelte';
 	import Modal from './Modal.svelte';
+	import NoteList from './NoteList.svelte';
 	import PixelSays from './PixelSays.svelte';
 	import { launcherUpdate } from './launcherUpdate.svelte.ts';
 
@@ -33,9 +34,7 @@
 	<Modal title={t('whatsNew.title')} onclose={close} wide>
 		<PixelSays>{t('whatsNew.intro')}</PixelSays>
 		<div class="scroll">
-			<ul class="section__list">
-				{#each items as item (item)}<li>{item}</li>{/each}
-			</ul>
+			<NoteList notes={items} />
 		</div>
 		{#snippet actions()}
 			<button type="button" class="ui-btn ui-btn--accent" onclick={close}>{t('whatsNew.ok')}</button>
@@ -50,16 +49,5 @@
 		gap: 14px;
 		max-height: min(50vh, 480px);
 		overflow-y: auto;
-	}
-
-	.section__list {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 0;
-		padding-left: 1.2em;
-		color: var(--ui-text-soft);
-		font-size: 13px;
-		line-height: 1.5;
 	}
 </style>

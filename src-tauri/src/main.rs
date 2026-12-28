@@ -50,7 +50,7 @@ use launcher::{
     instance_backup_reveal, instance_backups,
     import_cancel, import_offer, import_offer_dismiss, import_run, import_scan, import_scan_folder, transfer_cancel,
     transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_launcher_lang, transfer_set_new_look,
-    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
+    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
 };
 
 fn main() {
@@ -369,6 +369,7 @@ fn main() {
             launcher::friends::voice::voice_end,
             launcher::friends::voice::voice_frame,
             world_call_answer,
+            world_call_befriend,
             world_call_auto,
             world_call_enter,
             world_call_invite,
@@ -402,6 +403,9 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 launcher::WindowKeeper::on_close_requested(window, api);
             }
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(_) | tauri::WindowEvent::Resized(_)) {
+                launcher::window_look(window.app_handle());
+            }
         })
         .setup(|app| {
             launcher::pulse::start();
@@ -409,6 +413,7 @@ fn main() {
             launcher::sweep_stale_uploads();
             launcher::log_launcher_started(&app.package_info().version.to_string());
             launcher::ely::rename_old_helper();
+            launcher::meet_left_games(app.handle());
             launcher::java_updates::start(app.handle().clone());
             launcher::self_update::start(app.handle().clone());
             launcher::solo::start();

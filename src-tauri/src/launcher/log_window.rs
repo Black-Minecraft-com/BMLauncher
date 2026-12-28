@@ -32,6 +32,10 @@ pub fn is_log_window(label: &str) -> bool {
     label.starts_with(PREFIX)
 }
 
+pub fn any_open(app: &AppHandle) -> bool {
+    app.webview_windows().iter().any(|(label, w)| is_log_window(label) && w.is_visible().unwrap_or(false))
+}
+
 pub fn close_all(app: &AppHandle) {
     for (label, w) in app.webview_windows() {
         if is_log_window(&label) {

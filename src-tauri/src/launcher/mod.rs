@@ -134,9 +134,11 @@ mod version_merge;
 mod version_track;
 mod versions_manifest;
 mod game_focus;
+mod left_games;
 mod retreat;
 mod whole_file;
 mod window_keeper;
+mod window_rest;
 mod world_backup;
 mod world_call;
 mod world_twin;
@@ -209,7 +211,7 @@ pub use shader_help::shader_help;
 pub use shortcuts::{shortcut_create, shortcut_pick_folder, shortcut_take_launch};
 pub use deep_link::deep_link_take;
 pub use world_call::{
-    world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running,
+    world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running,
     world_call_state, world_call_stop, world_call_way,
 };
 pub use net::{proxy_test, user_agent_test};
@@ -236,6 +238,11 @@ pub fn start_shortcut_listener(app: tauri::AppHandle) {
 pub use backdrop::{backdrop_add, backdrop_list, backdrop_remove};
 pub use claws::{app_icon_choose, app_icon_state, set_default as set_window_icon};
 pub use window_keeper::WindowKeeper;
+pub use window_rest::look as window_look;
+
+pub fn meet_left_games(app: &tauri::AppHandle) {
+    left_games::meet_again(app);
+}
 
 pub fn start_discord_presence() {
     discord::start();

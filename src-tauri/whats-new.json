@@ -1,26 +1,162 @@
 {
 	"ru": [
-		"Появилась портативная версия: один файл, скачал, запустил, играешь. Устанавливать ничего не нужно, обновляется она сама. Чтобы носить её на флешке, включи в настройках «Хранить всё рядом с лаунчером»",
-		"Кнопка «Ускорить» на вкладке модов ставит набор модов для скорости под твою версию. Каждый можно выключить, набор убирается одной кнопкой, твои моды не трогаются",
-		"Переезжай из Legacy Launcher и TLauncher: сборки, моды и миры копируются к нам, а оригиналы остаются на месте",
-		"«Играть вместе» прямо на друге: лаунчер запустит сборку, дождётся, пока ты откроешь мир для сети, и позовёт друга",
-		"Друга можно добавить по короткому коду из 12 знаков. Новая версия нужна вам обоим",
-		"Звонки теперь идут напрямую между компьютерами. Так друг может узнать твой IP, поэтому лаунчер предупреждает перед каждым звонком. Включи «Скрыть IP-адреса», и разговор пойдёт через посредника",
-		"Скин твоего аккаунта Microsoft или Ely.by теперь виден и на серверах без проверки входа. Его видишь ты и все, у кого стоит наш мод",
-		"Укажи свою Java для каждой версии. Если выбранная не подошла, лаунчер скажет почему и возьмёт подходящую",
-		"Новые сборки сразу запускаются на языке лаунчера. Другой язык игры можно выбрать в настройках новых сборок",
-		"Картинку фона можно отразить, а цвет профиля и лаунчера теперь выбирают котята"
+		"Модпаки: В каталог вернулась вкладка «Модпаки». Ищи на Modrinth и CurseForge, выбирай и ставь в новую сборку",
+		"Модпаки: Кнопка «Из каталога модпаков» в окне «Новая сборка» снова открывает модпаки, а не то, что ты смотрел в прошлый раз",
+		"Друзья: Играете вместе в модпаке? Теперь к другу приедут не только моды, но и настройки модпака: рецепты, меню и всё, что задумал автор. Новая версия нужна вам обоим",
+		"Друзья: Мода нет ни на Modrinth, ни на CurseForge? Лаунчер передаст его прямо с твоего компьютера другу. Только тем, кто у тебя в друзьях, и только моды этой сборки",
+		"Друзья: Сразу видно, кто не в сети. Раньше приходилось ждать до полуминуты, теперь несколько секунд",
+		"Лаунчер во время игры: Он может закрываться совсем, когда игра открылась. Включи «Закрываться совсем» в настройках, в списке «Когда игра открылась». Там же написано, чего тогда не будет",
+		"Лаунчер во время игры: Время в игре и копии миров при этом не пропадут. Лаунчер доделает их, когда откроешь его снова",
+		"Лаунчер во время игры: Спрятанный или свёрнутый лаунчер отдаёт лишнюю память и не рисует персонажа. Друзья, звонки и загрузки работают дальше"
 	],
 	"en": [
-		"The portable version is here: one file, download, run, play. Nothing to install, and it updates itself. To carry it on a USB stick, turn on “Keep everything next to the launcher” in settings",
-		"The Speed up button on the mods tab adds a set of performance mods for your version. Turn off any of them or remove the whole set with one button, your own mods stay untouched",
-		"Move in from Legacy Launcher and TLauncher: instances, mods and worlds are copied over, and the originals stay where they are",
-		"Play together right from a friend: the launcher starts the instance, waits until you open the world to LAN and invites your friend",
-		"Add a friend with a short 12-character code. You both need the new version",
-		"Calls now go directly between your computers. A friend could learn your IP that way, so the launcher warns you before every call. Turn on the option to hide IP addresses and the call goes through a relay",
-		"The skin from your Microsoft or Ely.by account now shows on servers without login checks too. You see it, and so does everyone with our mod",
-		"Set your own Java for each version. If the chosen one doesn't fit, the launcher tells you why and picks one that does",
-		"New instances start in the launcher's language right away. You can pick another game language in the settings for new instances",
-		"Background pictures can be mirrored, and kittens now help you pick the profile and launcher colour"
+		"Modpacks: The Modpacks tab is back in the catalog. Search Modrinth and CurseForge, pick one and install it into a new instance",
+		"Modpacks: The “Browse modpacks” button in the new instance window opens modpacks again, not whatever you looked at last time",
+		"Friends: Playing a modpack together? Your friend now gets not just the mods but the modpack's settings too: recipes, menus and everything the author set up. You both need the new version",
+		"Friends: A mod isn't on Modrinth or CurseForge? The launcher sends it straight from your computer to your friend. Only to people on your friends list, and only the mods of that instance",
+		"Friends: You can see right away who is offline. It used to take up to half a minute, now it takes a few seconds",
+		"Launcher while you play: It can close completely once the game opens. Turn on “Close completely” in settings, under “When the game opens”. It also tells you what you'll miss",
+		"Launcher while you play: Play time and world backups won't be lost. The launcher catches up when you open it again",
+		"Launcher while you play: When hidden or minimized, the launcher gives back spare memory and stops drawing your character. Friends, calls and downloads keep working"
+	],
+	"uk": [
+		"Модпаки: У каталог повернулася вкладка «Модпаки». Шукай на Modrinth і CurseForge, обирай і став у нову збірку",
+		"Модпаки: Кнопка «З каталогу модпаків» у вікні «Нова збірка» знову відкриває модпаки, а не те, що ти дивився минулого разу",
+		"Друзі: Граєте разом у модпаку? Тепер до друга приїдуть не лише моди, а й налаштування модпаку: рецепти, меню і все, що задумав автор. Нова версія потрібна вам обом",
+		"Друзі: Мода немає ні на Modrinth, ні на CurseForge? Лаунчер передасть його прямо з твого комп’ютера другу. Лише тим, хто у тебе в друзях, і лише моди цієї збірки",
+		"Друзі: Одразу видно, хто не в мережі. Раніше доводилося чекати до півхвилини, тепер кілька секунд",
+		"Лаунчер під час гри: Він може повністю закриватися, коли гра відкрилася. Увімкни «Повністю закриватися» в налаштуваннях, у списку «Коли відкривається гра». Там же написано, чого тоді не буде",
+		"Лаунчер під час гри: Час у грі та копії світів при цьому не пропадуть. Лаунчер їх доробить, коли ти відкриєш його знову",
+		"Лаунчер під час гри: Схований або згорнутий лаунчер віддає зайву пам’ять і не малює персонажа. Друзі, дзвінки й завантаження працюють далі"
+	],
+	"be": [
+		"Модпакі: У каталог вярнулася ўкладка «Модпакі». Шукай на Modrinth і CurseForge, абірай і стаў у новую зборку",
+		"Модпакі: Кнопка «З каталога модпакаў» у акне «Новая зборка» зноў адчыняе модпакі, а не тое, што ты глядзеў у мінулы раз",
+		"Сябры: Гуляеце разам у модпаку? Цяпер да сябра прыедуць не толькі модзі, але і налады модпака: рэцэпты, меню і ўсё, што задумаў аўтар. Новая версія патрэбна вам абодвум",
+		"Сябры: Мода няма ні на Modrinth, ні на CurseForge? Лаўнчар перадасць яго проста з твайго камп’ютара сябру. Толькі тым, хто ў цябе ў сябрах, і толькі модзі гэтай зборкі",
+		"Сябры: Адразу відаць, хто не ў сетцы. Раней даводзілася чакаць да паўхвіліны, цяпер некалькі секунд",
+		"Лаўнчар падчас гульні: Ён можа цалкам закрывацца, калі гульня адчынілася. Уключы «Цалкам закрывацца» ў наладах, у спісе «Калі адкрываецца гульня». Там жа напісана, чаго тады не будзе",
+		"Лаўнчар падчас гульні: Час у гульні і копіі светаў пры гэтым не прападуць. Лаўнчар іх даробіць, калі ты адкрыеш яго зноў",
+		"Лаўнчар падчас гульні: Схаваны або згорнуты лаўнчар аддае лішнюю памяць і не малюе персанажа. Сябры, званкі і спампоўкі працуюць далей"
+	],
+	"orv": [
+		"Связки: Въ каталогъ воротилась вкладка «Связки». Ищи на Modrinth и CurseForge, избирай и ставь въ новое устроеніе",
+		"Связки: Кнопка «Изъ каталога модпаковъ» въ окнѣ «Новое устроеніе» вновь отворяетъ модпаки, а не то, что ты глядѣлъ въ прошлый разъ",
+		"Други: Играете вмѣстѣ въ модпакѣ? Теперь къ другу прибудутъ не только моды, но и настройки модпака: рецепты, меню и всё, что задумалъ авторъ. Новая версія нужна вамъ обоимъ",
+		"Други: Мода нѣтъ ни на Modrinth, ни на CurseForge? Лаунчеръ передастъ его прямо съ твоего сосуда другу. Только тѣмъ, кто у тебя въ друзьяхъ, и только моды сей сборки",
+		"Други: Сразу видно, кто не въ сѣти. Прежде приходилось ждать до полуминуты, нынѣ нѣсколько секундъ",
+		"Лаунчеръ во время игры: Онъ можетъ совсѣмъ затворяться, когда игра отворилась. Включи «Совсѣмъ затворяться» въ настройкахъ, въ спискѣ «Коли игра отворяется». Тамъ же написано, чего тогда не будетъ",
+		"Лаунчеръ во время игры: Время въ игрѣ и копіи міровъ при томъ не пропадутъ. Лаунчеръ довершитъ ихъ, когда отворишь его снова",
+		"Лаунчеръ во время игры: Сокрытый или свернутый лаунчеръ отдаётъ лишнюю память и не рисуетъ персонажа. Други, звонки и загрузки работаютъ далѣе"
+	],
+	"de": [
+		"Modpakete: Im Katalog ist der Tab „Modpakete“ zurück. Suche auf Modrinth und CurseForge, wähle eins aus und installiere es in einer neuen Instanz",
+		"Modpakete: Der Knopf „Aus dem Modpack-Katalog“ im Fenster „Neue Instanz“ öffnet wieder Modpakete und nicht das, was du zuletzt angeschaut hast",
+		"Freunde: Ihr spielt zusammen ein Modpack? Jetzt bekommt dein Freund nicht nur die Mods, sondern auch die Einstellungen des Modpacks: Rezepte, Menüs und alles, was der Autor eingerichtet hat. Ihr braucht beide die neue Version",
+		"Freunde: Ein Mod ist weder auf Modrinth noch auf CurseForge? Der Launcher schickt ihn direkt von deinem Computer an deinen Freund. Nur an Leute auf deiner Freundesliste und nur die Mods dieser Instanz",
+		"Freunde: Man sieht sofort, wer offline ist. Früher musste man bis zu einer halben Minute warten, jetzt sind es ein paar Sekunden",
+		"Launcher während des Spiels: Er kann sich ganz schließen, sobald das Spiel startet. Schalte „Ganz schließen“ in den Einstellungen unter „Wenn das Spiel startet“ ein. Dort steht auch, was dann fehlt",
+		"Launcher während des Spiels: Spielzeit und Weltkopien gehen dabei nicht verloren. Der Launcher holt sie nach, wenn du ihn wieder öffnest",
+		"Launcher während des Spiels: Ein versteckter oder minimierter Launcher gibt überschüssigen Speicher frei und zeichnet deine Figur nicht. Freunde, Anrufe und Downloads laufen weiter"
+	],
+	"fr": [
+		"Packs de mods: L’onglet « Packs de mods » est revenu dans le catalogue. Cherche sur Modrinth et CurseForge, choisis-en un et installe-le dans une nouvelle instance",
+		"Packs de mods: Le bouton « Depuis le catalogue de modpacks » dans la fenêtre « Nouvelle instance » rouvre les modpacks, et non ce que tu regardais la dernière fois",
+		"Amis: Vous jouez ensemble dans un modpack ? Maintenant ton ami reçoit non seulement les mods, mais aussi les réglages du modpack : recettes, menus et tout ce que l’auteur a prévu. Vous avez besoin tous les deux de la nouvelle version",
+		"Amis: Un mod n’est ni sur Modrinth ni sur CurseForge ? Le lanceur l’envoie directement depuis ton ordinateur à ton ami. Seulement aux personnes de ta liste d’amis, et seulement les mods de cette instance",
+		"Amis: On voit tout de suite qui est hors ligne. Avant, il fallait attendre jusqu’à une demi-minute, maintenant quelques secondes suffisent",
+		"Lanceur pendant le jeu: Il peut se fermer complètement dès que le jeu s’ouvre. Active « Se fermer complètement » dans les réglages, dans la liste « Quand le jeu s’ouvre ». On y indique aussi ce qui manquera alors",
+		"Lanceur pendant le jeu: Le temps de jeu et les copies des mondes ne sont pas perdus pour autant. Le lanceur les termine quand tu le rouvres",
+		"Lanceur pendant le jeu: Un lanceur caché ou réduit libère la mémoire en trop et n’affiche plus ton personnage. Amis, appels et téléchargements continuent de fonctionner"
+	],
+	"es": [
+		"Paquetes de mods: En el catálogo volvió la pestaña «Paquetes de mods». Busca en Modrinth y CurseForge, elige uno e instálalo en una nueva instancia",
+		"Paquetes de mods: El botón «Desde el catálogo de modpacks» de la ventana «Nueva instancia» vuelve a abrir los modpacks, y no lo que mirabas la última vez",
+		"Amigos: ¿Jugáis juntos en un modpack? Ahora a tu amigo le llegan no solo los mods, sino también los ajustes del modpack: recetas, menús y todo lo que preparó el autor. Los dos necesitáis la versión nueva",
+		"Amigos: ¿Un mod no está ni en Modrinth ni en CurseForge? El lanzador se lo envía directamente desde tu ordenador a tu amigo. Solo a quienes tienes en la lista de amigos, y solo los mods de esta instancia",
+		"Amigos: Se ve enseguida quién está desconectado. Antes había que esperar hasta medio minuto, ahora son unos segundos",
+		"Lanzador durante el juego: Puede cerrarse del todo cuando se abre el juego. Activa «Cerrarse del todo» en los ajustes, en la lista «Cuando se abre el juego». Ahí mismo se indica qué no tendrás entonces",
+		"Lanzador durante el juego: El tiempo de juego y las copias de los mundos no se pierden por eso. El lanzador los termina cuando lo vuelvas a abrir",
+		"Lanzador durante el juego: Un lanzador oculto o minimizado libera la memoria sobrante y no dibuja tu personaje. Amigos, llamadas y descargas siguen funcionando"
+	],
+	"it": [
+		"Modpack: Nel catalogo è tornata la scheda «Modpack». Cerca su Modrinth e CurseForge, scegline uno e installalo in una nuova istanza",
+		"Modpack: Il pulsante «Dal catalogo di modpack» nella finestra «Nuova istanza» riapre i modpack, e non quello che guardavi l’ultima volta",
+		"Amici: Giocate insieme in un modpack? Ora al tuo amico arrivano non solo i mod, ma anche le impostazioni del modpack: ricette, menu e tutto ciò che ha preparato l’autore. Serve la nuova versione a entrambi",
+		"Amici: Un mod non c’è né su Modrinth né su CurseForge? Il launcher lo invia direttamente dal tuo computer al tuo amico. Solo alle persone nella tua lista amici, e solo i mod di questa istanza",
+		"Amici: Si vede subito chi è offline. Prima bisognava aspettare fino a mezzo minuto, adesso bastano pochi secondi",
+		"Launcher durante il gioco: Può chiudersi del tutto appena il gioco si apre. Attiva «Chiudersi del tutto» nelle impostazioni, nell’elenco «Quando si apre il gioco». Lì è scritto anche cosa mancherà",
+		"Launcher durante il gioco: Il tempo di gioco e le copie dei mondi non andranno persi. Il launcher li completerà quando lo riaprirai",
+		"Launcher durante il gioco: Un launcher nascosto o ridotto libera la memoria in più e non disegna il tuo personaggio. Amici, chiamate e download continuano a funzionare"
+	],
+	"pt": [
+		"Pacotes de mods: A aba «Pacotes de mods» voltou ao catálogo. Procure no Modrinth e no CurseForge, escolha um e instale em uma nova instância",
+		"Pacotes de mods: O botão «Do catálogo de modpacks» na janela «Nova instância» volta a abrir os modpacks, e não o que você viu da última vez",
+		"Amigos: Vocês jogam juntos num modpack? Agora o seu amigo recebe não só os mods, mas também as configurações do modpack: receitas, menus e tudo o que o autor preparou. Os dois precisam da versão nova",
+		"Amigos: Um mod não está nem no Modrinth nem no CurseForge? O launcher envia direto do seu computador para o seu amigo. Só para quem está na sua lista de amigos, e só os mods desta instância",
+		"Amigos: Dá para ver na hora quem está offline. Antes era preciso esperar até meio minuto, agora são só alguns segundos",
+		"Launcher durante o jogo: Ele pode fechar por completo quando o jogo abrir. Ligue «Fechar por completo» nas configurações, na lista «Quando o jogo abrir». Lá também está escrito o que você deixa de ter",
+		"Launcher durante o jogo: O tempo de jogo e as cópias dos mundos não se perdem por isso. O launcher termina tudo quando você abrir de novo",
+		"Launcher durante o jogo: Um launcher escondido ou minimizado libera a memória que sobra e não desenha o seu personagem. Amigos, chamadas e downloads continuam funcionando"
+	],
+	"pl": [
+		"Modpacki: W katalogu wróciła zakładka „Modpacki”. Szukaj w Modrinth i CurseForge, wybierz i zainstaluj w nowej instancji",
+		"Modpacki: Przycisk „Z katalogu modpacków” w oknie „Nowa instancja” znów otwiera modpacki, a nie to, co przeglądano ostatnio",
+		"Znajomi: Grasz razem w modpacku? Teraz do znajomego trafią nie tylko mody, ale też ustawienia modpacka: przepisy, menu i wszystko, co przygotował autor. Nowa wersja potrzebna jest wam obojgu",
+		"Znajomi: Moda nie ma ani na Modrinth, ani na CurseForge? Launcher prześle ją prosto z twojego komputera znajomemu. Tylko osobom z twojej listy znajomych i tylko mody tej instancji",
+		"Znajomi: Od razu widać, kto jest offline. Wcześniej trzeba było czekać do pół minuty, teraz wystarczą sekundy",
+		"Launcher podczas gry: Może zamykać się całkowicie, gdy gra się otworzy. Włącz „Zamykaj się całkowicie” w ustawieniach, na liście „Gdy otworzy się gra”. Tam też jest napisane, czego wtedy zabraknie",
+		"Launcher podczas gry: Czas gry i kopie światów przy tym nie przepadną. Launcher je dokończy, gdy otworzysz go ponownie",
+		"Launcher podczas gry: Ukryty lub zwinięty launcher oddaje nadmiar pamięci i nie rysuje postaci. Znajomi, połączenia i pobieranie działają dalej"
+	],
+	"sv": [
+		"Modpaket: Fliken ”Modpaket” är tillbaka i katalogen. Sök på Modrinth och CurseForge, välj ett och installera det i en ny instans",
+		"Modpaket: Knappen ”Från modpack-katalogen” i fönstret ”Ny instans” öppnar modpaket igen, inte det du tittade på sist",
+		"Vänner: Spelar ni tillsammans i ett modpaket? Nu får din vän inte bara modsen utan även modpaketets inställningar: recept, menyer och allt som upphovsmannen satt upp. Ni behöver båda den nya versionen",
+		"Vänner: Ett mod finns varken på Modrinth eller CurseForge? Startprogrammet skickar det direkt från din dator till din vän. Bara till personer på din vänlista, och bara modsen i den här instansen",
+		"Vänner: Man ser direkt vem som är offline. Förr fick man vänta upp till en halv minut, nu tar det några sekunder",
+		"Startprogrammet under spelet: Det kan stänga helt när spelet öppnas. Slå på ”Stänga helt” i inställningarna, under ”När spelet öppnas”. Där står också vad du då missar",
+		"Startprogrammet under spelet: Speltid och världskopior försvinner inte av det. Startprogrammet slutför dem när du öppnar det igen",
+		"Startprogrammet under spelet: Ett dolt eller minimerat startprogram frigör överflödigt minne och ritar inte din karaktär. Vänner, samtal och nedladdningar fungerar vidare"
+	],
+	"lv": [
+		"Modpaki: Katalogā atgriezies cilne “Modpaki”. Meklē Modrinth un CurseForge, izvēlies un instalē jaunā instancē",
+		"Modpaki: Poga “No modpaku kataloga” logā “Jauna instance” atkal atver modpakus, nevis to, ko skatījies pēdējo reizi",
+		"Draugi: Spēlējat kopā modpakā? Tagad draugs saņem ne tikai modifikācijas, bet arī modpaka iestatījumus: receptes, izvēlnes un visu, ko sagatavojis autors. Jums abiem vajadzīga jaunā versija",
+		"Draugi: Modifikācija nav ne Modrinth, ne CurseForge? Palaidējs to nosūta tieši no tava datora draugam. Tikai cilvēkiem tavā draugu sarakstā un tikai šīs instances modifikācijas",
+		"Draugi: Uzreiz redzams, kurš ir bezsaistē. Agrāk vajadzēja gaidīt līdz pusminūtei, tagad pāris sekundes",
+		"Palaidējs spēles laikā: Tas var pilnībā aizvērties, kad atveras spēle. Ieslēdz “Pilnībā aizvērties” iestatījumos sarakstā “Kad atveras spēle”. Tur arī norādīts, kas tad nebūs",
+		"Palaidējs spēles laikā: Spēles laiks un pasaules kopijas šajā gadījumā nepazudīs. Palaidējs tās pabeigs, kad to atkal atvērsi",
+		"Palaidējs spēles laikā: Paslēpts vai minimizēts palaidējs atdod lieko atmiņu un nezīmē tavu tēlu. Draugi, zvani un lejupielādes turpina darboties"
+	],
+	"vi": [
+		"Modpack: Thẻ «Modpack» đã quay lại trong danh mục. Tìm trên Modrinth và CurseForge, chọn và cài vào một bản dựng mới",
+		"Modpack: Nút «Từ danh mục modpack» trong cửa sổ «Tạo phiên bản mới» lại mở modpack, chứ không phải thứ bạn xem lần trước",
+		"Bạn bè: Bạn chơi cùng nhau trong một modpack? Giờ bạn của bạn nhận được không chỉ mod mà cả cài đặt của modpack: công thức, menu và mọi thứ tác giả đã thiết lập. Cả hai cần phiên bản mới",
+		"Bạn bè: Mod không có trên Modrinth lẫn CurseForge? Trình chạy sẽ gửi thẳng từ máy bạn sang bạn của bạn. Chỉ gửi cho người trong danh sách bạn bè của bạn, và chỉ các mod của bản dựng này",
+		"Bạn bè: Thấy ngay ai đang offline. Trước đây phải chờ đến nửa phút, giờ chỉ vài giây",
+		"Trình chạy khi chơi: Có thể đóng hẳn khi game mở. Bật «Đóng hẳn» trong cài đặt, ở mục «Khi game mở». Ở đó cũng ghi rõ bạn sẽ mất gì",
+		"Trình chạy khi chơi: Thời gian chơi và bản sao lưu thế giới sẽ không mất. Trình chạy sẽ hoàn tất chúng khi bạn mở lại",
+		"Trình chạy khi chơi: Trình chạy đang ẩn hoặc thu nhỏ sẽ trả lại bộ nhớ thừa và không vẽ nhân vật của bạn. Bạn bè, cuộc gọi và tải xuống vẫn hoạt động"
+	],
+	"ja": [
+		"Modパック: カタログに「Modパック」タブが戻りました。ModrinthとCurseForgeで探して、選んで新しいインスタンスに入れてね",
+		"Modパック: 「新しいインスタンス」ウィンドウの「modpackカタログから」ボタンは、前回見ていたものではなく、またModパックを開くようになりました",
+		"フレンド: Modパックで一緒に遊んでる？ これからはフレンドにModだけでなく、Modパックの設定も届きます。レシピ、メニュー、作者が用意したものすべてです。新しいバージョンは二人とも必要だよ",
+		"フレンド: ModがModrinthにもCurseForgeにもない？ ランチャーが、あなたのPCからフレンドへ直接送ります。フレンドリストにいる人にだけ、このインスタンスのModだけを送ります",
+		"フレンド: 誰がオフラインかすぐ分かります。以前は最大30秒待つ必要がありましたが、今は数秒です",
+		"ゲーム中のランチャー: ゲームを開いたら、完全に閉じることもできます。設定の「ゲームを開いたとき」の一覧で「完全に閉じる」をオンにしてね。何ができなくなるかもそこに書いてあります",
+		"ゲーム中のランチャー: その場合でも、プレイ時間とワールドのコピーは失われません。ランチャーが、次に開いたときに処理します",
+		"ゲーム中のランチャー: 隠れた状態や最小化されたランチャーは余分なメモリを解放し、キャラクターを描画しません。フレンド、通話、ダウンロードは動き続けます"
+	],
+	"zh": [
+		"整合包: 目录里重新出现了“整合包”标签。在 Modrinth 和 CurseForge 上搜索，选好后装进新建实例",
+		"整合包: “新建实例”窗口里的“从整合包目录选择”按钮，又会打开整合包，而不是你上次看的那个",
+		"好友: 你们在整合包里一起玩吗？现在好友收到的不只是模组，还有整合包的设置：配方、菜单，以及作者设定的一切。你们两个都需要新版本",
+		"好友: 模组在 Modrinth 和 CurseForge 上都没有？启动器会直接从你的电脑发给好友。只发给好友列表里的人，而且只发这个实例的模组",
+		"好友: 一眼就能看出谁不在线。以前要等将近半分钟，现在几秒钟就行",
+		"游戏期间的启动器: 游戏打开时，它可以完全关闭。在设置的“游戏打开时”列表里开启“完全关闭”即可。那里也写明了会缺少什么",
+		"游戏期间的启动器: 游戏时长和世界备份不会因此丢失。下次你打开启动器时，它会补上",
+		"游戏期间的启动器: 隐藏或最小化的启动器会释放多余内存，不再绘制你的角色。好友、通话和下载照常工作"
 	]
 }

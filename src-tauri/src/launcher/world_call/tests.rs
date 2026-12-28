@@ -10,6 +10,8 @@ use super::guest::Visit;
 use super::host::{Host, Place};
 use super::lan;
 use super::link::{self, Way};
+use super::gifts::{Basket, Gift};
+use super::pack_settings;
 use super::recipe::{Recipe, RecipeMod};
 use super::wire;
 
@@ -21,12 +23,14 @@ fn recipe() -> Recipe {
         loader_version: Some("0.16.5".into()),
         mods: vec![RecipeMod { file: "sodium.jar".into(), sha1: "a".repeat(40), url: "https://cdn.modrinth.com/data/x/sodium.jar".into(), size: 10 }],
         missing: vec!["mine.jar".into()],
+        pack: None,
+        gifts: Vec::new(),
     }
 }
 
 async fn near() -> Endpoint {
     Endpoint::builder(presets::N0DisableRelay)
-        .alpns(vec![wire::ALPN.to_vec()])
+        .alpns(vec![wire::ALPN.to_vec(), super::gifts::ALPN.to_vec()])
         .clear_ip_transports()
         .bind_addr("127.0.0.1:0")
         .unwrap()
@@ -108,6 +112,111 @@ async fn friend_walks_into_the_world() {
     assert!(host.view().guests.is_empty());
     visit.leave().await;
     host.stop().await;
+}
+
+pub async fn busy_world() -> (Arc<Host>, Arc<Visit>) {
+    let (host, endpoint) = hosted().await;
+    host.ready(recipe(), echo_world().await);
+    let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
+    answer_knocks(host.clone(), true);
+    let visit = Visit::knock(near().await, place(&endpoint), secret, "Friend").await.unwrap();
+    (host, visit)
+}
+
+struct Folder(std::path::PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("bm-gifts-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn gift(file: &str, body: &[u8]) -> Gift {
+    use sha1::Digest;
+    Gift { file: file.into(), sha1: crate::launcher::content::hex(&sha1::Sha1::digest(body)), size: body.len() as u64 }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mods_go_only_to_a_friend_and_arrive_whole() {
+    let (shelf, bag, mods) = (Folder::new("shelf"), Folder::new("bag"), Folder::new("mods"));
+    let body: Vec<u8> = (0..5_000_000u32).map(|i| (i % 249) as u8).collect();
+    let physics = gift("physics.jar", &body);
+    std::fs::write(shelf.0.join("physics.jar"), &body).unwrap();
+    std::fs::write(shelf.0.join("secret.jar"), b"not in the list").unwrap();
+
+    let (host, endpoint) = hosted().await;
+    let mut offered = recipe();
+    offered.missing.push("physics.jar".into());
+    offered.gifts = vec![physics.clone()];
+    host.ready(offered, echo_world().await);
+    host.stock(shelf.0.clone());
+    assert_eq!((host.view().missing, host.view().gifts), (vec!["mine.jar".to_string()], vec![physics.clone()]));
+    let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
+    answer_knocks(host.clone(), true);
+    let visit = Visit::knock(near().await, place(&endpoint), secret, "Friend").await.unwrap();
+    let basket = Basket::at(bag.0.clone()).unwrap();
+    let quiet = |_: u64, _: u64| {};
+    let wanted = visit.recipe.gifts.clone();
+    assert!(visit.receive(&basket, &wanted, &quiet).await.is_err());
+
+    let guest = host.view().guests[0].id.clone();
+    let door = endpoint.id().to_string();
+    assert!(!host.trust("чужая дверь", &guest));
+    assert!(!host.trust(&door, "чужой гость"));
+    assert!(visit.receive(&basket, &wanted, &quiet).await.is_err());
+    assert!(host.trust(&door, &guest));
+    assert!(visit.receive(&basket, &[gift("secret.jar", b"not in the list")], &quiet).await.is_err());
+
+    std::fs::write(basket.part(&physics), &body[..2_000_000]).unwrap();
+    let least = std::sync::atomic::AtomicU64::new(u64::MAX);
+    let told = |have: u64, _: u64| {
+        least.fetch_min(have, std::sync::atomic::Ordering::SeqCst);
+    };
+    visit.receive(&basket, &wanted, &told).await.unwrap();
+    assert!(least.into_inner() > 2_000_000);
+    basket.put(&physics, &mods.0).await.unwrap();
+    assert!(std::fs::read(mods.0.join("physics.jar")).unwrap() == body);
+    assert_eq!(std::fs::read_dir(&mods.0).unwrap().count(), 1);
+
+    std::fs::write(basket.part(&physics), vec![7u8; 2_000_000]).unwrap();
+    visit.receive(&basket, &wanted, &quiet).await.unwrap();
+    assert!(std::fs::read(basket.part(&physics)).unwrap() == body);
+
+    std::fs::remove_file(basket.part(&physics)).unwrap();
+    std::fs::write(shelf.0.join("physics.jar"), vec![1u8; body.len()]).unwrap();
+    assert!(visit.receive(&basket, &wanted, &quiet).await.is_err());
+
+    host.remove(&guest);
+    std::fs::write(shelf.0.join("physics.jar"), &body).unwrap();
+    assert!(visit.receive(&basket, &wanted, &quiet).await.is_err());
+    visit.leave().await;
+    host.stop().await;
+}
+
+#[test]
+fn strange_gifts_are_thrown_away() {
+    let good = gift("Physics Mod.jar", b"body");
+    let mut r = recipe();
+    r.gifts = vec![
+        good.clone(),
+        gift("../evil.jar", b"1"),
+        gift("run.exe", b"2"),
+        gift("SODIUM.jar", b"3"),
+        gift("physics mod.jar", b"4"),
+        gift("empty.jar", b""),
+        Gift { size: u64::MAX, ..gift("huge.jar", b"5") },
+        Gift { sha1: "../x".into(), ..gift("sum.jar", b"6") },
+    ];
+    assert_eq!(r.checked().unwrap().gifts, [good]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -224,6 +333,102 @@ fn recipe_becomes_a_pack() {
     assert_eq!(other.digest(), recipe().digest());
     other.mods[0].sha1 = "b".repeat(40);
     assert_ne!(other.digest(), recipe().digest());
+}
+
+#[test]
+fn old_and_new_launchers_understand_each_other() {
+    let plain = serde_json::to_value(recipe()).unwrap();
+    assert!(plain.get("pack").is_none() && plain.get("gifts").is_none());
+    assert_eq!(serde_json::from_value::<Recipe>(plain).unwrap(), recipe());
+    let mut packed = recipe();
+    packed.pack = Some("cf:123:456".into());
+    assert_eq!(packed.digest(), recipe().digest());
+    assert_eq!(packed.clone().checked().unwrap().pack, packed.pack);
+    packed.pack = Some("../evil".into());
+    assert_eq!(packed.checked().unwrap().pack, None);
+}
+
+fn archive(files: &[(&str, &str)]) -> Vec<u8> {
+    use std::io::Write;
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, body) in files {
+        zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+        zip.write_all(body.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+#[test]
+fn friend_gets_pack_settings_but_no_programs_or_worlds() {
+    let settings = pack_settings::read(&archive(&[
+        ("modrinth.index.json", "{}"),
+        ("overrides/config/a.toml", "общие"),
+        ("client-overrides/config/a.toml", "для игрока"),
+        ("overrides/kubejs/server_scripts/r.js", "рецепты"),
+        ("overrides/options.txt", "из модпака"),
+        ("overrides/mods/evil.jar", "x"),
+        ("overrides/config/run.EXE", "x"),
+        ("overrides/saves/World/level.dat", "x"),
+        ("overrides/servers.dat", "x"),
+        ("overrides/.blau/world-call.json", "x"),
+        ("overrides/../../out.txt", "x"),
+        ("overrides/C:/out.txt", "x"),
+    ]))
+    .unwrap();
+    let names: Vec<&str> = settings.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["config/a.toml", "kubejs/server_scripts/r.js", "options.txt"]);
+
+    let dir = std::env::temp_dir().join(format!("bm-pack-settings-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("options.txt"), "мои клавиши").unwrap();
+    pack_settings::lay(&settings, &dir).unwrap();
+    let text = |p: &str| std::fs::read_to_string(dir.join(p)).unwrap();
+    assert_eq!(text("config/a.toml"), "для игрока");
+    assert_eq!(text("options.txt"), "мои клавиши");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_modpack_settings_come_from_modrinth() {
+    let client = crate::launcher::content::http().unwrap();
+    let list = crate::launcher::modpack::versions("fabulously-optimized").await.unwrap();
+    let link = crate::launcher::modpack::pack_link(&list[0].id).await.unwrap();
+    let bytes = crate::launcher::content::fetch_verified(&client, &[link.url], &link.sha1).await.unwrap();
+    let settings = pack_settings::read(&bytes).unwrap();
+    println!("файлов {}: {:?}", settings.len(), settings.iter().map(|(n, _)| n).take(8).collect::<Vec<_>>());
+    assert!(settings.iter().any(|(n, _)| n.starts_with("config/")));
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_modpack_settings_come_from_curseforge() {
+    use sha1::Digest;
+    let query = serde_json::from_value(serde_json::json!({ "query": "", "projectType": "modpack", "page": 1 })).unwrap();
+    let page = serde_json::to_value(crate::launcher::curseforge::search(&query).await.unwrap()).unwrap();
+    let mut opened = 0;
+    for hit in page["hits"].as_array().unwrap().iter().take(8) {
+        let list = crate::launcher::curseforge::pack_versions(hit["projectId"].as_str().unwrap()).await.unwrap();
+        let link = match crate::launcher::curseforge::pack_link(&list[0].id).await {
+            Ok(link) => link,
+            Err(e) => {
+                println!("{}: {e}", hit["title"]);
+                continue;
+            }
+        };
+        assert!(super::recipe::known_source(&link.url), "{}", link.url);
+        assert_eq!(link.sha1.len(), 40);
+        println!("{}: {} МБ", hit["title"], link.size / 1048576);
+        opened += 1;
+        if opened == 1 && link.size < 100 * 1048576 {
+            let client = crate::launcher::content::http().unwrap();
+            let bytes = client.get(&link.url).send().await.unwrap().bytes().await.unwrap().to_vec();
+            assert_eq!(crate::launcher::content::hex(&sha1::Sha1::digest(&bytes)), link.sha1);
+            let settings = pack_settings::read(&bytes).unwrap();
+            println!("файлов {}", settings.len());
+        }
+    }
+    assert!(opened > 0);
 }
 
 #[test]

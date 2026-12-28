@@ -30,6 +30,8 @@ export function lineText(line: WorldLine): string {
 	return t(line.relay ? 'worldCall.line.relay' : 'worldCall.line.direct', { ping: line.ping });
 }
 
+export type Gift = { file: string; size: number };
+
 export type HostView = {
 	rowId: string;
 	label: string;
@@ -37,6 +39,7 @@ export type HostView = {
 	open: boolean;
 	mods: number;
 	missing: string[];
+	gifts: Gift[];
 	guests: HostGuest[];
 	error: string | null;
 	handed: boolean;
@@ -49,6 +52,7 @@ export type InviteView = {
 	mods: number;
 	size: number;
 	missing: string[];
+	gifts: Gift[];
 	hasBuild: boolean;
 };
 
@@ -161,12 +165,26 @@ class WorldVisit {
 	through = $state(false);
 	inside = $state(false);
 	line = $state.raw<WorldLine | null>(null);
+	bond = $state<'none' | 'looking' | 'friend' | 'stranger'>('none');
+	take = $state(true);
 	#direct = false;
 	#watching: ReturnType<typeof setInterval> | undefined;
 	#turn = 0;
 
 	get slow(): boolean {
 		return this.#direct && !!this.line?.relay;
+	}
+
+	get giving(): boolean {
+		return this.bond === 'friend' && this.take && !!this.invite?.gifts.length;
+	}
+
+	async befriend() {
+		if (!this.invite?.gifts.length || this.bond === 'looking' || this.bond === 'friend') return;
+		const turn = this.#turn;
+		this.bond = 'looking';
+		const name = await invoke<string | null>('world_call_befriend').catch(() => null);
+		if (turn === this.#turn) this.bond = name ? 'friend' : 'stranger';
 	}
 
 	#watch() {
@@ -220,7 +238,10 @@ class WorldVisit {
 			const invite = await invoke<InviteView>('world_call_knock', { code: this.link.trim(), nick });
 			if (turn !== this.#turn) return;
 			this.invite = invite;
+			this.bond = 'none';
+			this.take = true;
 			this.step = 'offer';
+			void this.befriend();
 		} catch (e) {
 			if (turn !== this.#turn) return;
 			this.error = errorText(e);
@@ -236,12 +257,13 @@ class WorldVisit {
 			this.error = t('deepLink.play.busy');
 			return;
 		}
+		const take = this.giving;
 		const turn = ++this.#turn;
 		this.error = null;
 		this.through = !isLicensed(library.account);
 		this.step = 'entering';
 		try {
-			const entry = await invoke<EntryView>('world_call_enter', { throughList: this.through, label: this.buildName });
+			const entry = await invoke<EntryView>('world_call_enter', { throughList: this.through, label: this.buildName, take });
 			if (turn !== this.#turn) return;
 			await library.refresh();
 			logUi(`Мир друга: запускаю сборку ${entry.rowId}`);

@@ -1,9 +1,11 @@
 mod auto;
 mod commands;
+mod gifts;
 mod guest;
 mod host;
 mod lan;
 pub(super) mod link;
+mod pack_settings;
 mod panel;
 mod recipe;
 pub(super) mod wire;
@@ -11,8 +13,11 @@ pub(super) mod wire;
 mod tests;
 
 pub use auto::world_call_auto;
+pub use commands::{is_hosting, is_visiting, trust};
 pub use commands::{
-    world_call_answer, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running,
+    world_call_answer, world_call_befriend, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running,
     world_call_state, world_call_stop, world_call_way,
 };
+#[cfg(test)]
+pub use {commands::pretend, tests::busy_world};
 pub use link::checked as checked_code;

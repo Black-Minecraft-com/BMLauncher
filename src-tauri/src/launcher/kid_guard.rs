@@ -311,6 +311,10 @@ pub struct Finished {
     pub notice_open: bool,
 }
 
+pub fn watches(pid: u32) -> bool {
+    WATCHES.lock().map_or(true, |all| all.iter().any(|w| w.pid == pid))
+}
+
 pub fn finish(app: &AppHandle, pid: u32) -> Finished {
     let watch = WATCHES.lock().ok().and_then(|mut all| {
         let at = all.iter().position(|w| w.pid == pid)?;

@@ -43,6 +43,13 @@
 		untrack(() => screen.followSource(next));
 	});
 
+	let opened = false;
+	$effect(() => {
+		const asked = startType;
+		if (opened && asked && !pinned) untrack(() => void screen.openType(asked));
+		opened = true;
+	});
+
 	$effect(() => target.syncLocks());
 
 	onMount(() => {

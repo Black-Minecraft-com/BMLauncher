@@ -68,7 +68,7 @@ export type WindowOverrideDto = {
 	fullscreen: boolean;
 	width: number | null;
 	height: number | null;
-	whileGaming?: 'tray' | 'minimize' | 'stay';
+	whileGaming?: 'tray' | 'minimize' | 'stay' | 'close';
 	hideWhileGaming?: boolean;
 	quitWhenGameClosed: boolean;
 };

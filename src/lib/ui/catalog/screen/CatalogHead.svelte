@@ -3,20 +3,14 @@
 	import { ArrowLeft } from '@lucide/svelte';
 	import SourceSwitch from '../SourceSwitch.svelte';
 	import type { ProjectType } from '../types.ts';
+	import { CATALOG_TABS } from './tabs.ts';
 	import type { CatalogScreenState } from './catalogScreen.svelte.ts';
 
 	let { screen, kinds, onclose }: { screen: CatalogScreenState; kinds: readonly ProjectType[] | null; onclose?: (type: ProjectType) => void } = $props();
 
-	const TYPES: readonly { id: ProjectType; label: string }[] = [
-		{ id: 'mod', label: 'nav.mods' },
-		{ id: 'resourcepack', label: 'nav.resourcepacks' },
-		{ id: 'shader', label: 'nav.shaders' },
-		{ id: 'datapack', label: 'nav.datapacks' }
-	];
-
 	const type = $derived(screen.search.type);
 	const pinned = $derived(screen.options.pinned);
-	const shownTypes = $derived(kinds ? TYPES.filter((x) => kinds.includes(x.id)) : TYPES);
+	const shownTypes = $derived(kinds ? CATALOG_TABS.filter((x) => kinds.includes(x.id)) : CATALOG_TABS);
 </script>
 
 <header class="head">

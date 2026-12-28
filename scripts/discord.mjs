@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { noteGroups } from '../src/lib/ui/noteGroups.ts';
 
 const WWW_URL = 'https://playbm.app';
 const COLOR = 0xec7fab;
@@ -91,7 +92,10 @@ export function buildPayload({ version, lines }) {
 		shown.push(line);
 		used += line.length;
 	}
-	const list = shown.map((l) => `• ${l.replace(/([\\*_~`|>])/g, '\\$1')}`).join('\n');
+	const plain = (l) => l.replace(/([\\*_~`|>])/g, '\\$1');
+	const list = noteGroups(shown)
+		.map((g) => [g.title ? `**${plain(g.title)}**` : '', ...g.items.map((l) => `• ${plain(l)}`)].filter(Boolean).join('\n'))
+		.join('\n\n');
 	const rest = lines.length - shown.length;
 	const text = [
 		`# BM Launcher ${version}`,
@@ -140,7 +144,9 @@ function browserPath() {
 }
 
 function page(data) {
-	const items = data.lines.slice(0, 3).map((l) => headline(l, 92));
+	const groups = noteGroups(data.lines);
+	const main = groups[0]?.title ? groups.map((g) => g.items[0]) : data.lines;
+	const items = main.slice(0, 3).map((l) => headline(l, 92));
 	let logo = '';
 	const logoPath = join(www(), 'static', 'logo.png');
 	if (existsSync(logoPath)) logo = `<img src="data:image/png;base64,${readFileSync(logoPath).toString('base64')}" alt="" />`;

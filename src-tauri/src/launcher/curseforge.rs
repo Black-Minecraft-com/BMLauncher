@@ -14,7 +14,7 @@ pub use ids::is_cf;
 pub(crate) use install::fresh_version;
 pub use install::{datapack_plan, install_datapack, install_version, save_version_file};
 pub use key::{KeyState, set_key, state};
-pub use pack::{install_local, install_modpack};
+pub use pack::{install_local, install_modpack, pack_link};
 pub use project::{details, pack_versions, versions};
 
 #[cfg(test)]
