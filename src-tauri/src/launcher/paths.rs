@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 const PORTABLE_MARKER: &str = "portable.txt";
 const PORTABLE_OFF: &str = "off";
 const PORTABLE_DATA_DIR: &str = "data";
+const PORTABLE_NAMED_DIR: &str = "BM Launcher";
 const SETTINGS_DIR: &str = "launcher";
 const STANDARD_DIR_NAME: &str = "BMLauncher";
 const LEGACY_DIR_NAME: &str = "blau-launcher";
@@ -53,7 +54,7 @@ impl DataLayout {
         if !wants_portable(&exe_dir) {
             return Self::standard(standard, false);
         }
-        let root = exe_dir.join(PORTABLE_DATA_DIR);
+        let root = portable_dir(&exe_dir, crate::launcher::solo::is_solo());
         if std::fs::create_dir_all(&root).is_ok() && dir_is_writable(&root) {
             return Self { portable: true, root, portable_blocked: false, fresh: false };
         }
@@ -178,13 +179,21 @@ fn adopt_old_webview(old_root: &Path, dir: &Path) {
 fn wants_portable(exe_dir: &Path) -> bool {
     match std::fs::read(exe_dir.join(PORTABLE_MARKER)) {
         Ok(text) => !String::from_utf8_lossy(&text).trim().eq_ignore_ascii_case(PORTABLE_OFF),
-        Err(_) => exe_dir.join(PORTABLE_DATA_DIR).join(SETTINGS_DIR).is_dir(),
+        Err(_) => [PORTABLE_DATA_DIR, PORTABLE_NAMED_DIR].iter().any(|d| exe_dir.join(d).join(SETTINGS_DIR).is_dir()),
     }
 }
 
-pub fn set_portable(exe_dir: &Path, on: bool) -> std::io::Result<()> {
+fn portable_dir(exe_dir: &Path, solo: bool) -> PathBuf {
+    let plain = exe_dir.join(PORTABLE_DATA_DIR);
+    if solo && !plain.join(SETTINGS_DIR).is_dir() {
+        return exe_dir.join(PORTABLE_NAMED_DIR);
+    }
+    plain
+}
+
+pub fn set_portable(exe_dir: &Path, solo: bool, on: bool) -> std::io::Result<()> {
     if on {
-        let root = exe_dir.join(PORTABLE_DATA_DIR);
+        let root = portable_dir(exe_dir, solo);
         std::fs::create_dir_all(&root)?;
         if !dir_is_writable(&root) {
             return Err(std::io::ErrorKind::PermissionDenied.into());
@@ -539,16 +548,36 @@ mod portable_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(PORTABLE_DATA_DIR)).unwrap();
         assert!(!wants_portable(&dir));
-        set_portable(&dir, true).unwrap();
+        set_portable(&dir, false, true).unwrap();
         assert!(wants_portable(&dir));
         let world = dir.join(PORTABLE_DATA_DIR).join(SETTINGS_DIR).join("level.dat");
         std::fs::create_dir_all(world.parent().unwrap()).unwrap();
         std::fs::write(&world, b"x").unwrap();
-        set_portable(&dir, false).unwrap();
+        set_portable(&dir, false, false).unwrap();
         assert!(!wants_portable(&dir));
         assert!(world.is_file());
         std::fs::remove_file(dir.join(PORTABLE_MARKER)).unwrap();
         assert!(wants_portable(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod portable_dir_tests {
+    use super::*;
+
+    #[test]
+    fn folder_has_a_clear_name_and_an_older_one_is_kept() {
+        let dir = std::env::temp_dir().join(format!("bm-portable-dir-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(PORTABLE_DATA_DIR)).unwrap();
+        assert_eq!(portable_dir(&dir, true), dir.join(PORTABLE_NAMED_DIR));
+        assert_eq!(portable_dir(&dir, false), dir.join(PORTABLE_DATA_DIR));
+        assert!(!wants_portable(&dir));
+        std::fs::create_dir_all(dir.join(PORTABLE_NAMED_DIR).join(SETTINGS_DIR)).unwrap();
+        assert!(wants_portable(&dir));
+        std::fs::create_dir_all(dir.join(PORTABLE_DATA_DIR).join(SETTINGS_DIR)).unwrap();
+        assert_eq!(portable_dir(&dir, true), dir.join(PORTABLE_DATA_DIR));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

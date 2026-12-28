@@ -17,7 +17,7 @@
 {#if info?.solo}
 	<section class="group">
 		<h2 class="group__title">{t('solo.title')}</h2>
-		<PixelSays>{t('solo.pixel')}</PixelSays>
+		<PixelSays>{t(solo.warning ?? 'solo.pixel')}</PixelSays>
 		{#if info.links !== 'taken'}
 			<Switch checked={info.links === 'on'} disabled={solo.working} onchange={(on) => void solo.setLinks(on)} hint={t('solo.linksHint')}>
 				{t('solo.links')}

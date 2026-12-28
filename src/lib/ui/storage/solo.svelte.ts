@@ -1,13 +1,17 @@
 import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 import { errorText } from '#lib/ui/home/describe.ts';
 
-export type SoloState = { solo: boolean; portable: boolean; links: 'ask' | 'on' | 'off' | 'taken' };
+export type SoloState = { solo: boolean; portable: boolean; blocked: boolean; inDownloads: boolean; inCloud: boolean; links: 'ask' | 'on' | 'off' | 'taken' };
 
 class Solo {
 	state = $state<SoloState | null>(null);
 	asking = $state<boolean | null>(null);
 	working = $state(false);
 	error = $state<string | null>(null);
+
+	readonly warning = $derived(
+		this.state?.blocked ? 'solo.blocked' : this.state?.inDownloads ? 'solo.downloads' : this.state?.inCloud ? 'solo.cloud' : null
+	);
 
 	async load(): Promise<void> {
 		if (!isTauriAvailable()) return;
@@ -46,5 +50,7 @@ class Solo {
 		}
 	}
 }
+
+export const folderName = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 export const solo = new Solo();

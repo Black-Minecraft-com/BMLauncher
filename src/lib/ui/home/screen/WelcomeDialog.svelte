@@ -48,6 +48,9 @@
 		<Switch checked={discord} onchange={(v) => (discord = v)} hint={t('home.hello.discordHint')}>
 			{t('home.hello.discord')}
 		</Switch>
+		{#if solo.warning}
+			<PixelSays>{t(solo.warning)}</PixelSays>
+		{/if}
 		{#if asksLinks}
 			<Switch checked={links} onchange={(v) => (links = v)} hint={t('solo.linksHint')}>
 				{t('solo.links')}

@@ -8,6 +8,7 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import VaultNotice from '#lib/ui/storage/VaultNotice.svelte';
+	import { folderName, solo } from '#lib/ui/storage/solo.svelte.ts';
 	import { formatBytes, storage } from '#lib/ui/storage/storage.svelte.ts';
 
 	let { onopen }: { onopen?: () => void } = $props();
@@ -31,8 +32,8 @@
 
 <section class="group">
 	<h2 class="group__title">{t('storage.title')}</h2>
-	<PixelSays>{info?.portable ? t('storage.pixelPortable') : t('storage.pixel')}</PixelSays>
-	{#if info?.portableBlocked}
+	<PixelSays>{info?.portable ? t('storage.pixelPortable', { folder: folderName(info.dataRoot) }) : t('storage.pixel')}</PixelSays>
+	{#if info?.portableBlocked && !solo.state?.solo}
 		<p class="muted">{t('storage.portableBlocked')}</p>
 	{/if}
 

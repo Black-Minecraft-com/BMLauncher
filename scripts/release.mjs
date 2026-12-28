@@ -16,6 +16,7 @@ const BUILD_REPO = 'Black-Minecraft-com/BMLauncher';
 const RELEASES = `https://github.com/${BUILD_REPO}/releases/download`;
 const READY = join(ROOT, 'src-tauri', 'target', 'publish');
 const BUILD_KEYS = ['BM_CURSEFORGE_KEY', 'BM_GOOGLE_CLIENT_ID', 'BM_GOOGLE_CLIENT_SECRET', 'BM_DROPBOX_CLIENT_ID', 'BM_YANDEX_CLIENT_ID'];
+const VT_PLAIN_LIMIT = 32_000_000;
 const INSTALLER = 'BM-Launcher-setup.exe';
 const SOLO = { file: 'BM-Launcher.exe', built: 'BM-Launcher-portable.exe', route: '/download/portable', target: 'windows-x86_64-portable' };
 const SITE_REDIRECTS = [
@@ -562,6 +563,14 @@ function vtKey() {
 	return existsSync(file) ? readFileSync(file, 'utf8').trim() || null : null;
 }
 
+async function vtUploadUrl(key, size) {
+	const plain = 'https://www.virustotal.com/api/v3/files';
+	if (size <= VT_PLAIN_LIMIT) return plain;
+	const r = await fetch(`${plain}/upload_url`, { headers: { 'x-apikey': key } });
+	if (!r.ok) throw new Error(`не дал адрес для большого файла: ${r.status}`);
+	return (await r.json()).data;
+}
+
 async function virustotal(path) {
 	const key = vtKey();
 	if (!key) {
@@ -573,7 +582,7 @@ async function virustotal(path) {
 	const form = new FormData();
 	form.append('file', new Blob([bytes]), basename(path));
 	try {
-		const r = await fetch('https://www.virustotal.com/api/v3/files', { method: 'POST', headers: { 'x-apikey': key }, body: form });
+		const r = await fetch(await vtUploadUrl(key, bytes.length), { method: 'POST', headers: { 'x-apikey': key }, body: form });
 		if (!r.ok && r.status !== 409) {
 			console.log(`  VirusTotal не принял файл: ${r.status} ${(await r.text()).slice(0, 200)}`);
 			return null;

@@ -37,6 +37,9 @@ pub enum Links {
 pub struct SoloState {
     pub solo: bool,
     pub portable: bool,
+    pub blocked: bool,
+    pub in_downloads: bool,
+    pub in_cloud: bool,
     pub links: Links,
 }
 
@@ -50,6 +53,16 @@ fn stands_alone(exe: &Path) -> bool {
 
 pub fn is_solo() -> bool {
     cfg!(all(windows, not(debug_assertions))) && exe().is_some_and(|e| stands_alone(&e))
+}
+
+fn lives_in(exe: &Path, places: &[Option<PathBuf>]) -> bool {
+    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let exe = real(exe);
+    places.iter().flatten().any(|place| exe.starts_with(real(place)))
+}
+
+fn place_is_temporary(exe: &Path) -> bool {
+    lives_in(exe, &[Some(std::env::temp_dir())])
 }
 
 fn beside(exe: &Path, tail: &str) -> PathBuf {
@@ -168,9 +181,14 @@ fn links_state(wish: Option<bool>) -> Links {
 
 fn state() -> SoloState {
     let solo = is_solo();
+    let layout = paths::DataLayout::current();
+    let here = |places: &[Option<PathBuf>]| solo && layout.is_portable() && exe().is_some_and(|e| lives_in(&e, places));
     SoloState {
         solo,
-        portable: paths::DataLayout::current().is_portable(),
+        portable: layout.is_portable(),
+        blocked: solo && layout.portable_blocked(),
+        in_downloads: here(&[dirs::download_dir()]),
+        in_cloud: here(&[std::env::var_os("OneDrive").filter(|v| !v.is_empty()).map(PathBuf::from)]),
         links: if solo { links_state(load_prefs().links) } else { Links::Taken },
     }
 }
@@ -204,7 +222,10 @@ pub fn solo_portable_set(app: AppHandle, on: bool) -> Result<(), String> {
     }
     let exe = exe().ok_or(NOT_WRITABLE)?;
     let dir = exe.parent().ok_or(NOT_WRITABLE)?;
-    paths::set_portable(dir, on).map_err(|e| {
+    if on && place_is_temporary(&exe) {
+        return Err(NOT_WRITABLE.into());
+    }
+    paths::set_portable(dir, true, on).map_err(|e| {
         launcher_log::append_line(&format!("Переносной режим: не переключился — {e}"));
         NOT_WRITABLE.to_string()
     })?;
@@ -380,6 +401,22 @@ mod tests {
         assert!(stands_alone(&exe));
         std::fs::write(d.join(UNINSTALLER), b"MZ").unwrap();
         assert!(!stands_alone(&exe));
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn launcher_knows_which_folder_it_lies_in() {
+        let d = dir("place");
+        let inside = d.join("downloads").join("BM-Launcher.exe");
+        let outside = d.join("games").join("BM-Launcher.exe");
+        for exe in [&inside, &outside] {
+            std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+            std::fs::write(exe, b"MZ").unwrap();
+        }
+        let places = [None, Some(d.join("downloads"))];
+        assert!(lives_in(&inside, &places));
+        assert!(!lives_in(&outside, &places));
+        assert!(!lives_in(&outside, &[None]));
         let _ = std::fs::remove_dir_all(d);
     }
 
