@@ -12,7 +12,6 @@
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
 	import { serverLauncher } from '#lib/ui/servers/serverPlay.svelte.ts';
-	import WorldCallCard from '#lib/ui/worldcall/WorldCallCard.svelte';
 	import UpdateNotice from '#lib/ui/UpdateNotice.svelte';
 
 	const home = new HomeScreenState();
@@ -48,7 +47,6 @@
 
 	<UpdateNotice launcher={serverLauncher} />
 
-	<WorldCallCard rowId={hero.row?.rowId} />
 
 	{#if !homeServers.hidden}<HomeServers disabled={home.busy} row={hero.row} />{/if}
 

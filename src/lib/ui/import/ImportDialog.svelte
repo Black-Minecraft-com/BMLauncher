@@ -7,6 +7,7 @@
 	import { slide } from 'svelte/transition';
 	import { Check, FolderSearch, RefreshCw } from '@lucide/svelte';
 	import Modal from '#lib/ui/Modal.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import { errorText } from '#lib/ui/home/describe.ts';
 	import { launcherImport as job, type FoundInstance } from './launcherImport.svelte.ts';
@@ -16,8 +17,23 @@
 	const LOADER_NAMES: Record<string, string> = { fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
 
 	const failures = $derived(job.report?.outcomes.filter((o) => o.error && o.error !== 'Отменено') ?? []);
-	const succeeded = $derived(job.report?.outcomes.filter((o) => o.rowId).length ?? 0);
+	const succeeded = $derived(new Set(job.report?.outcomes.flatMap((o) => o.rowId ?? [])).size);
+	const planted = $derived([...new Set(job.report?.outcomes.flatMap((o) => o.planted) ?? [])]);
 	const total = $derived(job.found.length);
+
+	const UNSURE_SHOWN = 3;
+
+	function homeName(home: string): string {
+		const cut = home.lastIndexOf('-');
+		const loader = LOADER_NAMES[home.slice(cut + 1)];
+		return loader ? `${loader} ${home.slice(0, cut)}` : `${t('versions.vanillaName')} ${home}`;
+	}
+
+	function unsureNames(item: FoundInstance): string {
+		const rest = item.unsure.length - UNSURE_SHOWN;
+		const shown = item.unsure.slice(0, UNSURE_SHOWN).join(', ');
+		return rest > 0 ? t('import.unsureMore', { names: shown, count: rest }) : shown;
+	}
 
 	function version(item: FoundInstance): string {
 		if (!item.gameVersion) return t('import.noVersion');
@@ -83,19 +99,32 @@
 								>
 									<span class="box" class:box--on={on} aria-hidden="true">{#if on}<Check size={13} strokeWidth={3} />{/if}</span>
 									<span class="item__text">
-										<span class="item__name">{item.name}</span>
+										<span class="item__name">{item.homes.length > 0 ? t('import.unsure') : item.name}</span>
 										<span class="item__meta">
-											{version(item)}{#if item.mods > 0} · {t('import.mods', { count: item.mods })}{/if}{#if item.worlds > 0} · {t('import.worlds', { count: item.worlds })}{/if}
+											{item.homes.length > 0 ? unsureNames(item) : version(item)}{#if item.mods > 0} · {t('import.mods', { count: item.mods })}{/if}{#if item.worlds > 0} · {t('import.worlds', { count: item.worlds })}{/if}
 										</span>
 									</span>
 									{#if item.imported}
 										<span class="tag">{t('import.already')}</span>
-									{:else if !ok}
+									{:else if !ok && item.homes.length === 0}
 										<span class="tag tag--warn">{t('import.unknownVersion')}</span>
 									{:else if item.versionGuessed}
 										<span class="tag">{t('import.guessed')}</span>
 									{/if}
 								</button>
+								{#if item.homes.length > 0 && !item.imported}
+									<div class="home">
+										<span class="home__label">{t('import.whereTo')}</span>
+										<Select
+											value={job.places[item.id] ?? null}
+											options={item.homes.map((home) => ({ value: home, label: homeName(home) }))}
+											placeholder={t('import.choose')}
+											label={t('import.whereTo')}
+											disabled={job.running}
+											onchange={(home) => job.place(item, home)}
+										/>
+									</div>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -125,6 +154,10 @@
 			<PixelBar part={partOf(job.percent)} label={stageText()} state={job.cancelling ? 'paused' : 'run'} />
 			<p class="note">{t('import.keepOriginals')}</p>
 		</div>
+	{/if}
+
+	{#if planted.length > 0 && !job.running}
+		<p class="note">{t('import.planted', { names: planted.join(', ') })}</p>
 	{/if}
 
 	{#if failures.length > 0 && !job.running}
@@ -267,6 +300,19 @@
 		font-size: 12px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.home {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 2px 10px 10px 40px;
+	}
+
+	.home__label {
+		flex-shrink: 0;
+		color: var(--ui-text-soft);
+		font-size: 12px;
 	}
 
 	.tag {

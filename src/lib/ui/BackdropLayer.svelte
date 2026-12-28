@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { backdrop } from './backdrop.svelte.ts';
 
@@ -9,7 +10,8 @@
 {#if backdrop.url}
 	<div class="back" aria-hidden="true" transition:fade={{ duration }}>
 		{#key backdrop.url}
-			<div class="back__picture" style:background-image={`url("${backdrop.url}")`} transition:fade={{ duration }}></div>
+			{@const shown = untrack(() => backdrop.file ?? '')}
+			<div class="back__picture" class:back__picture--mirrored={backdrop.flipped.includes(shown)} style:background-image={`url("${backdrop.url}")`} transition:fade={{ duration }}></div>
 		{/key}
 		<div class="back__dim" style:opacity={backdrop.dim / 100}></div>
 		<div class="back__veil"></div>
@@ -34,6 +36,10 @@
 	.back__picture {
 		background-position: center;
 		background-size: cover;
+	}
+
+	.back__picture--mirrored {
+		transform: scaleX(-1);
 	}
 
 	.back__dim,

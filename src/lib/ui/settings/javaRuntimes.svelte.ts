@@ -26,6 +26,7 @@ export class JavaRuntimes {
 
 	readonly locked = $derived(this.busyKey !== null);
 	readonly majors = $derived(this.majorsOf(this.vendor));
+	readonly known = $derived([...new Set(this.vendors.flatMap((v) => v.majors))].sort((a, b) => b - a));
 	readonly percent = $derived(
 		this.progress?.phase === 'download' && this.progress.total && this.progress.downloaded != null
 			? Math.min(100, Math.round((this.progress.downloaded / this.progress.total) * 100))

@@ -1,19 +1,19 @@
 <script lang="ts">
+	import BackLink from './BackLink.svelte';
 	import { onMount } from 'svelte';
-	import { ArrowLeft, Check, Copy, Link2, Pencil, Phone, UserPlus, UserMinus, X } from '@lucide/svelte';
+	import { Check, Copy, KeyRound, UserPlus, X } from '@lucide/svelte';
 	import { voice } from './VoiceCall.svelte.ts';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import { profiles } from './FriendProfiles.svelte.ts';
+	import FriendRow from './FriendRow.svelte';
 	import Identity from './Identity.svelte';
 	import './profile.css';
 	import { t } from '#lib/i18n/index.svelte.ts';
-	import { addressBook as book } from './AddressBook.svelte.ts';
-	import { worldHosting, worldVisit } from './worldCall.svelte.ts';
+	import { addressBook as book, type Person } from './AddressBook.svelte.ts';
+	import { worldVisit } from './worldCall.svelte.ts';
 
-	let { close, edit }: { close: () => void; edit: () => void } = $props();
+	let { close, edit, play }: { close: () => void; edit: () => void; play: (person: Person) => void } = $props();
 
-	let removing = $state('');
-	let selected = $state('');
 	const empty = $derived(!book.contacts.length && !book.offer && !book.pending);
 	onMount(() => {
 		void book.check();
@@ -24,10 +24,11 @@
 
 <div class="book">
 	{#if !book.adding}
-		<button class="me friend-color" data-tone={profiles.mine.theme} use:tip={{ text: t('profile.title'), side: 'bottom' }} onclick={edit}>
-			<Identity name={book.name || t('profile.title')} profile={profiles.mine} />
-			<Pencil size={14} />
-		</button>
+		<div class="contact mine friend-color" data-tone={profiles.mine.theme}>
+			<button class="person" aria-label={t('profile.title')} onclick={edit}>
+				<Identity name={book.name || t('profile.title')} profile={profiles.mine} online={book.presence !== 'offline'} />
+			</button>
+		</div>
 	{/if}
 	{#if voice.error && !voice.current}
 		<p role="alert">{t(voice.error)}</p>
@@ -52,27 +53,25 @@
 		</div>
 	{/if}
 	{#if book.adding}
-		<button class="back" onclick={() => { book.adding = false; book.message = ''; }}>
-			<ArrowLeft size={16} />{t('friends.add')}
-		</button>
+		<BackLink text={t('friends.add')} onclick={() => { book.adding = false; book.message = ''; }} />
 		{#if !book.name}
 			<p>{t('friends.nick')}</p>
 		{:else}
 			<p>{t('friends.as', { name: book.name })}</p>
-			<div class="row">
-				<input aria-label={t('friends.paste')} placeholder={t('friends.paste')} bind:value={book.input} maxlength="160" disabled={!!book.busy} />
-				<button disabled={!!book.busy || !book.input.trim()} onclick={() => book.request()}>{t('friends.send')}</button>
-			</div>
-			{#if book.link}
-				<img src={book.qr} alt={t('friends.qr')} />
-				<input readonly value={book.link} aria-label={t('friends.link')} onfocus={event => event.currentTarget.select()} />
-				<div class="copies">
-					<button class="add" onclick={() => book.copy()}><Link2 size={15} />{t('friends.shortLink')}</button>
-					<button onclick={() => book.copy(true)}><Copy size={15} />{t('friends.shortCode')}</button>
+			<form class="row" onsubmit={(event) => { event.preventDefault(); if (book.input.trim()) void book.request(); }}>
+				<input aria-label={t('friends.code')} placeholder={t('friends.code')} bind:value={book.input} maxlength="160" autocomplete="off" spellcheck="false" disabled={!!book.busy} />
+				<button disabled={!!book.busy || !book.input.trim()}>{t('friends.send')}</button>
+			</form>
+			{#if book.code}
+				<div class="code">
+					<code>{book.code}</code>
+					<button class="plus" aria-label={t('friends.copyCode')} use:tip={{ text: t(book.copied ? 'worldCall.host.copied' : 'friends.copyCode'), side: 'top' }} onclick={() => book.copy()}>
+						{#if book.copied}<Check size={17} />{:else}<Copy size={17} />{/if}
+					</button>
 				</div>
-				<p>{t('friends.expiry')}</p>
+				<p>{t('friends.give')}</p>
 			{:else}
-				<button class="add" disabled={!!book.busy} onclick={() => book.generate()}><Link2 size={16} />{t('friends.link')}</button>
+				<button class="add" disabled={!!book.busy} onclick={() => book.generate()}><KeyRound size={16} />{t('friends.mine')}</button>
 			{/if}
 		{/if}
 	{:else if empty}
@@ -98,27 +97,7 @@
 		<p role="status">{t(book.busy === 'waiting' ? 'friends.waiting' : book.busy ? 'friends.working' : book.message)}</p>
 	{/if}
 	{#each book.adding ? [] : book.contacts as person (person.id)}
-		{@const profile = profiles.peers[person.id]}
-		<div class="contact friend-color" data-tone={profile?.theme ?? 0} class:selected={selected === person.id}>
-			<button class="person" aria-expanded={selected === person.id} onclick={() => { selected = selected === person.id ? '' : person.id; removing = ''; }}>
-				<Identity name={person.name} {profile} online={book.online[person.id] ?? null} />
-			</button>
-			<button class="phone" disabled={!!voice.current} aria-label={t('voice.call', { name: person.name })} use:tip={t('voice.call', { name: person.name })} onclick={() => voice.start(person)}><Phone size={16} /></button>
-		</div>
-		{#if selected === person.id}
-		<div class="row details">
-			<small>{profiles.fingerprint(person.id)}</small>
-			{#if removing === person.id}
-				<button disabled={!!book.busy} onclick={() => book.remove(person.id)}>{t('common.delete')}</button>
-				<button aria-label={t('common.cancel')} use:tip={t('common.cancel')} onclick={() => removing = ''}><X size={16} /></button>
-			{:else}
-				{#if worldHosting.view?.phase === 'ready' && worldHosting.view.open}
-					<button disabled={!!book.busy} onclick={() => book.invite(person.id)}>{t('friends.invite')}</button>
-				{/if}
-				<button use:tip={t('common.deleteName', { name: person.name })} aria-label={t('common.deleteName', { name: person.name })} onclick={() => removing = person.id}><UserMinus size={16} /></button>
-			{/if}
-		</div>
-		{/if}
+		<FriendRow {person} {play} />
 	{/each}
 </div>
 
@@ -130,21 +109,17 @@
 	.heading { justify-content: space-between; padding: 0 1px 5px 6px; font-size: 15px; }
 	.heading small { display: inline; margin-left: 4px; color: var(--ui-text-soft); }
 	.contact { border-radius: 10px; padding-right: 4px; }
-	.contact:hover, .selected { background: var(--ui-surface-hover); }
-	.details { margin: 0 4px 5px 8px; }
-	.details small { margin-right: auto; font-family: monospace; }
-	.copies { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 5px 0; }
-	.copies .add { margin: 0; }
+	.contact:hover { background-color: var(--ui-surface-hover); }
+	.mine { margin-bottom: 5px; }
+	.code { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; padding: 8px; border-radius: 11px; background: var(--ui-surface-hover); }
+	.code code { font: 700 19px monospace; letter-spacing: 1px; color: var(--ui-text-strong); user-select: all; }
 	.row, button { display: flex; align-items: center; gap: 7px; }
 	.row { margin: 6px 0; }
 	.person { min-width: 0; flex: 1; justify-content: start; text-align: left; padding: 7px 5px; gap: 10px; }
-	.me { width: 100%; min-width: 0; padding: 7px; margin-bottom: 5px; gap: 10px; background-color: transparent; }
-	.me:hover { background-color: var(--ui-surface-hover); }
 	b { color: var(--ui-text-strong); }
 	small { display: block; font-size: 12px; color: var(--ui-text-soft); font-weight: 500; }
-	.phone, .plus { color: var(--ui-text-soft); background: transparent; padding: 7px; }
-	.back, .person, .person:hover { background: transparent; }
-	.back { padding: 6px 0; font-size: 14px; }
+	.plus { color: var(--ui-text-soft); background: transparent; padding: 7px; }
+	.person, .person:hover { background: transparent; }
 	button, input { border: 0; border-radius: 9px; padding: 9px; background: var(--ui-surface-hover); font: inherit; color: var(--ui-text-strong); }
 	button { font-weight: 650; cursor: pointer; justify-content: center; }
 	button:hover, .add { color: var(--ui-accent); background: var(--ui-accent-tint); }

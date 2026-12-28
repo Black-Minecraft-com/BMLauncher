@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use serde_json::json;
 
-use super::bundle::{Order, gather};
+use super::bundle::{Order, gather, gather_many};
 use super::install::{read_pick, required_links};
 use super::manifest::{InstalledEntry, load_manifest, save_manifest};
 use super::plan::{Link, Miss, Pick, Shop, Skip, Skipped};
@@ -269,4 +269,32 @@ fn modrinth_answer_is_read_with_pins_and_fit() {
     assert!(read_pick(version.clone(), &on("1.21.1", "quilt"), "mod").unwrap().fits);
     assert!(!read_pick(version.clone(), &on("1.20.1", "fabric"), "mod").unwrap().fits);
     assert!(!read_pick(version, &on("1.21.1", "neoforge"), "mod").unwrap().fits);
+}
+
+#[tokio::test]
+async fn set_brings_a_shared_helper_once_and_skips_the_unfit() {
+    let game = Game::new("set");
+    let shelf = Shelf::default()
+        .with("a", "a1", true, &[("api", "")])
+        .with("b", "b1", true, &[("api", "")])
+        .with("c", "c1", true, &[("lost", "")])
+        .with("api", "api1", true, &[]);
+    let target = InstanceTarget { game_version: "1.21.1".into(), loader: Some("fabric".into()) };
+    let wanted: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
+    let (staging, refused) = gather_many(&shelf, &game.0, &target, &wanted, &|_, _, _| {}).await.unwrap();
+    assert_eq!(refused.iter().map(|r| r.project.as_str()).collect::<Vec<_>>(), ["c"]);
+    staging.commit().unwrap();
+    assert_eq!(game.files(), ["a1.jar", "api1.jar", "b1.jar"]);
+    let manifest = load_manifest(&game.0);
+    assert!(manifest.projects["api"].dependency && !manifest.projects["b"].dependency);
+}
+
+#[tokio::test]
+async fn broken_download_leaves_the_set_out() {
+    let game = Game::new("set-broken");
+    let shelf = Shelf::default().with("a", "a1", true, &[]).with("b", "b1", true, &[]).broken("b1");
+    let target = InstanceTarget { game_version: "1.21.1".into(), loader: Some("fabric".into()) };
+    assert!(gather_many(&shelf, &game.0, &target, &["a".into(), "b".into()], &|_, _, _| {}).await.is_err());
+    assert!(game.files().is_empty());
+    assert_eq!(game.leftovers(), 0);
 }

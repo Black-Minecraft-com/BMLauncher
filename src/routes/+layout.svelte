@@ -20,6 +20,7 @@
 	import Sidebar from '#lib/ui/Sidebar.svelte';
 	import LaunchNotice from '#lib/ui/LaunchNotice.svelte';
 	import TroubleHost from '#lib/ui/trouble/TroubleHost.svelte';
+	import { javaSwaps } from '#lib/ui/javaSwap.svelte.ts';
 	import { trouble } from '#lib/ui/trouble/trouble.svelte.ts';
 	import LaunchAsks from '#lib/ui/LaunchAsks.svelte';
 	import { startShortcutLaunches } from '#lib/ui/shortcut/shortcutLaunch.svelte.ts';
@@ -37,6 +38,7 @@
 	import { settingsDialog } from '#lib/ui/settingsState.svelte.ts';
 	import { APP_NAME } from '#lib/ui/nav.ts';
 	import { applyPalette, applyStraight, applyTheme, readPalette, readStraight, readTheme, watchSystemTheme } from '#lib/ui/theme.ts';
+	import { tellLauncherLang } from '#lib/ui/settings/newLook.svelte.ts';
 	import { intlTag } from '#lib/i18n/index.svelte.ts';
 	import { trayBridge } from '#lib/ui/tray.svelte.ts';
 	import { macMenu } from '#lib/ui/macMenu.svelte.ts';
@@ -78,6 +80,10 @@
 		if (!bare) logUi(`Страница: ${at}`);
 	});
 
+	$effect(() => {
+		if (!bare) tellLauncherLang();
+	});
+
 	onMount(() => {
 		applyTheme(readTheme(), false);
 		applyPalette(readPalette(), false);
@@ -108,6 +114,7 @@
 		void backdrop.load();
 		trayBridge.start();
 		trouble.start();
+		javaSwaps.start();
 		startShortcutLaunches();
 		startDeepLinks();
 		return () => {

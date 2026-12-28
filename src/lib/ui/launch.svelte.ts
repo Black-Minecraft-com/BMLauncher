@@ -9,6 +9,7 @@ import { logUi } from './uiLog';
 import { invoke } from '#lib/packages/core-bridge/index.ts';
 import { called } from './launchSeats.ts';
 import { trouble } from './trouble/trouble.svelte.ts';
+import { javaSwaps } from './javaSwap.svelte.ts';
 import { hideLaunchNotice, showLaunchNotice } from './launchNoticeState.svelte';
 
 type NeedsUpdate = Extract<LaunchVanillaOutcomeDto, { status: 'needsOfficialUpdate' }>;
@@ -158,6 +159,7 @@ export class GameLauncher {
 		this.#extras = [];
 		this.busy = true;
 		hideLaunchNotice();
+		javaSwaps.forget();
 		this.say(title ? t('progress.preparingLaunchOf', { title }) : t('progress.preparingLaunch'));
 		try {
 			const outcome = await start();
@@ -203,7 +205,7 @@ export class GameLauncher {
 				return;
 			}
 			if (this.#rowId) trouble.launched(this.#rowId);
-			showLaunchNotice(title);
+			showLaunchNotice(title, javaSwaps.take(this.#rowId));
 			if (this.#extras.length) this.sayBriefly(t('progress.modsBack', { names: this.#extras.join(', ') }));
 		} catch (e) {
 			const msg = errorText(e);

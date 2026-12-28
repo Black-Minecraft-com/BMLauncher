@@ -5,7 +5,7 @@ use crate::launcher::instance_transfer::{self, TransferChoice, TransferPreview, 
 use crate::launcher::instances;
 use crate::launcher::jobs::{self, Kind, Spec};
 use crate::launcher::launcher_import::{self, ImportReport, ImportScan};
-use crate::launcher::transfer_prefs::TransferPrefs;
+use crate::launcher::transfer_prefs::{TransferPrefs, KEEP_LANG};
 
 async fn blocking<T: Send + 'static>(job: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
     tokio::task::spawn_blocking(job).await.map_err(|e| e.to_string())?
@@ -23,8 +23,8 @@ pub async fn import_scan_folder(app: AppHandle, title: String) -> Result<Option<
 }
 
 #[tauri::command]
-pub async fn import_run(app: AppHandle, ids: Vec<String>) -> Result<ImportReport, String> {
-    jobs::run(&app, Spec::new(Kind::Import, ""), launcher_import::run(&app, ids)).await
+pub async fn import_run(app: AppHandle, ids: Vec<String>, places: Option<std::collections::HashMap<String, String>>) -> Result<ImportReport, String> {
+    jobs::run(&app, Spec::new(Kind::Import, ""), launcher_import::run(&app, ids, places.unwrap_or_default())).await
 }
 
 #[tauri::command]
@@ -60,11 +60,15 @@ pub fn transfer_set_copy_controls(enabled: bool) -> Result<TransferPrefs, String
 
 #[tauri::command]
 pub fn transfer_set_new_look(lang: Option<String>, gui_scale: Option<u8>, skip_welcome: bool) -> Result<TransferPrefs, String> {
-    let lang = lang.map(|l| l.trim().to_ascii_lowercase()).filter(|l| crate::launcher::game_options::valid_lang(l));
+    let lang = lang.map(|l| l.trim().to_ascii_lowercase()).filter(|l| l == KEEP_LANG || crate::launcher::game_options::valid_lang(l));
     let gui_scale = gui_scale.filter(|s| *s <= 6);
     crate::launcher::launcher_log::append_line(&format!(
         "Новые сборки: язык игры {}, размер интерфейса {}, экран приветствия {}",
-        lang.as_deref().unwrap_or("не трогаю"),
+        match lang.as_deref() {
+            None => "как в лаунчере",
+            Some(KEEP_LANG) => "не трогаю",
+            Some(code) => code,
+        },
         gui_scale.map(|s| if s == 0 { "авто".to_string() } else { s.to_string() }).unwrap_or_else(|| "не трогаю".into()),
         if skip_welcome { "пропускаю" } else { "показываю" }
     ));
@@ -73,6 +77,15 @@ pub fn transfer_set_new_look(lang: Option<String>, gui_scale: Option<u8>, skip_w
         p.new_gui_scale = gui_scale;
         p.skip_welcome = skip_welcome;
     })
+}
+
+#[tauri::command]
+pub fn transfer_set_launcher_lang(langs: Vec<String>) -> Result<(), String> {
+    let langs: Vec<String> = langs.into_iter().filter(|l| (2..=20).contains(&l.len()) && l.is_ascii()).take(10).collect();
+    if TransferPrefs::load().launcher_langs == langs {
+        return Ok(());
+    }
+    TransferPrefs::update(|p| p.launcher_langs = langs).map(|_| ())
 }
 
 #[tauri::command]

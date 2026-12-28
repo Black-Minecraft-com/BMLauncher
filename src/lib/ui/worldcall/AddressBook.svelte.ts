@@ -1,11 +1,12 @@
+import { online as network } from 'svelte/reactivity/window';
 import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 import { library } from '../library.svelte.ts';
 import { parentGate } from '../parentGate.svelte.ts';
 import { worldHosting, worldVisit } from './worldCall.svelte.ts';
 import { voice, type Caller } from './VoiceCall.svelte.ts';
-import { profiles } from './FriendProfiles.svelte.ts';
+import { profiles, type Presence } from './FriendProfiles.svelte.ts';
 
-type Person = { id: string; name: string };
+export type Person = { id: string; name: string };
 type Snapshot = { identity: string; contacts: Person[]; pending: Person | null; offer: Person | null; ringing: Caller | null };
 
 class AddressBook {
@@ -16,11 +17,12 @@ class AddressBook {
 	offer = $state.raw<Person | null>(null);
 	online = $state<Record<string, boolean>>({});
 	input = $state('');
-	link = $state('');
-	qr = $state('');
+	code = $state('');
+	copied = $state(false);
 	adding = $state(false);
 	busy = $state('');
 	message = $state('');
+	removing = $state.raw<Person | null>(null);
 	incoming = $state(false);
 	private enabled = false;
 	private refreshing = false;
@@ -29,6 +31,11 @@ class AddressBook {
 
 	get name() {
 		return library.account?.name ?? '';
+	}
+
+	get presence(): Presence | null {
+		if (!this.identity) return null;
+		return network.current === false ? 'offline' : profiles.mine.presence;
 	}
 
 	enable() {
@@ -43,7 +50,7 @@ class AddressBook {
 		this.pending = null;
 		this.offer = null;
 		this.identity = '';
-		this.clearLink();
+		this.clearCode();
 		profiles.peers = {};
 	}
 
@@ -126,39 +133,42 @@ class AddressBook {
 		}
 	}
 
-	private clearLink() {
+	#brief(message: string) {
+		this.message = message;
+		setTimeout(() => {
+			if (this.message === message) this.message = '';
+		}, 4000);
+	}
+
+	private clearCode() {
 		clearTimeout(this.expires);
-		this.link = '';
-		this.qr = '';
+		this.code = '';
+		this.copied = false;
 	}
 
 	generate() {
 		return this.run('generate', async () => {
-			const { default: qr } = await import('qrcode-generator');
-			const link = await invoke<string>('friends_link', { name: this.name });
-			this.clearLink();
-			this.link = link;
-			this.expires = setTimeout(() => this.clearLink(), 900000);
-			const image = qr(0, 'M');
-			image.addData(link);
-			image.make();
-			this.qr = image.createDataURL(4, 16);
+			const code = await invoke<string>('friends_code', { name: this.name });
+			this.clearCode();
+			this.code = code;
+			this.expires = setTimeout(() => this.clearCode(), 900000);
 		});
 	}
 
-	async copy(code = false) {
+	async copy() {
 		try {
-			await navigator.clipboard.writeText(code ? this.link.split('code=')[1] : this.link);
-			this.message = code ? 'worldCall.host.copied' : 'friends.copied';
+			await navigator.clipboard.writeText(this.code);
+			this.copied = true;
+			setTimeout(() => (this.copied = false), 2000);
 		} catch {
-			this.message = 'friends.manual';
+			this.message = 'friends.byHand';
 		}
 	}
 
 	invite(id: string) {
 		return this.run('invite', async () => {
 			await invoke('friends_invite', { id, private: worldHosting.hidden });
-			this.message = 'friends.sent';
+			this.#brief('friends.sent');
 		});
 	}
 
@@ -179,16 +189,16 @@ class AddressBook {
 			await invoke('friends_request', { code: this.input.trim(), name: this.name });
 			this.input = '';
 			this.adding = false;
-			this.message = 'friends.added';
+			this.#brief('friends.added');
 		});
 	}
 
 	answer(id: string, accept: boolean) {
 		return this.run('answer', async () => {
 			await invoke('friends_answer', { id, accept });
-			this.clearLink();
+			this.clearCode();
 			this.adding = false;
-			this.message = accept ? 'friends.added' : '';
+			if (accept) this.#brief('friends.added');
 		});
 	}
 

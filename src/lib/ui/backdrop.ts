@@ -5,7 +5,7 @@ export const USUAL_DIM = 55;
 export const TURN_MINUTES = ['1', '5', '15', '60'] as const;
 export type TurnMinutes = (typeof TURN_MINUTES)[number];
 
-export type Saved = { file: string | null; dim: number; turning: boolean; minutes: TurnMinutes };
+export type Saved = { file: string | null; dim: number; turning: boolean; minutes: TurnMinutes; flipped: string[] };
 
 export function readSaved(raw: string | null): Saved {
 	let saved: Partial<Saved> | null = null;
@@ -18,7 +18,8 @@ export function readSaved(raw: string | null): Saved {
 		file: typeof saved?.file === 'string' && NAME.test(saved.file) ? saved.file : null,
 		dim: Math.min(MAX_DIM, Math.max(MIN_DIM, Number(saved?.dim) || USUAL_DIM)),
 		turning: saved?.turning === true,
-		minutes: TURN_MINUTES.find((m) => m === saved?.minutes) ?? '5'
+		minutes: TURN_MINUTES.find((m) => m === saved?.minutes) ?? '5',
+		flipped: Array.isArray(saved?.flipped) ? saved.flipped.filter((name) => typeof name === 'string' && NAME.test(name)) : []
 	};
 }
 

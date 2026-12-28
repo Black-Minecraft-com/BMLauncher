@@ -3,7 +3,7 @@ use super::paths;
 use super::world_call::wire;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as BASE, Engine};
 use iroh::{
-    endpoint::{presets, PortmapperConfig},
+    endpoint::{presets, Incoming, PortmapperConfig},
     Endpoint, EndpointId, SecretKey,
 };
 use rand::{rngs::OsRng, RngCore};
@@ -18,15 +18,19 @@ use std::{
 };
 use tokio::{
     sync::{oneshot, Mutex, OnceCell, Semaphore},
+    task::JoinSet,
     time::timeout,
 };
 
+use code::Code;
+
 const PROTOCOL: &[u8] = b"bmlauncher/friends/1";
 const PREFIX: &str = "bmlauncher://friend?code=";
-const INVALID: &str = "friends.invalid";
+const INVALID: &str = "friends.badCode";
 const STORAGE: &str = "friends.storage";
 const UNAVAILABLE: &str = "friends.unavailable";
 const WAIT: Duration = Duration::from_secs(15);
+const INVITE: Duration = Duration::from_secs(900);
 static SERVICE: OnceCell<Arc<Friends>> = OnceCell::const_new();
 
 #[derive(Serialize, Deserialize)]
@@ -84,6 +88,7 @@ impl Vault {
 enum Request {
     Profile(String),
     Call,
+    Talk,
     World(String),
     Add { token: [u8; 16], name: String },
     Ping,
@@ -98,6 +103,8 @@ enum Reply {
     Yes(String),
     Online,
     No,
+    Met { id: String, name: String },
+    Direct { addr: iroh::EndpointAddr, token: [u8; 16] },
 }
 
 #[derive(Clone, Serialize)]
@@ -119,6 +126,7 @@ struct Invitation {
     token: [u8; 16],
     deadline: Instant,
     name: String,
+    _door: oneshot::Sender<()>,
 }
 
 struct Pending {
@@ -151,11 +159,15 @@ impl State {
         }
     }
 
+    fn waiting(&mut self) -> bool {
+        self.expire();
+        self.pending.is_some()
+    }
+
     fn queue(&mut self, person: Person, token: [u8; 16]) -> Option<oneshot::Receiver<Reply>> {
         self.expire();
         if self.invitation.as_ref()?.token != token
             || self.pending.is_some()
-            || self.book.contacts.contains_key(&person.id)
             || !valid(&person.name)
         {
             return None;
@@ -267,8 +279,9 @@ impl Friends {
                     let (mut send, mut recv) = connection.accept_bi().await.ok()?;
                     let request = wire::receive(&mut recv, 512).await.ok()?;
                     let id = connection.remote_id().to_string();
-                    if matches!(request, Request::Call) {
-                        tokio::spawn(service.incoming(connection, send, recv));
+                    if matches!(request, Request::Call | Request::Talk) {
+                        let direct = matches!(request, Request::Talk);
+                        tokio::spawn(service.incoming(connection, send, recv, direct));
                         return Some(());
                     }
                     let reply = tokio::select! {
@@ -285,10 +298,109 @@ impl Friends {
         }
     }
 
+    async fn open(self: &Arc<Self>, door: Endpoint, token: [u8; 16], name: String) -> Result<(), String> {
+        let mut state = self.state.lock().await;
+        if state.waiting() {
+            return Err("friends.pending".into());
+        }
+        let (open, closed) = oneshot::channel();
+        state.invitation = Some(Invitation {
+            token,
+            deadline: Instant::now() + INVITE,
+            name,
+            _door: open,
+        });
+        tokio::spawn(self.clone().welcome(door, closed));
+        Ok(())
+    }
+
+    async fn welcome(self: Arc<Self>, door: Endpoint, mut closed: oneshot::Receiver<()>) {
+        let mut guests = JoinSet::new();
+        let over = tokio::time::sleep(INVITE);
+        tokio::pin!(over);
+        loop {
+            tokio::select! {
+                _ = &mut closed => break,
+                _ = &mut over => break,
+                incoming = door.accept() => {
+                    let Some(incoming) = incoming else { break };
+                    while guests.try_join_next().is_some() {}
+                    if guests.len() < 4 {
+                        let service = self.clone();
+                        guests.spawn(timeout(Duration::from_secs(120), async move { service.greet(incoming).await }));
+                    }
+                }
+            }
+        }
+        let _ = timeout(Duration::from_secs(5), async { while guests.join_next().await.is_some() {} }).await;
+        door.close().await;
+    }
+
+    async fn greet(&self, incoming: Incoming) -> Option<()> {
+        let connection = incoming.await.ok()?;
+        let (mut send, mut recv) = connection.accept_bi().await.ok()?;
+        let request = wire::receive(&mut recv, 512).await.ok()?;
+        if !matches!(request, Request::Add { .. }) {
+            return None;
+        }
+        let reply = tokio::select! {
+            _ = connection.closed() => return None,
+            reply = self.reply(connection.remote_id().to_string(), request) => reply,
+        };
+        let reply = match reply {
+            Reply::Yes(name) => Reply::Met { id: self.endpoint.id().to_string(), name },
+            other => other,
+        };
+        wire::send(&mut send, &reply).await.ok()?;
+        send.finish().ok()?;
+        let _ = send.stopped().await;
+        Some(())
+    }
+
+    async fn knock(&self, door: impl Into<iroh::EndpointAddr>, token: [u8; 16], name: String) -> Result<(), String> {
+        if self.state.lock().await.invitation.as_ref().is_some_and(|i| i.token == token) {
+            return Err("friends.ownCode".into());
+        }
+        let door = door.into();
+        let start = Instant::now();
+        let reply = loop {
+            let asked = self.exchange(door.clone(), Request::Add { token, name: name.clone() }).await;
+            if asked.is_ok() || start.elapsed() > WAIT {
+                break asked?;
+            }
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        };
+        let Reply::Met { id, name } = reply else {
+            return Err("friends.declined".into());
+        };
+        let id = id.parse::<EndpointId>().map_err(|_| INVALID)?;
+        if !valid(&name) || id == self.endpoint.id() {
+            return Err("friends.declined".into());
+        }
+        self.state.lock().await.update(&self.vault, id.to_string(), Some(name))
+    }
+
+    async fn answer(&self, id: String, accept: bool) -> Result<(), String> {
+        let mut state = self.state.lock().await;
+        state.expire();
+        if !state.pending.as_ref().is_some_and(|p| p.person.id == id) {
+            return Err("friends.declined".into());
+        }
+        let pending = state.pending.take().ok_or(INVALID)?;
+        let invite = state.invitation.take().ok_or(INVALID)?;
+        let reply = if accept {
+            state.update(&self.vault, id, Some(pending.person.name))?;
+            Reply::Yes(invite.name)
+        } else {
+            Reply::No
+        };
+        pending.answer.send(reply).map_err(|_| UNAVAILABLE.into())
+    }
+
     async fn reply(&self, id: String, request: Request) -> Reply {
         match request {
             Request::Profile(version) => self.profile_reply(&id, &version).await,
-            Request::Call => Reply::No,
+            Request::Call | Request::Talk => Reply::No,
             Request::World(code) => {
                 let mut state = self.state.lock().await;
                 state.expire();
@@ -334,7 +446,7 @@ impl Friends {
     ) -> Result<Reply, String> {
         let id = id.into();
         if id.id == self.endpoint.id() {
-            return Err("friends.self".into());
+            return Err("friends.ownCode".into());
         }
         let wait = if !matches!(request, Request::Add { .. }) {
             WAIT
@@ -391,35 +503,40 @@ pub async fn friends_state() -> Result<Snapshot, String> {
 }
 
 #[tauri::command]
-pub async fn friends_link(name: String) -> Result<String, String> {
+pub async fn friends_code(name: String) -> Result<String, String> {
     if !valid(&name) {
         return Err("friends.nick".into());
     }
     let service = Friends::get().await?;
-    timeout(WAIT, service.endpoint.online())
-        .await
-        .map_err(|_| UNAVAILABLE)?;
-    let mut state = service.state.lock().await;
-    state.expire();
-    if state.pending.is_some() {
+    if service.state.lock().await.waiting() {
         return Err("friends.pending".into());
     }
-    let mut token = [0; 16];
-    OsRng.fill_bytes(&mut token);
-    state.invitation = Some(Invitation {
-        token,
-        deadline: Instant::now() + Duration::from_secs(900),
-        name,
-    });
-    let mut data = service.endpoint.id().as_bytes().to_vec();
-    data.extend_from_slice(&token);
-    Ok(format!("{PREFIX}{}", BASE.encode(data)))
+    let code = Code::random();
+    let (key, token) = code.keys().await?;
+    let door = Endpoint::builder(presets::N0)
+        .alpns(vec![PROTOCOL.to_vec()])
+        .secret_key(key)
+        .clear_ip_transports()
+        .portmapper_config(PortmapperConfig::Disabled)
+        .bind()
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    timeout(WAIT, door.online())
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    service.open(door, token, name).await?;
+    Ok(code.text())
 }
 
 #[tauri::command]
 pub async fn friends_request(code: String, name: String) -> Result<(), String> {
     if !valid(&name) {
         return Err("friends.nick".into());
+    }
+    if let Some(code) = Code::parse(&code) {
+        let service = Friends::get().await?;
+        let (key, token) = code.keys().await?;
+        return service.knock(key.public(), token, name).await;
     }
     let (id, token) = decode(code.trim())?;
     let service = Friends::get().await?;
@@ -441,21 +558,7 @@ pub async fn friends_request(code: String, name: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn friends_answer(id: String, accept: bool) -> Result<(), String> {
-    let service = Friends::get().await?;
-    let mut state = service.state.lock().await;
-    state.expire();
-    if !state.pending.as_ref().is_some_and(|p| p.person.id == id) {
-        return Err("friends.declined".into());
-    }
-    let pending = state.pending.take().ok_or(INVALID)?;
-    let invite = state.invitation.take().ok_or(INVALID)?;
-    let reply = if accept {
-        state.update(&service.vault, id, Some(pending.person.name))?;
-        Reply::Yes(invite.name)
-    } else {
-        Reply::No
-    };
-    pending.answer.send(reply).map_err(|_| UNAVAILABLE.into())
+    Friends::get().await?.answer(id, accept).await
 }
 
 #[tauri::command]
@@ -522,6 +625,7 @@ pub async fn friends_offer(id: String) -> Result<String, String> {
         .ok_or_else(|| "friends.closed".into())
 }
 
+mod code;
 pub(crate) mod profile;
 pub(crate) mod transfer;
 pub(crate) mod voice;
@@ -577,6 +681,63 @@ mod tests {
         assert!(
             matches!(super::super::deep_link::parse(&link), Ok(super::super::deep_link::Link::Friend(value)) if value == link)
         );
+    }
+
+    fn address(endpoint: &Endpoint) -> iroh::EndpointAddr {
+        endpoint
+            .bound_sockets()
+            .into_iter()
+            .fold(iroh::EndpointAddr::new(endpoint.id()), |a, s| a.with_ip_addr(s))
+    }
+
+    async fn door(key: SecretKey) -> Endpoint {
+        Endpoint::builder(presets::N0DisableRelay)
+            .clear_address_lookup()
+            .alpns(vec![PROTOCOL.to_vec()])
+            .secret_key(key)
+            .clear_ip_transports()
+            .bind_addr("127.0.0.1:0")
+            .unwrap()
+            .bind()
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn short_code_makes_friends_once() {
+        let host = local().await;
+        let guest = local().await;
+        let (key, token) = Code::random().keys().await.unwrap();
+        let door = door(key).await;
+        let addr = address(&door);
+        host.open(door.clone(), token, "Host".into()).await.unwrap();
+        assert_eq!(host.knock(addr.clone(), token, "Host".into()).await.unwrap_err(), "friends.ownCode");
+        assert_eq!(guest.knock(addr.clone(), [9; 16], "Guest".into()).await.unwrap_err(), "friends.declined");
+        assert!(matches!(guest.exchange(addr.clone(), Request::Ping).await, Err(_)));
+
+        let asking = tokio::spawn({
+            let (guest, addr) = (guest.clone(), addr.clone());
+            async move { guest.knock(addr, token, "Guest".into()).await }
+        });
+        let person = timeout(WAIT, async {
+            loop {
+                if let Some(p) = host.state.lock().await.pending.as_ref() {
+                    break p.person.clone();
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!((person.id.as_str(), person.name.as_str()), (guest.endpoint.id().to_string().as_str(), "Guest"));
+        host.answer(person.id.clone(), true).await.unwrap();
+        asking.await.unwrap().unwrap();
+        assert_eq!(guest.state.lock().await.book.contacts[&host.endpoint.id().to_string()], "Host");
+        assert_eq!(host.state.lock().await.book.contacts[&person.id], "Guest");
+        assert!(host.state.lock().await.invitation.is_none());
+        timeout(WAIT, door.closed()).await.unwrap();
+        host.endpoint.close().await;
+        guest.endpoint.close().await;
     }
 
     #[tokio::test]
@@ -658,6 +819,12 @@ mod tests {
 
     #[tokio::test]
     async fn call_requires_consent_and_moves_frames_both_ways() {
+        for (hide_guest, hide_host) in [(true, false), (false, true), (false, false)] {
+            conversation(hide_guest, hide_host).await;
+        }
+    }
+
+    async fn conversation(hide_guest: bool, hide_host: bool) {
         let host = local().await;
         let guest = local().await;
         let addr = host
@@ -685,7 +852,7 @@ mod tests {
             .contacts
             .insert(host.endpoint.id().to_string(), "Host".into());
         assert!(guest
-            .call(addr.clone(), "denied".into(), output.clone())
+            .call(addr.clone(), "denied".into(), hide_guest, output.clone())
             .await
             .is_err());
         assert!(host.state.lock().await.call.is_none());
@@ -697,7 +864,7 @@ mod tests {
             .contacts
             .insert(guest.endpoint.id().to_string(), "Guest".into());
         let caller = guest.clone();
-        let task = tokio::spawn(async move { caller.call(addr, "dial".into(), output).await });
+        let task = tokio::spawn(async move { caller.call(addr, "dial".into(), hide_guest, output).await });
         timeout(WAIT, async {
             let token = loop {
                 if let Some(slot) = host.state.lock().await.call.as_ref() {
@@ -706,10 +873,14 @@ mod tests {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             };
             assert!(host.audio(&token, vec![1]).await.is_err());
-            assert!(host.pickup("wrong", input.clone()).await.is_err());
-            host.pickup(&token, input).await.unwrap();
+            assert!(host.pickup("wrong", hide_host, input.clone()).await.is_err());
+            host.pickup(&token, hide_host, input).await.unwrap();
             assert_eq!(received_a.recv().await.unwrap(), "live");
             assert_eq!(received_b.recv().await.unwrap(), "live");
+            if !hide_guest && !hide_host {
+                assert_eq!(received_a.recv().await.unwrap(), serde_json::json!({"direct":true}));
+                assert_eq!(received_b.recv().await.unwrap(), serde_json::json!({"direct":true}));
+            }
             assert!(Friends::in_call());
             assert!(host.audio(&token, vec![1; 1276]).await.is_err());
             guest.audio("dial", vec![1, 2, 3]).await.unwrap();
@@ -765,6 +936,7 @@ mod tests {
             token: [9; 16],
             deadline: Instant::now() + WAIT,
             name: "Host".into(),
+            _door: oneshot::channel().0,
         });
         let add = |token| Request::Add {
             token,

@@ -1,9 +1,11 @@
 mod atlauncher;
 mod curseforge;
 mod folder;
+mod legacylauncher;
 mod modrinth;
 mod official;
 mod prism;
+mod tlauncher;
 
 use std::path::{Path, PathBuf};
 
@@ -42,6 +44,8 @@ pub trait LauncherSource: Send + Sync {
 
 pub fn all() -> Vec<Box<dyn LauncherSource>> {
     vec![
+        Box::new(tlauncher::TLauncherSource),
+        Box::new(legacylauncher::LegacyLauncherSource),
         Box::new(official::OfficialSource),
         Box::new(prism::PrismSource::prism()),
         Box::new(prism::PrismSource::multimc()),

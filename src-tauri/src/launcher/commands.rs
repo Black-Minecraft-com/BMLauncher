@@ -1,5 +1,6 @@
 mod accounts;
 mod content;
+mod boost;
 mod instance_files;
 mod instance_prefs;
 mod instances;
@@ -15,6 +16,7 @@ mod versions;
 
 pub use accounts::*;
 pub use content::*;
+pub use boost::*;
 pub use instance_files::*;
 pub use instance_prefs::*;
 pub use instances::*;

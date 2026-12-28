@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -14,7 +14,7 @@ use crate::launcher::cosmetics::{Owner, SLOTS};
 use crate::launcher::net::{self, Service};
 use crate::launcher::vanilla_launch::LaunchAuth;
 use crate::launcher::pseudo_skin::{self, SharedSkin};
-use crate::launcher::{cosmetics, launcher_log, offline_uuid, paths};
+use crate::launcher::{cosmetics, launcher_log, offline_uuid, paths, skins};
 
 const WEARERS_URL: &str = "https://playbm.app/api/wearers";
 const SKINS_URL: &str = "https://playbm.app/api/skins";
@@ -24,6 +24,8 @@ const ELY_JOIN: &str = "https://authserver.ely.by/api/authlib-injector/sessionse
 const LOOK_EVERY: Duration = Duration::from_secs(10);
 const RETRY_AFTER: Duration = Duration::from_secs(600);
 const RENEW_SECS: i64 = 3 * 86_400;
+const SKIN_TRIES: u32 = 4;
+const SKIN_PAUSE: Duration = Duration::from_secs(60);
 
 type Items = BTreeMap<String, String>;
 
@@ -41,6 +43,7 @@ struct Player {
     id: String,
     name: String,
     token: String,
+    unplugged: bool,
     licence: Option<Box<Player>>,
 }
 
@@ -172,14 +175,31 @@ impl Player {
         let Ok(owner) = Owner::of_auth(auth) else {
             return Vec::new();
         };
-        let offline = Self { owner: owner.clone(), kind: Kind::Offline, id: offline_uuid::offline_player_uuid(&auth.name).replace('-', ""), name: auth.name.clone(), token: String::new(), licence: None };
+        let offline = Self { owner: owner.clone(), kind: Kind::Offline, id: offline_uuid::offline_player_uuid(&auth.name).replace('-', ""), name: auth.name.clone(), token: String::new(), unplugged: auth.unplugged, licence: None };
         let Some(uuid) = &auth.uuid else {
             return vec![offline];
         };
         let kind = if auth.ely { Kind::Ely } else { Kind::Microsoft };
-        let licensed = Self { owner, kind, id: uuid.replace('-', ""), name: auth.name.clone(), token: auth.token.clone(), licence: None };
+        let licensed = Self { owner, kind, id: uuid.replace('-', ""), name: auth.name.clone(), token: auth.token.clone(), unplugged: auth.unplugged, licence: None };
         let offline = Self { licence: Some(Box::new(licensed.clone())), ..offline };
         vec![licensed, offline]
+    }
+
+    fn follow_skin(&self) -> Result<(), String> {
+        if self.kind == Kind::Offline {
+            return Ok(());
+        }
+        cosmetics::lend_account_skin(&self.owner, &self.id, &self.name, self.kind == Kind::Ely, None).map(|_| ())
+    }
+
+    async fn renew_skin(self) {
+        for attempt in 1..=SKIN_TRIES {
+            match skins::renew_skin(&self.id, &self.name, self.kind == Kind::Ely, &self.token).await {
+                Ok(()) => return,
+                Err(e) if attempt == SKIN_TRIES => launcher_log::append_line(&format!("Скин: не узнал свежий скин аккаунта, остаётся прежний — {e}")),
+                Err(_) => tokio::time::sleep(SKIN_PAUSE).await,
+            }
+        }
     }
 
     async fn claim(&self, key: &str, items: &Items, skin: Option<&SentSkin>, bm: bool) -> Result<Value, String> {
@@ -301,7 +321,7 @@ async fn deliver(player: &Player, look: &Look) -> Result<(), String> {
         launcher_log::append_line(if look.bm { "Значок BM: игроки с BM Launcher увидят Пикселя у ника в табе" } else { "Значок BM: больше не показывается" });
     }
     if before.and_then(|sent| sent.skin) != look.skin_mark() {
-        launcher_log::append_line(if look.skin.is_some() { "Псевдоскин: теперь его видят другие игроки с BM Launcher" } else { "Псевдоскин: другим больше не показывается" });
+        launcher_log::append_line(if look.skin.is_some() { "Скин: теперь его видят другие игроки с BM Launcher" } else { "Скин: другим больше не показывается" });
     }
     Ok(())
 }
@@ -309,9 +329,15 @@ async fn deliver(player: &Player, look: &Look) -> Result<(), String> {
 async fn watch() {
     let mut before: BTreeMap<String, Look> = BTreeMap::new();
     let mut waiting: BTreeMap<String, Instant> = BTreeMap::new();
+    let mut troubled: BTreeSet<String> = BTreeSet::new();
     loop {
         let now = players().clone();
         for player in now {
+            if let Err(e) = player.follow_skin() {
+                if troubled.insert(player.id.clone()) {
+                    launcher_log::append_line(&format!("Скин: скин аккаунта не передан моду — {e}"));
+                }
+            }
             let look = Look::of(&player);
             let settled = before.insert(player.id.clone(), look.clone()).is_none_or(|old| old == look);
             if !settled || waiting.get(&player.id).is_some_and(|since| since.elapsed() < RETRY_AFTER) {
@@ -335,6 +361,9 @@ pub fn playing(auth: &LaunchAuth) {
     {
         let mut list = players();
         for player in Player::of(auth) {
+            if player.kind != Kind::Offline && !player.unplugged {
+                tauri::async_runtime::spawn(player.clone().renew_skin());
+            }
             list.retain(|known| known.id != player.id);
             list.push(player);
         }

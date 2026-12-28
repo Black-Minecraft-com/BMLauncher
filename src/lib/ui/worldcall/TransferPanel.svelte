@@ -1,21 +1,19 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { ArrowLeft, ArrowUpRight, ArrowDownLeft, ShieldCheck } from '@lucide/svelte';
+	import { ArrowUpRight, ArrowDownLeft, ShieldCheck } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { ContactTransfer } from './ContactTransfer.svelte.ts';
 	import { addressBook } from './AddressBook.svelte.ts';
 
-	let { back }: { back: () => void } = $props();
 	const move = new ContactTransfer();
 	onDestroy(() => move.cancel());
 </script>
 
 <div class="transfer">
-	<button class="back" disabled={move.step === 'writing'} onclick={back}><ArrowLeft size={16} />{t('move.title')}</button>
 	{#if move.step === 'done' || addressBook.retired}
 		<p>{t('move.restart')}</p>
 	{:else if move.step === 'choose'}
-		<p>{t('move.explain')}</p>
+		<p>{t('move.about')}</p>
 		<button onclick={() => move.start(false)}><ArrowUpRight size={16} />{t('move.old')}</button>
 		<button onclick={() => { move.step = 'new'; move.error = ''; }}><ArrowDownLeft size={16} />{t('move.new')}</button>
 	{:else if move.step === 'new'}
@@ -37,8 +35,8 @@
 		<p>{t('move.' + move.step)}</p>
 	{/if}
 	{#if move.error}<p role="alert">{t(move.error)}</p>{/if}
-	{#if ['connecting','ticket','pin','confirm','verifying'].includes(move.step)}
-		<button class="cancel" onclick={back}>{t('common.cancel')}</button>
+	{#if ['new','connecting','ticket','pin','confirm','verifying'].includes(move.step)}
+		<button class="cancel" onclick={() => move.cancel()}>{t('common.cancel')}</button>
 	{/if}
 </div>
 
@@ -48,8 +46,7 @@
 	button { display: flex; justify-content: center; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }
 	button:hover { background: var(--ui-accent-tint); color: var(--ui-accent); }
 	button:disabled { opacity: .5; cursor: default; }
-	.back, .cancel { background: transparent; padding: 5px; }
-	.back { justify-content: start; }
+	.cancel { background: transparent; padding: 5px; }
 	p { line-height: 1.5; margin: 3px; color: var(--ui-text-soft); }
 	code { font: 700 24px monospace; text-align: center; letter-spacing: 3px; color: var(--ui-text-strong); }
 </style>

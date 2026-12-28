@@ -62,11 +62,12 @@ export class ContactTransfer {
 			await navigator.clipboard.writeText(this.code);
 			this.copied = true;
 		} catch {
-			this.error = 'friends.manual';
+			this.error = 'friends.byHand';
 		}
 	}
 
 	cancel() {
+		if (this.step === 'new') this.step = 'choose';
 		if (this.id && this.step !== 'writing') void invoke('move_cancel', { id: this.id }).catch(() => undefined);
 	}
 }

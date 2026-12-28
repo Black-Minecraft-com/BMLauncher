@@ -9,6 +9,7 @@ pub(crate) enum Task {
     Version { version_id: String },
     MojangUpdate { version_id: String },
     Content { row_id: String, project_id: String, project_type: String, version_id: Option<String>, title: Option<String> },
+    Boost { row_id: String, slots: Vec<String>, title: String },
     Datapack { row_id: String, project_id: String, world: Option<String>, title: Option<String> },
     Modpack { project_id: String, title: String, version_id: Option<String>, name: Option<String> },
     ModpackFile { path: String, name: Option<String> },
@@ -25,6 +26,7 @@ impl Task {
             Task::Content { row_id, project_id, project_type, version_id, title } => {
                 commands::content_install(app, row_id, project_id, project_type, version_id, title).await.map(drop)
             }
+            Task::Boost { row_id, slots, title } => commands::boost_install(app, row_id, slots, title).await.map(drop),
             Task::Datapack { row_id, project_id, world, title } => {
                 commands::datapack_install(app, row_id, project_id, world, title).await.map(drop)
             }

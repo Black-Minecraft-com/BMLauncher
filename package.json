@@ -1,6 +1,6 @@
 {
 	"name": "blau-launcher",
-	"version": "1.6.3",
+	"version": "1.6.4",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -50,7 +50,6 @@
 		"vite": "^8.0.12"
 	},
 	"dependencies": {
-		"qrcode-generator": "^2.0.4",
 		"skinview3d": "^3.4.2"
 	}
 }

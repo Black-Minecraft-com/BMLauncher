@@ -14,6 +14,7 @@
 		<div class="launch" role="status" in:fly={{ y: 18, duration: 280 }} out:fade={{ duration: 220 }}>
 			<div class="launch__text">
 				<p class="launch__title">{title}</p>
+				{#if notice.note}<p class="launch__note">{notice.note}</p>{/if}
 				<p class="launch__sub">{t('launchNotice.text')}</p>
 			</div>
 			<div class="launch__track"><PixelTrack label={title} /></div>
@@ -58,6 +59,14 @@
 		font-weight: 700;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.launch__note {
+		margin: 5px 0 0;
+		color: var(--ui-text-strong);
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 1.4;
 	}
 
 	.launch__sub {

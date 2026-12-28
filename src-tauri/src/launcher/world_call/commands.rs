@@ -66,6 +66,11 @@ pub fn world_call_state() -> Option<HostView> {
 }
 
 #[tauri::command]
+pub fn world_call_running(row_id: String) -> bool {
+    !install_control::row_idle_quiet(row_id.trim())
+}
+
+#[tauri::command]
 pub async fn world_call_start(app: AppHandle, row_id: String) -> Result<HostView, String> {
     auto::decline(None);
     begin(app, row_id.trim()).await

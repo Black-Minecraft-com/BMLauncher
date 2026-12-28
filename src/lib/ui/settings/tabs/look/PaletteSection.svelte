@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import ToneCat from '#lib/ui/ToneCat.svelte';
 	import SettingsGroup from '#lib/ui/settings/tabs/SettingsGroup.svelte';
 	import { applyPalette, PALETTES, readPalette, type PaletteId } from '#lib/ui/theme.ts';
+	import { tip } from '#lib/ui/tooltip.ts';
 
 	let palette = $state<PaletteId>(readPalette());
 
@@ -12,147 +14,44 @@
 </script>
 
 <SettingsGroup title={t('settings.paletteTitle')} hint={t('settings.paletteHint')}>
-	<div class="palettes">
+	<div class="cats">
 		{#each PALETTES as p (p.id)}
-			{@const on = palette === p.id}
+			{@const name = t(`settings.palette.${p.id}`)}
 			<button
 				type="button"
-				class="swatch ui-glass"
-				class:swatch--active={on}
-				style:--sw={p.base}
-				style:--sw2={p.second}
-				aria-pressed={on}
+				style:--ink={p.base}
+				aria-pressed={palette === p.id}
+				aria-label={name}
+				use:tip={{ text: name, side: 'top' }}
 				onclick={() => pickPalette(p.id)}
 			>
-				<span class="swatch__preview" aria-hidden="true">
-					<span class="swatch__row"><span class="swatch__dot"></span><span class="swatch__line"></span></span>
-					<span class="swatch__body">
-						<span class="swatch__line swatch__line--short"></span>
-						<span class="swatch__bar"></span>
-					</span>
-				</span>
-				<span class="swatch__label">
-					<span class="swatch__radio" aria-hidden="true"></span>
-					{t(`settings.palette.${p.id}`)}
-				</span>
+				<ToneCat awake={palette === p.id} />
 			</button>
 		{/each}
+		<b>{t(`settings.palette.${palette}`)}</b>
 	</div>
 </SettingsGroup>
 
 <style>
-	.palettes {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: 10px;
-		margin-top: 10px;
+	.cats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px;
+		margin: 6px 0 0 -7px;
 	}
 
-	.swatch {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		padding: 10px;
+	button {
+		padding: 7px;
 		border: 0;
-		border-radius: var(--ui-radius);
-		color: var(--ui-text-soft);
-		font: inherit;
-		font-size: 13px;
-		text-align: left;
+		border-radius: 10px;
+		background: none;
 		cursor: pointer;
-		transition:
-			color 0.15s ease,
-			transform 0.15s ease;
 	}
 
-	.swatch:hover {
-		color: var(--ui-text-strong);
-	}
-
-	.swatch:active {
-		transform: scale(0.97);
-	}
-
-	.swatch--active,
-	.swatch--active:hover {
-		color: var(--sw);
-	}
-
-	.swatch__preview {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		height: 62px;
-		padding: 8px;
-		border-radius: 8px;
-		background: var(--ui-field);
-		box-shadow: var(--ui-field-shadow);
-	}
-
-	.swatch__row {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-
-	.swatch__dot {
-		width: 9px;
-		height: 9px;
-		border-radius: 50%;
-		background: var(--sw);
-	}
-
-	.swatch__line {
-		width: 40px;
-		height: 4px;
-		border-radius: 2px;
-		background: color-mix(in srgb, var(--ui-text-muted) 35%, transparent);
-	}
-
-	.swatch__line--short {
-		width: 48px;
-		opacity: 0.6;
-	}
-
-	.swatch__body {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		justify-content: space-between;
-		padding: 5px;
-		border-radius: 5px;
-		background: color-mix(in srgb, var(--ui-text-muted) 10%, transparent);
-	}
-
-	.swatch__bar {
-		height: 9px;
-		border-radius: 3px;
-		background: linear-gradient(135deg, var(--sw), var(--sw2));
-	}
-
-	.swatch__label {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-width: 0;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.swatch__radio {
-		flex-shrink: 0;
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px currentColor;
-		transition: box-shadow 0.15s ease;
-	}
-
-	.swatch--active .swatch__radio {
-		box-shadow:
-			inset 0 0 0 2px currentColor,
-			inset 0 0 0 4px var(--ui-surface),
-			inset 0 0 0 7px currentColor;
+	b {
+		margin-left: 10px;
+		color: var(--ui-accent);
+		font-size: 14px;
 	}
 </style>

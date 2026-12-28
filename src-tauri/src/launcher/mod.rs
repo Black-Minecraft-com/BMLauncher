@@ -5,6 +5,7 @@ mod commands;
 mod console_bus;
 mod content;
 mod curseforge;
+mod boost;
 mod content_deps;
 mod content_scan;
 mod content_updates;
@@ -31,6 +32,7 @@ mod fabric_meta;
 mod file_copy;
 pub mod farewell;
 mod folder_pick;
+mod game_langs;
 mod game_options;
 mod resource_load;
 mod import_commands;
@@ -74,6 +76,7 @@ pub mod log_window;
 pub mod launch_tweaks;
 pub mod java_updates;
 pub mod self_update;
+pub mod solo;
 pub use self_update::{launcher_update_check, launcher_update_download, launcher_update_install, launcher_update_set_auto, launcher_update_set_watch, launcher_update_state};
 pub use java_updates::java_updates_check_now;
 pub use jobs::{jobs_cancel, jobs_clear, jobs_list, jobs_pause, jobs_restore, jobs_resume, jobs_retry, launcher_close_as, launcher_leave, launcher_stay};
@@ -186,7 +189,7 @@ pub use updates_commands::{
 
 pub use import_commands::{
     import_cancel, import_offer, import_offer_dismiss, import_run, import_scan, import_scan_folder, transfer_cancel,
-    transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_new_look,
+    transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_launcher_lang, transfer_set_new_look,
 };
 
 pub use launch_tweaks::{launch_tweaks_check, launch_tweaks_disable, launch_tweaks_get, launch_tweaks_set, launch_tweaks_skip_once};
@@ -206,11 +209,12 @@ pub use shader_help::shader_help;
 pub use shortcuts::{shortcut_create, shortcut_pick_folder, shortcut_take_launch};
 pub use deep_link::deep_link_take;
 pub use world_call::{
-    world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start,
+    world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running,
     world_call_state, world_call_stop, world_call_way,
 };
 pub use net::{proxy_test, user_agent_test};
 pub use log_window::log_window_open;
+pub use solo::{solo_links_set, solo_portable_set, solo_state};
 
 pub fn remember_shortcut_launch() {
     shortcuts::remember_from_process_args();
@@ -258,7 +262,7 @@ pub use commands::{
     minecraft_decline_official_version_update, minecraft_fetch_versions, minecraft_install_vanilla,
     minecraft_launch_vanilla, system_gpus, system_memory,
     accounts_list, accounts_login, accounts_login_cancel, accounts_remove, accounts_ely_login,
-    content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
+    boost_install, boost_plan, boost_remove, content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
     modpack_install, modpack_install_file, modpack_versions, datapack_plan, datapack_install, content_categories,
     content_game_versions, content_project, content_project_versions, content_version_changelogs, content_download_file, open_link,
     instances_backfill_icons,

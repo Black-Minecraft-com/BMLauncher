@@ -41,6 +41,19 @@ pub async fn install_version(
     bundle::install(app, row_id, &shop, &order).await
 }
 
+pub(crate) async fn install_set(app: &AppHandle, row_id: &str, projects: &[String]) -> Result<(Vec<String>, Vec<bundle::Refused>), String> {
+    crate::launcher::instance_lock::guard(row_id)?;
+    let (vid, game_dir) = instances::resolve_launch_target(row_id)?;
+    let target = target_for_version(&vid);
+    let shop = ModrinthShop { client: http()?, target: &target, project_type: "mod" };
+    bundle::install_many(app, row_id, &shop, &game_dir, &target, projects).await
+}
+
+pub(crate) async fn has_release(client: &reqwest::Client, project: &str, target: &InstanceTarget) -> Result<bool, String> {
+    let found = find_version(client, project, target, "mod").await?;
+    Ok(found.is_some_and(|v| v["version_type"].as_str() == Some("release")))
+}
+
 struct ModrinthShop<'a> {
     client: reqwest::Client,
     target: &'a InstanceTarget,

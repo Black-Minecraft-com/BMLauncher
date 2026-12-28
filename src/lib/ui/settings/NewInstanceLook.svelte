@@ -6,7 +6,8 @@
 	import { GAME_LANGS, newLook } from './newLook.svelte.ts';
 
 	const KEEP = 'keep';
-	const langOptions = $derived([{ value: KEEP, label: t('newLook.keep') }, ...GAME_LANGS]);
+	const SAME = 'same';
+	const langOptions = $derived([{ value: SAME, label: t('newLook.sameLang') }, { value: KEEP, label: t('newLook.keep') }, ...GAME_LANGS]);
 	const scaleOptions = $derived([
 		{ value: KEEP, label: t('newLook.keep') },
 		{ value: '0', label: t('newLook.scaleAuto') },
@@ -22,11 +23,11 @@
 		<div class="ui-label">
 			{t('newLook.lang')}
 			<Select
-				value={newLook.lang ?? KEEP}
+				value={newLook.lang ?? SAME}
 				label={t('newLook.lang')}
 				disabled={!newLook.ready || newLook.saving}
 				options={langOptions}
-				onchange={(v) => void newLook.save({ lang: v === KEEP ? null : v })}
+				onchange={(v) => void newLook.save({ lang: v === SAME ? null : v })}
 			/>
 		</div>
 		<div class="ui-label">

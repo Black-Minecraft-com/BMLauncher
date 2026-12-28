@@ -6,7 +6,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::launcher::{install_control, launcher_log, paths};
+use crate::launcher::{install_control, launcher_log, paths, solo};
 
 const MANIFEST: &str = "https://b0b0b0.dev/launcher/manifest.json";
 const TEST_MANIFEST_FILE: &str = "update-manifest.txt";
@@ -215,13 +215,16 @@ fn is_required(current: &str, raw: &Value) -> bool {
 
 async fn fetch(app: &AppHandle) -> Result<Option<Update>, String> {
     let url = endpoint().parse().map_err(|e| format!("Странный адрес манифеста: {e}"))?;
-    let updater = app
-        .updater_builder()
-        .endpoints(vec![url])
-        .map_err(|e| e.to_string())?
-        .build()
-        .map_err(|e| e.to_string())?;
+    let mut builder = app.updater_builder().endpoints(vec![url]).map_err(|e| e.to_string())?;
+    if solo::is_solo() {
+        builder = builder.target(solo::UPDATE_TARGET);
+    }
+    let updater = builder.build().map_err(|e| e.to_string())?;
     match updater.check().await {
+        Err(tauri_plugin_updater::Error::TargetNotFound(target)) => {
+            launcher_log::append_line(&format!("Обновление лаунчера: в манифесте пока нет сборки для {target}"));
+            Ok(None)
+        }
         Err(tauri_plugin_updater::Error::TargetsNotFound(targets)) => {
             launcher_log::append_line(&format!("Обновление лаунчера: в манифесте пока нет сборки для {}", targets.join(" / ")));
             Ok(None)
@@ -428,6 +431,9 @@ pub async fn launcher_update_install(app: AppHandle) -> Result<(), String> {
         "Обновление лаунчера: ставлю {} — лаунчер закроется и откроется уже новым",
         update.version
     ));
+    if solo::is_solo() {
+        return solo::update(&app, &bytes);
+    }
     update.install(bytes).map_err(|e| {
         launcher_log::append_line(&format!("Обновление лаунчера: не поставилось — {e}"));
         player_text(&e)

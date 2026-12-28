@@ -226,6 +226,19 @@ pub fn kept_skin(uuid: &str) -> Option<(Vec<u8>, bool)> {
     Some((bytes, variant == "slim"))
 }
 
+pub async fn renew_skin(uuid: &str, name: &str, ely: bool, token: &str) -> Result<(), String> {
+    if ely {
+        return skins_ely(name.to_string()).await.map(|_| ());
+    }
+    let client = http()?;
+    let profile = read_profile(&client, token).await?;
+    if let Some((url, _)) = active_skin(&profile) {
+        texture_bytes(&client, &url).await?;
+    }
+    remember_profile(&uuid.replace('-', ""), &profile);
+    Ok(())
+}
+
 async fn texture_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
     let key = texture_key(url);
     let safe = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric());

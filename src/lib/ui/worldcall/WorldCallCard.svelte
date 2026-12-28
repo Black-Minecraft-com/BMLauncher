@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { DoorOpen, Users } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { together } from './PlayTogether.svelte.ts';
 	import { lineText, WORLD_CALL, worldHosting, worldVisit } from './worldCall.svelte.ts';
 
 	let { rowId = null }: { rowId?: string | null } = $props();
@@ -20,7 +21,7 @@
 		</span>
 		<span class="call__actions">
 			{#if hostRow}
-				<button type="button" class="ui-btn" onclick={() => void worldHosting.open(hostRow)}>
+				<button type="button" class="ui-btn" onclick={() => (together.cancel(), void worldHosting.open(hostRow))}>
 					<Users size={15} /> {hosting ? t('worldCall.card.manage') : t('worldCall.card.invite')}
 				</button>
 			{/if}

@@ -3,7 +3,7 @@ import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 import { errorText } from '#lib/ui/home/describe.ts';
 import { library } from '#lib/ui/library.svelte.ts';
 
-export type LauncherKind = 'official' | 'prism' | 'multimc' | 'curseforge' | 'modrinth' | 'atlauncher' | 'folder';
+export type LauncherKind = 'tlauncher' | 'legacylauncher' | 'official' | 'prism' | 'multimc' | 'curseforge' | 'modrinth' | 'atlauncher' | 'folder';
 
 export type FoundInstance = {
 	id: string;
@@ -17,21 +17,24 @@ export type FoundInstance = {
 	worlds: number;
 	path: string;
 	imported: boolean;
+	homes: string[];
+	unsure: string[];
 };
 
 type ImportScan = { instances: FoundInstance[] };
 
-type ImportOutcome = { id: string; name: string; rowId: string | null; error: string | null };
+type ImportOutcome = { id: string; name: string; rowId: string | null; error: string | null; planted: string[] };
 
 export type ImportReport = { outcomes: ImportOutcome[]; cancelled: boolean };
 
 type ImportProgress = { id: string; index: number; total: number; stage: 'loader' | 'copy'; done: number; size: number };
 
-export const LAUNCHER_ORDER: LauncherKind[] = ['official', 'prism', 'multimc', 'curseforge', 'modrinth', 'atlauncher', 'folder'];
+export const LAUNCHER_ORDER: LauncherKind[] = ['tlauncher', 'legacylauncher', 'official', 'prism', 'multimc', 'curseforge', 'modrinth', 'atlauncher', 'folder'];
 
 export class LauncherImport {
 	found = $state<FoundInstance[]>([]);
 	selected = $state(new Set<string>());
+	places = $state<Record<string, string>>({});
 	scanning = $state(false);
 	scanned = $state(false);
 	picking = $state(false);
@@ -78,7 +81,13 @@ export class LauncherImport {
 	}
 
 	canImport(item: FoundInstance): boolean {
-		return !!item.gameVersion;
+		return !!item.gameVersion || !!this.places[item.id];
+	}
+
+	place(item: FoundInstance, home: string) {
+		if (this.running) return;
+		this.places = { ...this.places, [item.id]: home };
+		this.selected = new Set([...this.selected, item.id]);
 	}
 
 	toggle(item: FoundInstance) {
@@ -138,7 +147,7 @@ export class LauncherImport {
 		this.progress = null;
 		await this.listen();
 		try {
-			const report = await invoke<ImportReport>('import_run', { ids });
+			const report = await invoke<ImportReport>('import_run', { ids, places: $state.snapshot(this.places) });
 			this.report = report;
 			const done = new Set(report.outcomes.filter((o) => o.rowId).map((o) => o.id));
 			this.found = this.found.map((f) => (done.has(f.id) ? { ...f, imported: true } : f));

@@ -62,12 +62,17 @@ jobs:
           BM_DROPBOX_CLIENT_ID: ${{ secrets.BM_DROPBOX_CLIENT_ID }}
           BM_YANDEX_CLIENT_ID: ${{ secrets.BM_YANDEX_CLIENT_ID }}
 
+      - name: Лаунчер без установки
+        run: cp src-tauri/target/release/BMLauncher.exe src-tauri/target/release/bundle/nsis/BM-Launcher-portable.exe
+
       - name: Контрольная сумма
-        run: sha256sum src-tauri/target/release/bundle/nsis/*-setup.exe
+        run: sha256sum src-tauri/target/release/bundle/nsis/*.exe
 
       - uses: actions/upload-artifact@v7
         with:
           name: windows${{ inputs.trial && '-trial' || '' }}
-          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/nsis/BM-Launcher-portable.exe
           if-no-files-found: error
           retention-days: 7

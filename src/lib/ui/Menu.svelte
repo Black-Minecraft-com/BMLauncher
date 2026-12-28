@@ -13,6 +13,7 @@
 		align = 'right',
 		contextTarget,
 		contextOnly = false,
+		floating = false,
 		onopen
 	}: {
 		label: string;
@@ -23,6 +24,7 @@
 		align?: 'left' | 'right';
 		contextTarget?: HTMLElement;
 		contextOnly?: boolean;
+		floating?: boolean;
 		onopen?: () => void;
 	} = $props();
 
@@ -40,7 +42,7 @@
 			const target = event.target;
 			if (!anchor || !(target instanceof Element) || event.defaultPrevented) return;
 			if (target.closest('[role="menu"], input, textarea, [contenteditable="true"]')) return;
-			if (contextOnly && target.closest('button, a')) return;
+			if (contextOnly && !floating && target.closest('button, a')) return;
 			event.preventDefault();
 			event.stopPropagation();
 			const point = new ContextMenu(event, anchor);
@@ -49,6 +51,7 @@
 			onopen?.();
 			await tick();
 			if (!open || !panel) return;
+			if (floating && !panel.matches(':popover-open')) panel.showPopover?.();
 			const { left, top } = point.position(panel.offsetWidth, panel.offsetHeight);
 			place = `left: ${left}px; top: ${top}px; max-height: calc(100vh - 16px)`;
 			await tick();
@@ -107,7 +110,7 @@
 		</button>
 	{/if}
 	{#if open}
-		<div class="menu__panel" bind:this={panel} style={place} role="menu" aria-label={label}>
+		<div class="menu__panel" popover={floating ? 'manual' : undefined} bind:this={panel} style={place} role="menu" aria-label={label}>
 			{@render children(close)}
 		</div>
 	{/if}
@@ -176,6 +179,13 @@
 		border-radius: var(--ui-radius);
 		background: var(--ui-surface);
 		box-shadow: var(--ui-pop-shadow);
+	}
+
+	.menu__panel[popover] {
+		right: auto;
+		bottom: auto;
+		margin: 0;
+		border: 0;
 	}
 
 	.menu__chip {

@@ -77,12 +77,28 @@ export class ProfileEditor {
 		}
 	}
 
+	get noteChanged() {
+		return this.draft.note.trim() !== profiles.mine.note;
+	}
+
+	async saveNote(done: () => void) {
+		if (!this.noteChanged) return;
+		await this.#send({ ...profiles.mine, note: this.draft.note.trim() }, () => {
+			this.draft.note = profiles.mine.note;
+			done();
+		});
+	}
+
 	async save(done: () => void) {
+		await this.#send({ ...this.draft, note: this.draft.note.trim() }, done);
+	}
+
+	async #send(profile: Profile, done: () => void) {
 		if (this.busy) return;
 		this.busy = true;
 		this.error = '';
 		try {
-			await profiles.save({ ...this.draft, note: this.draft.note.trim() });
+			await profiles.save(profile);
 			done();
 		} catch {
 			this.error = 'profile.invalid';

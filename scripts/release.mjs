@@ -17,6 +17,7 @@ const RELEASES = `https://github.com/${BUILD_REPO}/releases/download`;
 const READY = join(ROOT, 'src-tauri', 'target', 'publish');
 const BUILD_KEYS = ['BM_CURSEFORGE_KEY', 'BM_GOOGLE_CLIENT_ID', 'BM_GOOGLE_CLIENT_SECRET', 'BM_DROPBOX_CLIENT_ID', 'BM_YANDEX_CLIENT_ID'];
 const INSTALLER = 'BM-Launcher-setup.exe';
+const SOLO = { file: 'BM-Launcher.exe', built: 'BM-Launcher-portable.exe', route: '/download/portable', target: 'windows-x86_64-portable' };
 const SITE_REDIRECTS = [
 	['/launcher/download', `${WWW_URL}/download`],
 	[`/launcher/${INSTALLER}`, `${WWW_URL}/download`],
@@ -533,6 +534,8 @@ async function publish(o, version, file, siteDir, redirectsPath) {
 	run('git', ['push', '-q', '--follow-tags']);
 	const url = await putRelease(o, version, join(READY, file), file);
 	if (!url) fail('Установщик не попал в релиз, манифест не трогаю. Повторить: npm run release -- --publish');
+	if (existsSync(join(READY, SOLO.file)) && !(await putRelease(o, version, join(READY, SOLO.file), SOLO.file)))
+		fail('Лаунчер без установки не попал в релиз, манифест не трогаю. Повторить: npm run release -- --publish');
 	const linux = o.linux ? dispatchBuild('linux.yml', version) : null;
 	const mac = o.mac ? dispatchBuild('mac.yml', version) : null;
 	run('git', ['push', '-q'], { cwd: o.www });
@@ -545,7 +548,7 @@ async function publish(o, version, file, siteDir, redirectsPath) {
 	console.log(`\n✔ Готово: ${version}. Скачать: ${WWW_URL}/download. Лаунчеры увидят обновление при следующем запуске.\n`);
 	const dc = await sendRelease(version);
 	console.log(dc.sent ? '✔ Сообщение в Discord отправлено\n' : `⚠ Discord: ${dc.reason}\n`);
-	await vtAgain(join(READY, file));
+	await vtAgain(o, version, join(READY, file), true);
 }
 
 function readJson(p) {
@@ -584,30 +587,45 @@ async function virustotal(path) {
 	return url;
 }
 
+const VT_FRESH = 15 * 60_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function vtRescan(path) {
 	const key = vtKey();
 	if (!key) return null;
-	const sha = createHash('sha256').update(readFileSync(path)).digest('hex');
+	const sha = vtLink(path).split('/').pop();
 	try {
 		const r = await fetch(`https://www.virustotal.com/api/v3/files/${sha}/analyse`, { method: 'POST', headers: { 'x-apikey': key } });
-		if (r.ok) return `https://www.virustotal.com/gui/file/${sha}`;
+		if (r.ok || r.status === 409) return vtLink(path);
 	} catch {}
 	return virustotal(path);
 }
 
-function writeScan(www, version, url) {
-	writeKeepingEol(join(www, SCAN), JSON.stringify(url ? { version, url } : null, null, '\t') + '\n');
+function writeScan(www, version, url, scan) {
+	const clean = scan && scan.bad === 0 ? { total: scan.total, date: new Date(scan.at).toISOString().slice(0, 10) } : undefined;
+	writeKeepingEol(join(www, SCAN), JSON.stringify(url ? { version, url, clean } : null, null, '\t') + '\n');
 }
 
-async function vtAgain(path) {
-	step(`Прошу VirusTotal проверить ${basename(path)} заново`);
-	const since = Date.now() - 60_000;
-	const url = await vtRescan(path);
-	const scan = url ? await vtScan(url, 15 * 60_000, since) : null;
+function vtLink(path) {
+	return `https://www.virustotal.com/gui/file/${createHash('sha256').update(readFileSync(path)).digest('hex')}`;
+}
+
+async function vtAgain(o, version, path, push) {
+	step(`Смотрю итог VirusTotal для ${basename(path)}`);
+	if (!vtKey()) return console.log('  Пропускаю: нет ключа VirusTotal');
+	const url = vtLink(path);
+	let scan = await vtScan(url, 15 * 60_000);
+	if (scan?.bad && Date.now() - scan.at > VT_FRESH) {
+		console.log('  Есть детекты, прошу проверить ещё раз. Жду до 15 минут, версия уже вышла, можно закрыть: Ctrl+C');
+		const since = Date.now() - 60_000;
+		const again = await vtRescan(path);
+		scan = (again && (await vtScan(again, 15 * 60_000, since))) || scan;
+	}
 	if (!scan) return console.log('  ⚠ Итог VirusTotal не получил. Повторить: npm run release -- --virustotal');
 	console.log(scan.names.length ? `  ⚠ Ругаются: ${scan.names.join(', ')}. Отчёт: ${url}` : '  ✔ Никто не ругается');
+	writeScan(o.www, version, url, scan);
+	if (commit(o.www, `Итог VirusTotal для ${version}`, [SCAN]) !== false && push) run('git', ['push', '-q'], { cwd: o.www });
+	console.log(scan.bad ? '  На сайте только ссылка на отчёт, без числа' : `  ✔ На сайте: 0 из ${scan.total}`);
 }
 
 async function vtScan(url, waitMs = 5 * 60_000, since = 0) {
@@ -623,9 +641,9 @@ async function vtScan(url, waitMs = 5 * 60_000, since = 0) {
 				const st = a?.last_analysis_stats;
 				const total = st ? st.malicious + st.suspicious + st.undetected + st.harmless : 0;
 				if (total > 0 && a.last_analysis_date * 1000 > since) {
-					const names = Object.values(a.last_analysis_results ?? {}).filter((x) => x.category === 'malicious').map((x) => x.engine_name);
-					const scan = { found: st.malicious, total, names };
-					console.log(`  VirusTotal: ${scan.found} из ${scan.total}`);
+					const names = Object.values(a.last_analysis_results ?? {}).filter((x) => ['malicious', 'suspicious'].includes(x.category)).map((x) => x.engine_name);
+					const scan = { bad: st.malicious + st.suspicious, total, names, at: a.last_analysis_date * 1000 };
+					console.log(`  VirusTotal: ${scan.bad} из ${scan.total}`);
 					return scan;
 				}
 			}
@@ -750,6 +768,12 @@ function findInstaller(version, dir) {
 	return exe;
 }
 
+function findSolo(dir) {
+	const exe = o.local ? join(ROOT, 'src-tauri', 'target', 'release', 'BMLauncher.exe') : join(dir, SOLO.built);
+	if (!existsSync(exe)) fail(`Нет файла без установки: ${exe}`);
+	return exe;
+}
+
 const o = args();
 const confPath = join(ROOT, 'src-tauri', 'tauri.conf.json');
 const siteDir = join(o.site, 'apps', 'web', 'public', 'launcher');
@@ -795,7 +819,7 @@ if (o.virustotal) {
 	const exePath = join(READY, builtFile);
 	if (!builtFile) fail('Не нашёл установщик последней версии');
 	if (!existsSync(exePath)) run(ghBin(), ['release', 'download', `v${built.version}`, '-p', builtFile, '-D', READY, '-R', BUILD_REPO]);
-	await vtAgain(exePath);
+	await vtAgain(o, built.version, exePath, o.push);
 	process.exit(0);
 }
 if (!o.dirty && out('git', ['status', '--porcelain', '--', '.', ...[...bumpFiles, NOTES].map((f) => `:(exclude)${f}`)]))
@@ -852,6 +876,9 @@ if (o.local) {
 const exe = findInstaller(version, built);
 const signature = signUpdate(o, exe, version, 'установщик Windows');
 if (!signature) fail('Без подписи обновление у игроков не встанет, дальше не иду');
+const soloExe = findSolo(built);
+const soloSignature = signUpdate(o, soloExe, version, 'лаунчер без установки');
+if (!soloSignature) fail('Без подписи лаунчер без установки не обновится, дальше не иду');
 
 const file = `BM-Launcher-setup-${version}.exe`;
 step(`Готовлю ${file} для релиза, а manifest.json — для b0b0b0.dev`);
@@ -861,8 +888,13 @@ for (const f of wwwStale) rmSync(join(wwwFiles, f));
 rmSync(READY, { recursive: true, force: true });
 mkdirSync(READY, { recursive: true });
 copyFileSync(exe, join(READY, file));
+copyFileSync(soloExe, join(READY, SOLO.file));
 writeSize(o, file, statSync(exe).size);
-setRedirects(join(o.www, 'static', '_redirects'), [['/download', fileUrl(version, file)]]);
+writeSize(o, SOLO.file, statSync(soloExe).size);
+setRedirects(join(o.www, 'static', '_redirects'), [
+	['/download', fileUrl(version, file)],
+	[SOLO.route, fileUrl(version, SOLO.file)]
+]);
 const changelogPath = join(o.www, 'src', 'lib', 'changelog.json');
 let changelog = [];
 try {
@@ -870,6 +902,7 @@ try {
 } catch {}
 step('Отдаю установщик на проверку VirusTotal');
 const vt = await virustotal(exe);
+await virustotal(soloExe);
 writeScan(o.www, version, vt);
 const entry = { version, date: changelogDate(), at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), changes: { ...changes } };
 changelog = [entry, ...changelog.filter((r) => r.version !== version)].sort((a, b) => cmp(b.version, a.version));
@@ -892,7 +925,8 @@ const manifest = {
 	notes: changes.ru.join('\n'),
 	changes,
 	platforms: {
-		'windows-x86_64': { url: fileUrl(version, file), signature }
+		'windows-x86_64': { url: fileUrl(version, file), signature },
+		[SOLO.target]: { url: fileUrl(version, SOLO.file), signature: soloSignature }
 	},
 	...(Object.keys(linux).length ? { downloads: linux } : {})
 };

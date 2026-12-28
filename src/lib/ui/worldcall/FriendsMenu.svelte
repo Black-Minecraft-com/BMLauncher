@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { ArrowLeft, Box, ChevronRight, DoorOpen, Gamepad2, UserPlus, Users } from '@lucide/svelte';
+	import BackLink from './BackLink.svelte';
+	import { Box, ChevronRight, DoorOpen, Link, UserPlus, Users } from '@lucide/svelte';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { displayName } from '../home/describe.ts';
 	import { library } from '../library.svelte.ts';
 	import { FriendsMenu } from './FriendsMenu.svelte.ts';
 	import { onMount } from 'svelte';
+	import PresenceDot from './PresenceDot.svelte';
 	import FriendsList from './FriendsList.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
-	import TransferPanel from '#lib/ui/worldcall/TransferPanel.svelte';
 	import { addressBook } from './AddressBook.svelte.ts';
 	import { parentGate } from '../parentGate.svelte.ts';
 	import { voice } from './VoiceCall.svelte.ts';
@@ -18,6 +19,7 @@
 	const menu = new FriendsMenu();
 	let trigger = $state<HTMLButtonElement>();
 	const host = $derived(worldHosting.view);
+	const label = $derived(addressBook.presence ? t('worldCall.friends') + ' · ' + t('profile.' + addressBook.presence) : t('worldCall.friends'));
 	onMount(() => addressBook.start());
 
 	$effect(() => {
@@ -45,30 +47,29 @@
 
 {#if WORLD_CALL}
 	<div class="friends">
-		<button class="trigger" disabled={parentGate.locked} bind:this={trigger} aria-label={t('worldCall.friends')} use:tip={{ text: menu.shown ? '' : t('worldCall.friends'), side: 'bottom' }} aria-expanded={menu.shown} onclick={() => menu.toggle()}>
+		<button class="trigger" disabled={parentGate.locked} bind:this={trigger} aria-label={label} use:tip={{ text: menu.shown ? '' : label, side: 'bottom' }} aria-expanded={menu.shown} onclick={() => menu.toggle()}>
 			<Users size={19} />
+			{#if addressBook.presence}<PresenceDot mode={addressBook.presence} />{/if}
 			{#if worldHosting.knocking || addressBook.pending || addressBook.offer}<i aria-label={t(addressBook.offer ? 'worldCall.join.title' : addressBook.pending ? 'friends.pending' : 'worldCall.knock.title')}></i>{/if}
 		</button>
 		{#if menu.shown}
-			<section class:expanded={addressBook.adding || ['instances','profile','transfer'].includes(menu.page)} aria-label={t('worldCall.friends')}>
+			<section class:expanded={addressBook.adding || ['instances','profile'].includes(menu.page)} aria-label={t('worldCall.friends')}>
 				{#if addressBook.retired}
 					<p>{t('move.restart')}</p>
 				{:else if menu.page === 'profile'}
-					<ProfilePanel back={() => menu.page = 'friends'} transfer={() => menu.page = 'transfer'} />
-				{:else if menu.page === 'transfer'}
-					<TransferPanel back={() => menu.page = 'profile'} />
+					<ProfilePanel back={() => menu.page = 'friends'} />
 				{:else if menu.page === 'instances'}
-					<button class="back" onclick={() => menu.page = 'play'}><ArrowLeft size={17} />{t('transfer.pick')}</button>
+					<BackLink text={t('transfer.pick')} onclick={() => menu.leaveInstances()} />
 					{#each library.rows as row (row.rowId)}
 						<button onclick={() => menu.host(row.rowId)}>
 							<Box size={17} /><b>{displayName(row)}</b><ChevronRight size={15} />
 						</button>
 					{/each}
 				{:else if menu.page === 'play'}
-					<button class="back" onclick={() => menu.page = 'friends'}><ArrowLeft size={16} />{t('friends.play')}</button>
+					<BackLink text={t('friends.byLink')} onclick={() => menu.page = 'friends'} />
 					{#if host}<p>{host.label}</p>{/if}
 					{#if worldVisit.inside && worldVisit.line}
-						<p>{t('worldCall.line.visit')} {lineText(worldVisit.line)}</p>
+						<p>{t('worldCall.line.visit')} {lineText(worldVisit.line)}{worldVisit.slow ? `. ${t('worldCall.line.advice')}` : ''}</p>
 					{/if}
 					{#each menu.guests as guest (guest.id)}
 						<div class="guest"><i></i><b>{guest.nick}</b>{guest.line ? lineText(guest.line) : ''}</div>
@@ -82,11 +83,11 @@
 						<ChevronRight size={15} />
 					</button>
 				{:else}
-					<FriendsList close={() => menu.close()} edit={() => menu.page = 'profile'} />
+					<FriendsList close={() => menu.close()} edit={() => menu.page = 'profile'} play={(person) => menu.playWith(person)} />
 					{#if !addressBook.adding}
 						<button class="play" onclick={() => menu.page = 'play'}>
-							<Gamepad2 size={16} />
-							{host ? t('worldCall.card.manage') + ' · ' + menu.guests.length : t('friends.play')}
+							<Link size={16} />
+							{host ? t('worldCall.card.manage') + ' · ' + menu.guests.length : t('friends.byLink')}
 							<ChevronRight size={13} />
 						</button>
 					{/if}
@@ -94,7 +95,7 @@
 			</section>
 		{/if}
 	</div>
-	{#if voice.current}<VoiceBar />{/if}
+	{#if voice.phase === 'live'}<VoiceBar />{/if}
 {/if}
 
 <style>
@@ -116,7 +117,7 @@
 	}
 	button { cursor: pointer; }
 	button:hover, button:focus-visible { background: var(--ui-surface-hover); color: var(--ui-text-strong); }
-	.trigger { position: relative; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--ui-text); transition: background .15s, color .15s; }
+	.trigger { --dot-ring: var(--ui-rail); position: relative; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--ui-text); transition: background .15s, color .15s; }
 	.trigger i { position: absolute; top: 2px; right: 1px; box-shadow: 0 0 0 2px var(--ui-surface); }
 	.trigger[aria-expanded=true], .trigger:hover { color: var(--ui-accent); background: rgb(var(--ui-accent-rgb) / .2); }
 	strong { display: grid; place-items: center; }
@@ -138,7 +139,6 @@
 		box-shadow: 0 12px 32px rgb(0 0 0 / .24), 0 3px 8px rgb(0 0 0 / .12);
 	}
 	section.expanded { width: min(320px, 48vw); }
-	.back { color: var(--ui-text-strong); font-weight: 750; margin-bottom: 4px; }
 	.play { justify-content: center; gap: 7px; font-size: 13px; padding: 7px; }
 	p { margin: 0 9px 8px; font-size: 13px; overflow-wrap: anywhere; }
 	strong { width: 22px; color: var(--ui-accent); }

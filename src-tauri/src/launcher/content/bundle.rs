@@ -13,7 +13,7 @@ use crate::launcher::mod_requires;
 use crate::launcher::packs::{self, PackKind};
 
 use super::download::safe_file_name;
-use super::manifest::{InstalledEntry, load_manifest};
+use super::manifest::{InstalledEntry, load_manifest, save_manifest};
 use super::plan::{Plan, Planner, Shop, Skip, Skipped};
 use super::staging::{Staged, Staging};
 use super::target::InstanceTarget;
@@ -57,10 +57,70 @@ pub(crate) async fn gather<S: Shop>(shop: &S, order: &Order<'_>, progress: Progr
         job.sized(total);
     }
     let mut staging = Staging::open(order.game_dir)?;
+    fill(shop, order, &plan, &mut staging, progress).await?;
+    Ok((staging, plan.skipped))
+}
+
+pub(crate) struct Refused {
+    pub(crate) project: String,
+    pub(crate) why: String,
+}
+
+pub(crate) async fn gather_many<S: Shop>(
+    shop: &S,
+    game_dir: &Path,
+    target: &InstanceTarget,
+    projects: &[String],
+    progress: Progress<'_>,
+) -> Result<(Staging, Vec<Refused>), String> {
+    let manifest = load_manifest(game_dir);
+    let planner = Planner { shop, game_dir, target, manifest: &manifest };
+    let mut plans: Vec<(&String, Plan)> = Vec::new();
+    let mut refused: Vec<Refused> = Vec::new();
+    for project in projects {
+        let why = match planner.build(project, None).await {
+            Ok(plan) => match plan.skipped.iter().find(|s| s.why != Skip::AlreadyInstalled) {
+                Some(gap) => gap.explain(target, S::PLACE),
+                None => {
+                    plans.push((project, plan));
+                    continue;
+                }
+            },
+            Err(e) => e,
+        };
+        refused.push(Refused { project: project.clone(), why });
+    }
+    if plans.is_empty() {
+        return Err(refused.into_iter().next().map_or_else(|| "Ставить нечего".into(), |r| r.why));
+    }
+    let mut counted: HashSet<&str> = HashSet::new();
+    let sizes: Vec<u64> = plans
+        .iter()
+        .flat_map(|(_, plan)| plan.items.iter().filter(|i| !plan.is_ready(&i.pick.project)))
+        .filter(|i| counted.insert(&i.pick.project))
+        .map(|i| i.pick.size)
+        .collect();
+    if let (Some(job), false) = (jobs::current(), sizes.contains(&0)) {
+        job.sized(sizes.iter().sum());
+    }
+    let total = sizes.len();
+    let step = |done: usize, _: usize, name: &str| progress(done, total, name);
+    let mut staging = Staging::open(game_dir)?;
+    for (project, plan) in &plans {
+        let order = Order { game_dir, target, folder: "mods", project, version: None };
+        fill(shop, &order, plan, &mut staging, &step).await?;
+        if let Some(item) = staging.items.iter_mut().find(|i| i.key == **project) {
+            item.entry.dependency = false;
+        }
+    }
+    Ok((staging, refused))
+}
+
+async fn fill<S: Shop>(shop: &S, order: &Order<'_>, plan: &Plan, staging: &mut Staging, progress: Progress<'_>) -> Result<(), String> {
     let mut queue: VecDeque<String> = VecDeque::from([order.project.to_string()]);
     let mut seen: HashSet<String> = HashSet::new();
     while let Some(project) = queue.pop_front() {
-        if !seen.insert(project.clone()) {
+        if !seen.insert(project.clone()) || staging.holds(&project) {
             continue;
         }
         if plan.is_ready(&project) {
@@ -99,14 +159,12 @@ pub(crate) async fn gather<S: Shop>(shop: &S, order: &Order<'_>, progress: Progr
         });
         queue.extend(item.requires.iter().cloned());
     }
-    Ok((staging, plan.skipped))
+    Ok(())
 }
 
 pub(crate) async fn install<S: Shop>(app: &AppHandle, row_id: &str, shop: &S, order: &Order<'_>) -> Result<Vec<String>, String> {
-    let progress = |done: usize, total: usize, name: &str| {
-        console_bus::emit_progress(app, "content", done as u32, total as u32, console_bus::tr("progress.downloadingName", json!({ "name": name })));
-    };
-    let (mut staging, skipped) = gather(shop, order, &progress).await?;
+    let progress = announce(app);
+    let (staging, skipped) = gather(shop, order, &progress).await?;
     let mut notes: Vec<String> = Vec::new();
     for s in &skipped {
         let text = s.explain(order.target, S::PLACE);
@@ -115,6 +173,37 @@ pub(crate) async fn install<S: Shop>(app: &AppHandle, row_id: &str, shop: &S, or
             notes.push(text);
         }
     }
+    settle(app, row_id, order, staging, notes).await
+}
+
+pub(crate) async fn install_many<S: Shop>(
+    app: &AppHandle,
+    row_id: &str,
+    shop: &S,
+    game_dir: &Path,
+    target: &InstanceTarget,
+    projects: &[String],
+) -> Result<(Vec<String>, Vec<Refused>), String> {
+    let progress = announce(app);
+    let (staging, refused) = gather_many(shop, game_dir, target, projects, &progress).await?;
+    for r in &refused {
+        launcher_log::append_line(&format!("Установка набора в «{row_id}»: {} пропускаю — {}", r.project, r.why));
+    }
+    let order = Order { game_dir, target, folder: "mods", project: "", version: None };
+    let installed = settle(app, row_id, &order, staging, Vec::new()).await?;
+    let mut manifest = load_manifest(game_dir);
+    manifest.boosted.extend(installed.iter().cloned());
+    save_manifest(game_dir, &manifest)?;
+    Ok((installed, refused))
+}
+
+fn announce(app: &AppHandle) -> impl Fn(usize, usize, &str) + Send + Sync + '_ {
+    |done, total, name| {
+        console_bus::emit_progress(app, "content", done as u32, total as u32, console_bus::tr("progress.downloadingName", json!({ "name": name })));
+    }
+}
+
+async fn settle(app: &AppHandle, row_id: &str, order: &Order<'_>, mut staging: Staging, mut notes: Vec<String>) -> Result<Vec<String>, String> {
     if order.folder == "mods" {
         notes.extend(mod_requires::complete(app, order.game_dir, order.target, &mut staging).await?);
     }

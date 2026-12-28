@@ -1,18 +1,22 @@
 <script lang="ts">
-	import { Plus, Trash2 } from '@lucide/svelte';
+	import { CaretsToAxisDashedVertical, Plus, Trash2 } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { backdrop, pictureUrl } from '#lib/ui/backdrop.svelte.ts';
-	import { MAX_DIM, MIN_DIM, TURN_MINUTES } from '#lib/ui/backdrop.ts';
+	import { MAX_DIM, MIN_DIM, TURN_MINUTES, type TurnMinutes } from '#lib/ui/backdrop.ts';
 	import { errorText } from '#lib/ui/home/describe.ts';
-	import Segments from '#lib/ui/Segments.svelte';
+	import ConfirmDelete from '#lib/ui/ConfirmDelete.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import SettingsGroup from '#lib/ui/settings/tabs/SettingsGroup.svelte';
 	import Slider from '#lib/ui/Slider.svelte';
-	import Switch from '#lib/ui/Switch.svelte';
 	import { tip } from '#lib/ui/tooltip.ts';
 
 	let error = $state<string | null>(null);
-	const minutes = $derived(TURN_MINUTES.map((id) => ({ id, label: t('settings.backdrop.minutes', { n: id }) })));
+	let removing = $state<string | null>(null);
+	const turns = $derived<{ value: TurnMinutes | ''; label: string }[]>([
+		{ value: '', label: t('settings.backdrop.turnOff') },
+		...TURN_MINUTES.map((value) => ({ value, label: t('settings.backdrop.minutes', { n: value }) }))
+	]);
 
 	onMount(() => void backdrop.load());
 
@@ -42,17 +46,29 @@
 					aria-label={t('settings.backdrop.number', { n: i + 1 })}
 					onclick={() => backdrop.choose(file)}
 				>
-					<img src={pictureUrl(file)} alt="" loading="lazy" decoding="async" />
+					<img class:mirrored={backdrop.flipped.includes(file)} src={pictureUrl(file)} alt="" loading="lazy" decoding="async" />
 				</button>
-				<button
-					type="button"
-					class="ui-icon-btn bin"
-					aria-label={t('settings.backdrop.remove')}
-					use:tip={{ text: t('settings.backdrop.remove'), side: 'top' }}
-					onclick={() => void run(backdrop.remove(file))}
-				>
-					<Trash2 size={14} />
-				</button>
+				<div class="tools">
+					<button
+						type="button"
+						class="tool"
+						aria-label={t('settings.backdrop.flip')}
+						aria-pressed={backdrop.flipped.includes(file)}
+						use:tip={{ text: t('settings.backdrop.flip'), side: 'top' }}
+						onclick={() => backdrop.flip(file)}
+					>
+						<CaretsToAxisDashedVertical size={14} />
+					</button>
+					<button
+						type="button"
+						class="tool"
+						aria-label={t('settings.backdrop.remove')}
+						use:tip={{ text: t('settings.backdrop.remove'), side: 'top' }}
+						onclick={() => (removing = file)}
+					>
+						<Trash2 size={14} />
+					</button>
+				</div>
 			</div>
 		{/each}
 		<button type="button" class="picture picture--add" disabled={backdrop.busy} onclick={() => void run(backdrop.add(t('settings.backdrop.add')))}>
@@ -62,33 +78,55 @@
 	</div>
 	{#if error}<div class="ui-error" role="alert">{error}</div>{/if}
 	{#if backdrop.file}
-		<div class="more">
-			<span class="label">{t('settings.backdrop.dim')}</span>
-			<Slider
-				value={backdrop.dim}
-				min={MIN_DIM}
-				max={MAX_DIM}
-				step={5}
-				label={t('settings.backdrop.dim')}
-				valueText={`${backdrop.dim}%`}
-				tone="var(--ui-accent)"
-				oninput={(v) => (backdrop.dim = v)}
-				onchange={(v) => {
-					backdrop.dim = v;
-					backdrop.save();
-				}}
-			/>
-		</div>
-		{#if backdrop.files.length > 1}
-			<div class="more">
-				<Switch checked={backdrop.turning} hint={t('settings.backdrop.turnHint')} onchange={(on) => backdrop.turn(on)}>{t('settings.backdrop.turn')}</Switch>
-				{#if backdrop.turning}
-					<Segments items={minutes} value={backdrop.minutes} label={t('settings.backdrop.turn')} onpick={(m) => backdrop.every(m)} />
-				{/if}
+		<div class="tune">
+			<div class="line">
+				<span>{t('settings.backdrop.dim')}</span>
+				<div class="line__slider">
+					<Slider
+						slim
+						value={backdrop.dim}
+						min={MIN_DIM}
+						max={MAX_DIM}
+						step={5}
+						label={t('settings.backdrop.dim')}
+						valueText={`${backdrop.dim}%`}
+						tone="var(--ui-accent)"
+						oninput={(v) => (backdrop.dim = v)}
+						onchange={(v) => {
+							backdrop.dim = v;
+							backdrop.save();
+						}}
+					/>
+				</div>
+				<b>{backdrop.dim}%</b>
 			</div>
-		{/if}
+			{#if backdrop.files.length > 1}
+				<div class="line">
+					<span>{t('settings.backdrop.turn')}</span>
+					<div class="line__select">
+						<Select
+							value={backdrop.turning ? backdrop.minutes : ''}
+							options={turns}
+							label={t('settings.backdrop.turn')}
+							onchange={(m) => (m ? backdrop.every(m) : backdrop.turn(false))}
+						/>
+					</div>
+				</div>
+			{/if}
+		</div>
 	{/if}
 </SettingsGroup>
+
+{#if removing}
+	{@const file = removing}
+	<ConfirmDelete
+		above
+		title={t('settings.backdrop.removeTitle')}
+		text={t('settings.backdrop.removeText')}
+		onconfirm={() => void run(backdrop.remove(file))}
+		onclose={() => (removing = null)}
+	/>
+{/if}
 
 <style>
 	.pictures {
@@ -145,28 +183,79 @@
 		object-fit: cover;
 	}
 
-	.bin {
+	.picture img.mirrored {
+		transform: scaleX(-1);
+	}
+
+	.tools {
 		position: absolute;
 		top: 6px;
 		right: 6px;
+		display: flex;
+		border-radius: 8px;
 		background: var(--ui-surface);
 	}
 
-	.more {
-		display: flex;
-		flex-direction: column;
-		align-items: stretch;
-		gap: 8px;
-		margin-top: 14px;
-	}
-
-	.more > :global(.segments) {
-		align-self: flex-start;
-		max-width: 100%;
-	}
-
-	.label {
+	.tool {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 26px;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
 		color: var(--ui-text-soft);
+		cursor: pointer;
+	}
+
+	.tool:hover {
+		background: var(--ui-surface-hover);
+		color: var(--ui-text-strong);
+	}
+
+	.tool[aria-pressed='true'] {
+		color: var(--ui-accent);
+	}
+
+	.tune {
+		display: grid;
+		gap: 2px;
+		max-width: 420px;
+		margin-top: 12px;
+		padding: 6px 12px;
+		border-radius: var(--ui-radius);
+		background: var(--ui-surface-hover);
+	}
+
+	.line {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 38px;
+		color: var(--ui-text);
 		font-size: 13px;
+		font-weight: 600;
+	}
+
+	.line > span {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.line b {
+		width: 34px;
+		color: var(--ui-text-soft);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.line__slider {
+		flex: 0 0 150px;
+	}
+
+	.line__select {
+		flex: 0 0 118px;
 	}
 </style>

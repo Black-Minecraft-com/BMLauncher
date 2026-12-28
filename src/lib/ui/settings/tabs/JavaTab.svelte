@@ -5,6 +5,7 @@
 	import type { JavaRuntimes } from '#lib/ui/settings/javaRuntimes.svelte.ts';
 	import LaunchSettings from '#lib/ui/settings/LaunchSettings.svelte';
 	import type { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
+	import JavaByMajor from './java/JavaByMajor.svelte';
 	import JavaDownload from './java/JavaDownload.svelte';
 	import JavaDefaultPicker from './java/JavaDefaultPicker.svelte';
 	import JavaList from './java/JavaList.svelte';
@@ -17,6 +18,7 @@
 {#if sec === 'installed'}
 	<SettingsGroup>
 		<JavaDefaultPicker choice={java.preferred} />
+			<JavaByMajor choice={java.preferred} majors={java.known} />
 	</SettingsGroup>
 	<SettingsGroup title={t('settings.java.bundled')}>
 		<JavaList {java} />

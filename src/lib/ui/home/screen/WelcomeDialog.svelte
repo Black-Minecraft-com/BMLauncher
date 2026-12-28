@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Globe } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { flagSrc } from '#lib/i18n/flags.ts';
 	import { i18n, LOCALES, t } from '#lib/i18n/index.svelte.ts';
@@ -7,15 +8,25 @@
 	import Modal from '#lib/ui/Modal.svelte';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
+	import { solo } from '#lib/ui/storage/solo.svelte.ts';
 	import type { HomePrefs } from './homePrefs.svelte.ts';
 
 	let { prefs }: { prefs: HomePrefs } = $props();
 
 	let picking = $state(false);
 	let discord = $state(true);
+	let links = $state(true);
 
 	const language = $derived(LOCALES.find((l) => l.id === i18n.locale));
 	const flag = $derived(flagSrc(i18n.locale));
+	const asksLinks = $derived(solo.state?.links === 'ask');
+
+	onMount(() => void solo.load());
+
+	function go() {
+		if (asksLinks) void solo.setLinks(links);
+		prefs.answerDiscord(discord);
+	}
 </script>
 
 {#if prefs.ready && prefs.value.discordAsk}
@@ -37,8 +48,13 @@
 		<Switch checked={discord} onchange={(v) => (discord = v)} hint={t('home.hello.discordHint')}>
 			{t('home.hello.discord')}
 		</Switch>
+		{#if asksLinks}
+			<Switch checked={links} onchange={(v) => (links = v)} hint={t('solo.linksHint')}>
+				{t('solo.links')}
+			</Switch>
+		{/if}
 		{#snippet actions()}
-			<button type="button" class="ui-btn ui-btn--accent" onclick={() => prefs.answerDiscord(discord)}>{t('home.hello.go')}</button>
+			<button type="button" class="ui-btn ui-btn--accent" onclick={go}>{t('home.hello.go')}</button>
 		{/snippet}
 	</Modal>
 {/if}

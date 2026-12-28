@@ -6,6 +6,8 @@ use serde_json::Value;
 
 const LOG_LIMIT: u64 = 512 * 1024;
 const MOD_SAMPLE: usize = 48;
+const YEAR_VERSIONS: u32 = 26;
+const LAST_YEAR: u32 = 39;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Loader {
@@ -67,6 +69,28 @@ impl GameProfile {
         })
     }
 
+    pub fn from_launch_id(id: &str) -> Self {
+        let split = id.rsplit_once('-').and_then(|(game, tail)| {
+            let loader = Loader::parse(tail).filter(|l| l.as_str() == tail)?;
+            Some((game, loader))
+        });
+        match split {
+            Some((game, loader)) => Self::new(Some(game.into()), Some(loader), None),
+            None => Self::new(Some(id.into()), None, None),
+        }
+    }
+
+    pub fn title(&self) -> String {
+        let loader = match self.loader {
+            Some(Loader::Fabric) => "Fabric",
+            Some(Loader::Quilt) => "Quilt",
+            Some(Loader::Forge) => "Forge",
+            Some(Loader::NeoForge) => "NeoForge",
+            None => "Minecraft",
+        };
+        format!("{loader} {}", self.game_version.as_deref().unwrap_or_default()).trim().to_string()
+    }
+
     pub fn fill_from(mut self, game_dir: &Path) -> Self {
         if self.game_version.is_some() {
             return self;
@@ -106,10 +130,20 @@ impl GameProfile {
         }
         if let Some(json) = &json {
             if let Some((loader, version)) = loader_from_libraries(json) {
-                return Self::new(parent.or_else(|| Some(id.into())), Some(loader), Some(version));
+                let game = parent.or_else(|| merged_game_version(versions_dir, id)).unwrap_or_else(|| id.into());
+                return Self::new(Some(game), Some(loader), Some(version));
             }
         }
-        Self::new(Some(parent.unwrap_or_else(|| id.into())), None, None)
+        let Some(parent) = parent else {
+            let merged = id.contains(' ').then(|| merged_game_version(versions_dir, id)).flatten();
+            let loader = merged.as_ref().and_then(|_| Loader::parse(id));
+            return Self::new(Some(merged.unwrap_or_else(|| id.into())), loader, None);
+        };
+        let above = read_version_json(versions_dir, &parent).is_some_and(|j| j["inheritsFrom"].as_str().is_some_and(|p| p != id && p != parent));
+        if above {
+            return Self::from_version_id(&parent, versions_dir);
+        }
+        Self::new(Some(parent), Loader::parse(id), None)
     }
 }
 
@@ -118,7 +152,7 @@ fn read_version_json(versions_dir: &Path, id: &str) -> Option<Value> {
     serde_json::from_str(&raw).ok()
 }
 
-fn loader_from_libraries(json: &Value) -> Option<(Loader, String)> {
+pub fn loader_from_libraries(json: &Value) -> Option<(Loader, String)> {
     for lib in json["libraries"].as_array()? {
         let Some(name) = lib["name"].as_str() else { continue };
         let mut parts = name.split(':');
@@ -139,7 +173,45 @@ fn neoforge_game_version(nv: &str) -> Option<String> {
     let mut it = nv.split('.');
     let major: u32 = it.next()?.parse().ok()?;
     let minor: u32 = it.next()?.parse().ok()?;
+    if major >= YEAR_VERSIONS {
+        let patch = it.next().and_then(|p| p.parse::<u32>().ok()).filter(|p| *p > 0);
+        return Some(patch.map_or_else(|| format!("{major}.{minor}"), |p| format!("{major}.{minor}.{p}")));
+    }
     Some(if minor == 0 { format!("1.{major}") } else { format!("1.{major}.{minor}") })
+}
+
+fn starts_with_year(bytes: &[u8]) -> bool {
+    let [a, b, b'.', c, ..] = bytes else { return false };
+    if !a.is_ascii_digit() || !b.is_ascii_digit() || !c.is_ascii_digit() {
+        return false;
+    }
+    (YEAR_VERSIONS..=LAST_YEAR).contains(&(u32::from(a - b'0') * 10 + u32::from(b - b'0')))
+}
+
+fn merged_game_version(versions_dir: &Path, id: &str) -> Option<String> {
+    jar_game_version(versions_dir, id).or_else(|| version_token(id))
+}
+
+pub fn jar_game_version(versions_dir: &Path, id: &str) -> Option<String> {
+    let named = jar_version(versions_dir, id)?["id"].as_str()?.split(" / ").next()?.trim().to_string();
+    (!named.is_empty()).then_some(named)
+}
+
+pub fn world_version(versions_dir: &Path, id: &str) -> Option<i64> {
+    jar_version(versions_dir, id)?["world_version"].as_i64()
+}
+
+fn jar_version(versions_dir: &Path, id: &str) -> Option<Value> {
+    let file = std::fs::File::open(versions_dir.join(id).join(format!("{id}.jar"))).ok()?;
+    let mut archive = zip::ZipArchive::new(file).ok()?;
+    serde_json::from_str(&read_entry(&mut archive, "version.json")?).ok()
+}
+
+pub fn legacy_mod_version(jar: &Path) -> Option<String> {
+    let mut archive = zip::ZipArchive::new(std::fs::File::open(jar).ok()?).ok()?;
+    let json: Value = serde_json::from_str(&read_entry(&mut archive, "mcmod.info")?).ok()?;
+    let list = json.as_array().or_else(|| json["modList"].as_array())?;
+    list.iter().filter_map(|m| m["mcversion"].as_str()).find_map(version_token)
 }
 
 pub fn version_token(s: &str) -> Option<String> {
@@ -147,8 +219,9 @@ pub fn version_token(s: &str) -> Option<String> {
     let mut i = 0;
     while i + 2 < bytes.len() {
         let boundary = i == 0 || !bytes[i - 1].is_ascii_digit() && bytes[i - 1] != b'.';
-        if boundary && bytes[i] == b'1' && bytes[i + 1] == b'.' && bytes[i + 2].is_ascii_digit() {
-            let mut end = i + 2;
+        let classic = bytes[i] == b'1' && bytes[i + 1] == b'.' && bytes[i + 2].is_ascii_digit();
+        if boundary && (classic || starts_with_year(&bytes[i..])) {
+            let mut end = i + 1;
             while end < bytes.len() && (bytes[end].is_ascii_digit() || bytes[end] == b'.') {
                 end += 1;
             }
@@ -268,7 +341,7 @@ fn read_entry(archive: &mut zip::ZipArchive<std::fs::File>, name: &str) -> Optio
 
 fn exact_bound(range: &str) -> Option<String> {
     let s = range.trim();
-    let starts_ok = s.starts_with(['~', '=', '[', '1']) || s.starts_with(">=");
+    let starts_ok = s.starts_with(['~', '=', '[', '1', '2', '3']) || s.starts_with(">=");
     starts_ok.then(|| version_token(s)).flatten()
 }
 
@@ -327,6 +400,9 @@ mod tests {
         assert_eq!(version_token("~1.20.1").as_deref(), Some("1.20.1"));
         assert_eq!(version_token("[1.20.1,1.21)").as_deref(), Some("1.20.1"));
         assert_eq!(version_token("0.15.7"), None);
+        assert_eq!(version_token("~26.4.1").as_deref(), Some("26.4.1"));
+        assert_eq!(version_token("47.2.0"), None);
+        assert_eq!(version_token("26.1.0.5"), None);
         assert!(is_game_version("1.21"));
         assert!(!is_game_version("21.1.77"));
         assert_eq!(exact_bound("<1.20"), None);

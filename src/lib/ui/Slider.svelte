@@ -17,6 +17,7 @@
 		segments = [],
 		ticks = [],
 		free = false,
+		slim = false,
 		disabled = false,
 		oninput,
 		onchange
@@ -33,6 +34,7 @@
 		segments?: Segment[];
 		ticks?: Tick[];
 		free?: boolean;
+		slim?: boolean;
 		disabled?: boolean;
 		oninput: (value: number) => void;
 		onchange: (value: number) => void;
@@ -100,7 +102,7 @@
 	}
 </script>
 
-<div class="slider" class:slider--free={free} class:slider--disabled={disabled} class:slider--dragging={dragging} style:--tone={tone}>
+<div class="slider" class:slider--free={free} class:slider--slim={slim} class:slider--disabled={disabled} class:slider--dragging={dragging} style:--tone={tone}>
 	<div
 		class="slider__hit"
 		role="slider"
@@ -144,18 +146,20 @@
 			</div>
 			{#if !free}
 				<span class="slider__thumb" style:left="{percent(value)}%">
-					<span class="slider__bubble">{valueText}</span>
+					{#if !slim}<span class="slider__bubble">{valueText}</span>{/if}
 				</span>
 			{/if}
 		</div>
 	</div>
-	<div class="slider__scale" aria-hidden="true">
-		{#each ticks as tick (tick.at)}
-			{#if tick.label}
-				<span class="slider__tick" style:left="{percent(tick.at)}%">{tick.label}</span>
-			{/if}
-		{/each}
-	</div>
+	{#if !slim}
+		<div class="slider__scale" aria-hidden="true">
+			{#each ticks as tick (tick.at)}
+				{#if tick.label}
+					<span class="slider__tick" style:left="{percent(tick.at)}%">{tick.label}</span>
+				{/if}
+			{/each}
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -289,6 +293,29 @@
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		transform: translateX(-50%);
+	}
+
+	.slider--slim {
+		padding: 0 8px;
+	}
+
+	.slider--slim .slider__rail {
+		height: 6px;
+	}
+
+	.slider--slim .slider__track {
+		border-radius: 3px;
+	}
+
+	.slider--slim .slider__thumb {
+		width: 16px;
+		height: 16px;
+		border-width: 3px;
+	}
+
+	.slider--slim .slider__hit:is(:hover, :focus-visible) .slider__thumb,
+	.slider--slim.slider--dragging .slider__thumb {
+		transform: translate(-50%, -50%);
 	}
 
 	.slider--free {

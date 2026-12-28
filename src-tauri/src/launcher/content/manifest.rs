@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -37,12 +37,15 @@ pub(crate) struct ContentManifest {
     pub(crate) projects: HashMap<String, InstalledEntry>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(crate) aliases: HashMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) boosted: BTreeSet<String>,
 }
 
 impl ContentManifest {
     pub(crate) fn put(&mut self, key: String, entry: InstalledEntry) {
         self.forget_file(&entry.folder, &entry.file_name, Some(&key));
         self.aliases.remove(&key);
+        self.boosted.remove(&key);
         self.projects.insert(key, entry);
     }
 

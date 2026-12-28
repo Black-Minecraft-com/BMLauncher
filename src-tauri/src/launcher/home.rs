@@ -1,10 +1,12 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use crate::launcher::nick_gen;
 use crate::launcher::paths;
 use crate::launcher::retreat::Retreat;
 use serde::{Deserialize, Serialize};
+
+const JAVA_FOR: &str = "javaFor.";
 
 #[inline]
 fn default_true() -> bool {
@@ -35,6 +37,8 @@ pub struct HomePersist {
     pub use_custom_java: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_java_executable: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub java_by_major: BTreeMap<u32, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub java_vendor: Option<String>,
     #[serde(default)]
@@ -104,6 +108,7 @@ impl Default for HomePersist {
             minecraft_directory: None,
             use_custom_java: false,
             custom_java_executable: None,
+            java_by_major: BTreeMap::new(),
             java_vendor: None,
             discord_rich_presence_disabled: false,
             discord_ask: false,
@@ -218,6 +223,13 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         .filter(|s| !s.trim().is_empty())
         .map(|s| paths::normalize_path_str(s.trim()));
 
+    let java_by_major = map
+        .iter()
+        .filter_map(|(key, path)| Some((key.strip_prefix(JAVA_FOR)?.parse().ok()?, path.trim())))
+        .filter(|(_, path)| !path.is_empty())
+        .map(|(major, path)| (major, paths::normalize_path_str(path)))
+        .collect();
+
     let java_vendor = map
         .get("javaVendor")
         .map(|s| s.trim().to_string())
@@ -322,6 +334,7 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         minecraft_directory,
         use_custom_java,
         custom_java_executable,
+        java_by_major,
         java_vendor,
         discord_rich_presence_disabled,
         discord_ask,
@@ -365,6 +378,9 @@ fn persist_to_properties_lines(h: &HomePersist) -> Vec<String> {
         if !p.is_empty() {
             lines.push(format!("customJavaExecutable={}", escape_prop_value(p)));
         }
+    }
+    for (major, path) in h.java_by_major.iter().filter(|(_, path)| !path.trim().is_empty()) {
+        lines.push(format!("{JAVA_FOR}{major}={}", escape_prop_value(path)));
     }
     if let Some(ref v) = h.java_vendor {
         if !v.is_empty() {
@@ -671,6 +687,20 @@ mod tests {
         fresh.discord_rich_presence_disabled = false;
         let answered = reload(&fresh);
         assert!(!answered.discord_ask && !answered.discord_rich_presence_disabled);
+    }
+
+    #[test]
+    fn java_for_each_version_survives_a_restart() {
+        let mut home = persist_from_map(HashMap::new());
+        assert!(home.java_by_major.is_empty());
+        let path = if cfg!(windows) { r"C:\Java=new\jdk-17\bin\java.exe" } else { "/opt/java=new/jdk-17/bin/java" };
+        home.java_by_major.insert(17, path.into());
+        home.java_by_major.insert(21, " ".into());
+        let again = reload(&home);
+        assert_eq!(again.java_by_major.len(), 1);
+        assert_eq!(again.java_by_major[&17], paths::normalize_path_str(path));
+        let sent: HomePersist = serde_json::from_value(serde_json::to_value(&again).unwrap()).unwrap();
+        assert_eq!(sent.java_by_major, again.java_by_major);
     }
 
     #[test]

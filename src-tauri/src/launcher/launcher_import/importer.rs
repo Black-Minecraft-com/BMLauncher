@@ -1,10 +1,13 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-use super::found::FoundInstance;
+use super::found::{FoundInstance, LauncherKind, Share};
+use super::planted::drop_planted;
+use super::Places;
 use crate::launcher::console_bus::{self, ProgressVariant};
 use crate::launcher::file_copy::{CancelToken, CopyPlan, CANCELLED};
 use crate::launcher::game_options::same_dir;
@@ -43,6 +46,20 @@ const SKIP_TOP: &[&str] = &[
     "usercache.json",
 ];
 
+const TLAUNCHER_TOP: &[&str] = &["backup", "tlloader"];
+
+fn tlauncher_leftover(source: &Path) -> impl Fn(&str) -> bool {
+    let theirs = ["TlauncherProfiles.json", "TLauncherAdditional.json"].iter().any(|n| source.join(n).is_file());
+    let own = source.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let start: String = own.chars().take(12).collect();
+    move |name: &str| {
+        let version_file = [".jar", ".json"].iter().any(|x| name.strip_suffix(x) == Some(own.as_str()));
+        theirs && (version_file || TLAUNCHER_TOP.contains(&name) || name.ends_with(".zip") && name.starts_with(&start) || name.starts_with("tempoptifinestore") || name.starts_with("worlds-"))
+    }
+}
+
+const ONCE_TOP: &[&str] = &["screenshots", "replay_recordings", "replay_videos"];
+
 static RUNNING: Mutex<Option<CancelToken>> = Mutex::new(None);
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,6 +69,7 @@ pub struct ImportOutcome {
     pub name: String,
     pub row_id: Option<String>,
     pub error: Option<String>,
+    pub planted: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -99,6 +117,41 @@ pub fn cancel() {
     }
 }
 
+pub(super) fn plan(source: &Path, target: &Path, share: Option<Share>, again: bool, token: &CancelToken) -> Result<CopyPlan, String> {
+    let root = source.to_path_buf();
+    let mods = source.join("mods");
+    let saves = source.join("saves");
+    let guard: Vec<PathBuf> = home::load_home()
+        .ok()
+        .and_then(|h| paths::resolve_minecraft_data_root(h.minecraft_directory.as_deref()).ok())
+        .map(|root| vec![root.join("home"), root.join("versions"), root.join("libraries")])
+        .unwrap_or_default();
+    let target_dir = target.to_path_buf();
+    let leftover = tlauncher_leftover(source);
+    let skip = move |p: &Path| {
+        let name = p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        if name.ends_with(".part") {
+            return true;
+        }
+        let top = p.parent().is_some_and(|parent| parent == root);
+        if top && (SKIP_TOP.contains(&name.as_str()) || name.starts_with("launcher_") || name.starts_with("tlauncher") || name.ends_with(".log") || leftover(&name)) {
+            return true;
+        }
+        if let Some(share) = &share {
+            let real = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let parent = p.parent();
+            let foreign = (parent == Some(mods.as_path()) && !share.has_mod(&real)) || (parent == Some(saves.as_path()) && !share.worlds.contains(&real));
+            if foreign || top && (name == "home" || again && ONCE_TOP.contains(&name.as_str())) {
+                return true;
+            }
+        }
+        p.is_dir() && (same_dir(p, &target_dir) || guard.iter().any(|g| same_dir(p, g)))
+    };
+    let mut plan = CopyPlan::new();
+    plan.add_tree(source, target, &skip, token)?;
+    Ok(plan)
+}
+
 struct Importer<'a> {
     app: &'a AppHandle,
     token: CancelToken,
@@ -117,31 +170,7 @@ impl Importer<'_> {
         console_bus::emit_progress_with_variant(self.app, PHASE, permille, 1000, console_bus::tr(key, params), variant);
     }
 
-    fn plan(&self, source: &Path, target: &Path) -> Result<CopyPlan, String> {
-        let root = source.to_path_buf();
-        let guard: Vec<PathBuf> = home::load_home()
-            .ok()
-            .and_then(|h| paths::resolve_minecraft_data_root(h.minecraft_directory.as_deref()).ok())
-            .map(|root| vec![root.join("home"), root.join("versions"), root.join("libraries")])
-            .unwrap_or_default();
-        let target_dir = target.to_path_buf();
-        let skip = move |p: &Path| {
-            let name = p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-            if name.ends_with(".part") {
-                return true;
-            }
-            let top = p.parent().is_some_and(|parent| parent == root);
-            if top && (SKIP_TOP.contains(&name.as_str()) || name.starts_with("launcher_") || name.ends_with(".log")) {
-                return true;
-            }
-            p.is_dir() && (same_dir(p, &target_dir) || guard.iter().any(|g| same_dir(p, g)))
-        };
-        let mut plan = CopyPlan::new();
-        plan.add_tree(source, target, &skip, &self.token)?;
-        Ok(plan)
-    }
-
-    async fn import_one(&self, item: &FoundInstance, index: usize) -> Result<String, String> {
+    async fn import_one(&self, item: &FoundInstance, index: usize, again: bool) -> Result<(String, Vec<String>), String> {
         self.token.check()?;
         let vid = item
             .launch_id
@@ -156,17 +185,18 @@ impl Importer<'_> {
         self.token.check()?;
         let (row_id, target) = instances::create_empty_copy(&vid, &item.name, None)?;
         let _row = jobs::hold(jobs::row_key(&row_id)).await?;
-        let copied = self.copy(item, index, &target).await;
+        let copied = self.copy(item, index, &target, again).await;
         if let Err(e) = copied {
             let _ = instances::delete_row(row_id);
             return Err(e);
         }
+        let planted = if item.launcher == LauncherKind::Tlauncher { drop_planted(&item.game_dir, &target) } else { Vec::new() };
         super::write_marker(&target, item);
-        Ok(row_id)
+        Ok((row_id, planted))
     }
 
-    async fn copy(&self, item: &FoundInstance, index: usize, target: &Path) -> Result<(), String> {
-        let plan = self.plan(&item.game_dir, target)?;
+    async fn copy(&self, item: &FoundInstance, index: usize, target: &Path, again: bool) -> Result<(), String> {
+        let plan = plan(&item.game_dir, target, item.share.clone(), again, &self.token)?;
         let size = plan.total_bytes();
         let app = self.app.clone();
         let token = self.token.clone();
@@ -180,8 +210,29 @@ impl Importer<'_> {
     }
 }
 
-pub async fn run(app: &AppHandle, ids: Vec<String>) -> Result<ImportReport, String> {
-    let items = super::lookup(&ids);
+pub(super) fn settle(items: Vec<FoundInstance>, places: &Places) -> Vec<FoundInstance> {
+    let (unsure, mut out): (Vec<_>, Vec<_>) = items.into_iter().partition(|i| !i.homes.is_empty());
+    for item in unsure {
+        let Some(place) = places.get(&item.id).filter(|p| item.homes.contains(p)) else {
+            out.push(item);
+            continue;
+        };
+        let host = out.iter_mut().find(|o| o.game_dir == item.game_dir && o.launch_id.as_ref() == Some(place) && o.share.is_some());
+        match (host, &item.share) {
+            (Some(host), Some(extra)) => {
+                if let Some(share) = host.share.as_mut() {
+                    share.absorb(extra);
+                }
+                host.also.push(item.id.clone());
+            }
+            _ => out.push(item.clone().placed(place)),
+        }
+    }
+    out
+}
+
+pub async fn run(app: &AppHandle, ids: Vec<String>, places: Places) -> Result<ImportReport, String> {
+    let items = settle(super::lookup(&ids), &places);
     if items.is_empty() {
         return Err("Не выбрано ни одной сборки".into());
     }
@@ -189,20 +240,25 @@ pub async fn run(app: &AppHandle, ids: Vec<String>) -> Result<ImportReport, Stri
     let importer = Importer { app, token: token.clone(), total: items.len() };
     let mut outcomes = Vec::new();
     let mut cancelled = false;
+    let mut visited: HashSet<PathBuf> = HashSet::new();
     for (index, item) in items.iter().enumerate() {
-        let result = importer.import_one(item, index).await;
+        let result = importer.import_one(item, index, visited.contains(&item.game_dir)).await;
+        if result.is_ok() {
+            visited.insert(item.game_dir.clone());
+        }
         let stopped = token.is_cancelled() || matches!(&result, Err(e) if e == CANCELLED);
-        let (row_id, error) = match result {
-            Ok(row) => (Some(row), None),
-            Err(e) => (None, Some(e)),
+        let (row_id, error, planted) = match result {
+            Ok((row, planted)) => (Some(row), None, planted),
+            Err(e) => (None, Some(e), Vec::new()),
         };
-        outcomes.push(ImportOutcome { id: item.id.clone(), name: item.name.clone(), row_id, error });
+        outcomes.extend(item.also.iter().map(|id| ImportOutcome { id: id.clone(), name: item.name.clone(), row_id: row_id.clone(), error: None, planted: Vec::new() }));
+        outcomes.push(ImportOutcome { id: item.id.clone(), name: item.name.clone(), row_id, error, planted });
         if stopped {
             cancelled = true;
             break;
         }
     }
-    let ok = outcomes.iter().filter(|o| o.row_id.is_some()).count();
+    let ok = outcomes.iter().filter_map(|o| o.row_id.as_ref()).collect::<HashSet<_>>().len();
     let (key, variant) = match (cancelled, ok) {
         (true, _) => ("progress.importCancelled", ProgressVariant::Success),
         (false, 0) => ("progress.importFailed", ProgressVariant::Error),

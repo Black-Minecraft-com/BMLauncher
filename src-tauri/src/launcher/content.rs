@@ -23,7 +23,7 @@ pub use download::save_version_file;
 pub(crate) use gone::{forget_gone, gone_mods, gone_offer};
 pub use gone::GoneOffer;
 pub use install::{enable_resource_pack, install_version, remove};
-pub(crate) use install::{required_links, required_projects, to_trash};
+pub(crate) use install::{has_release, install_set, required_links, required_projects, to_trash};
 pub(crate) use manifest::{ContentManifest, InstalledEntry, load_manifest, record_updated_file, save_manifest};
 pub use manifest::{InstalledProject, installed_details, installed_projects};
 pub(crate) use plan::{Link, Miss, Pick, Shop};

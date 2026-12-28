@@ -4,15 +4,19 @@ import { ringUntilAnswered } from './knockSound.ts';
 import { VoiceAudio } from './VoiceAudio.ts';
 
 type Person = { id: string; name: string };
-export type Caller = { token: string; person: Person };
-type VoiceEvent = 'live' | 'end' | { audio: number[] };
+export type Caller = { token: string; person: Person; direct: boolean };
+type VoiceEvent = 'live' | 'end' | { audio: number[] } | { direct: boolean };
+
+const HIDDEN = 'bm-voice-hidden';
 
 class VoiceCall {
-	phase = $state<'idle' | 'ringing' | 'dialing' | 'live'>('idle');
+	phase = $state<'idle' | 'asking' | 'ringing' | 'dialing' | 'live'>('idle');
 	current = $state.raw<Caller | null>(null);
 	muted = $state(true);
 	changing = $state(false);
 	error = $state('');
+	straight = $state(false);
+	hidden = $state(globalThis.localStorage?.getItem(HIDDEN) === '1');
 	private audio?: VoiceAudio;
 	private silence?: () => void;
 	private previous = '';
@@ -29,10 +33,23 @@ class VoiceCall {
 		this.silence = ringUntilAnswered();
 	}
 
-	async start(person?: Person) {
-		if (person ? this.phase !== 'idle' : this.phase !== 'ringing') return;
-		const caller = person ? { person, token: crypto.randomUUID() } : this.current;
-		if (!caller) return;
+	hide(on: boolean) {
+		this.hidden = on;
+		localStorage.setItem(HIDDEN, on ? '1' : '0');
+	}
+
+	ask(person: Person) {
+		if (this.phase !== 'idle') return;
+		this.error = '';
+		this.current = { person, token: crypto.randomUUID(), direct: true };
+		this.phase = 'asking';
+	}
+
+	async start() {
+		const outgoing = this.phase === 'asking';
+		const caller = this.current;
+		if (!caller || (!outgoing && this.phase !== 'ringing')) return;
+		const hidden = this.hidden;
 		this.silence?.();
 		this.current = caller;
 		this.phase = 'dialing';
@@ -54,14 +71,15 @@ class VoiceCall {
 			if (!active()) return;
 			if (event === 'live') this.phase = 'live';
 			else if (event === 'end') {
-				if (!person || this.phase === 'live') this.reset();
-			} else this.audio?.receive(event.audio);
+				if (!outgoing || this.phase === 'live') this.reset();
+			} else if ('direct' in event) this.straight = event.direct;
+			else this.audio?.receive(event.audio);
 		};
 		try {
-			if (person) {
-				await invoke('voice_start', { id: person.id, token, events });
+			if (outgoing) {
+				await invoke('voice_start', { id: caller.person.id, token, hidden, events });
 				if (active()) this.reset();
-			} else await invoke('voice_accept', { token, events });
+			} else await invoke('voice_accept', { token, hidden, events });
 		} catch (error) {
 			if (active()) this.end(String(error) === 'voice.busy' ? 'voice.busy' : 'voice.failed');
 		}
@@ -111,6 +129,7 @@ class VoiceCall {
 		this.phase = 'idle';
 		this.changing = false;
 		this.muted = true;
+		this.straight = false;
 		this.error = '';
 	}
 }

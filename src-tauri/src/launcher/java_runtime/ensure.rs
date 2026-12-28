@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::launcher::console_bus;
 use crate::launcher::home::HomePersist;
@@ -88,21 +88,44 @@ pub async fn ensure_java_for_version_manifest(
     Ok((p, req_java))
 }
 
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JavaSwap {
+    row_id: String,
+    reason: &'static str,
+    found: Option<u32>,
+    used: Option<u32>,
+}
+
 struct JavaChoice {
     exe: PathBuf,
     scope: &'static str,
 }
 
 impl JavaChoice {
-    fn for_launch(home: &HomePersist, prefs: &InstancePrefs, intel: bool) -> Option<Self> {
+    fn for_launch(home: &HomePersist, prefs: &InstancePrefs, want: Option<u32>, intel: bool) -> Option<Self> {
         if let Some(path) = prefs.java_path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
             return Some(Self { exe: path.into(), scope: "для сборки" });
         }
-        if prefs.java_auto || !home.use_custom_java || intel {
+        if prefs.java_auto || intel {
+            return None;
+        }
+        if let Some(exe) = want.and_then(|want| Self::for_major(home, want)) {
+            return Some(Self { exe, scope: "для этой версии" });
+        }
+        if !home.use_custom_java {
             return None;
         }
         let exe = PathBuf::from(home.custom_java_executable.as_deref()?.trim());
         java_resolve::is_java_executable(&exe).then_some(Self { exe, scope: "по умолчанию" })
+    }
+
+    fn for_major(home: &HomePersist, want: u32) -> Option<PathBuf> {
+        let last = pick_vendor_major(home, want).1.max(want);
+        home.java_by_major
+            .range(want..=last)
+            .map(|(_, path)| PathBuf::from(path.trim()))
+            .find(|exe| java_resolve::is_java_executable(exe))
     }
 }
 
@@ -135,26 +158,36 @@ pub async fn ensure_java_for_launch(
     ));
 
     let intel = needs_intel_java(ver);
-    if let Some(JavaChoice { exe, scope }) = JavaChoice::for_launch(home, &prefs, intel) {
-        match java_resolve::check_java(&exe) {
-            Ok(m) if java_resolve::fits(m, &req_java) => {
+    let want = java_resolve::native_major(&req_java, &main_preview).or_else(|| java_resolve::requirement_floor(&req_java));
+    let mut swap: Option<(&'static str, Option<u32>)> = None;
+    if let Some(JavaChoice { exe, scope }) = JavaChoice::for_launch(home, &prefs, want, intel) {
+        let checked = java_resolve::check_java(&exe);
+        let misfit = checked.ok().and_then(|m| java_resolve::misfit(m, &req_java, &main_preview));
+        match checked {
+            Ok(m) if misfit.is_none() => {
                 crate::launcher::launcher_log::append_line(&format!(
                     "Java: {scope} выбрана Java {m} ({}), запускаю на ней",
                     exe.display()
                 ));
                 return Ok((exe, req_java, JavaSource::Chosen));
             }
-            Ok(m) => console_bus::push(
-                app,
-                format!(
-                    "Выбранная {scope} Java {m} не подходит (нужна {}), беру Java лаунчера",
-                    java_resolve::requirement_summary(&req_java)
-                ),
-            ),
-            Err(problem) => console_bus::push(
-                app,
-                format!("Выбранная {scope} Java ({}) не годится: {}, беру Java лаунчера", exe.display(), problem.code()),
-            ),
+            Ok(m) => {
+                swap = misfit.map(|reason| (reason, Some(m)));
+                console_bus::push(
+                    app,
+                    format!(
+                        "Выбранная {scope} Java {m} не подходит (нужна {}), беру Java лаунчера",
+                        java_resolve::requirement_summary(&req_java)
+                    ),
+                );
+            }
+            Err(problem) => {
+                swap = Some((problem.code(), None));
+                console_bus::push(
+                    app,
+                    format!("Выбранная {scope} Java ({}) не годится: {}, беру Java лаунчера", exe.display(), problem.code()),
+                );
+            }
         }
     }
 
@@ -165,6 +198,10 @@ pub async fn ensure_java_for_launch(
         ensure_rosetta(app).await?;
     }
     let p = resolve_or_install(app, home, &req_java, &main_preview, intel, "launch").await?;
+    if let Some((reason, found)) = swap {
+        let used = java_resolve::check_java(&p).ok();
+        let _ = app.emit("java-swapped", JavaSwap { row_id: row_id.to_string(), reason, found, used });
+    }
     let source = java_resolve::source_of(&p);
     Ok((p, req_java, source))
 }
@@ -178,23 +215,46 @@ mod choice_tests {
         let global = if cfg!(windows) { "C:/jdk/bin/java.exe" } else { "/opt/jdk/bin/java" };
         let mut home = HomePersist { custom_java_executable: Some(global.into()), ..Default::default() };
         let mut prefs = InstancePrefs::default();
-        assert!(JavaChoice::for_launch(&home, &prefs, false).is_none());
+        assert!(JavaChoice::for_launch(&home, &prefs, Some(21), false).is_none());
         home.use_custom_java = true;
-        assert_eq!(JavaChoice::for_launch(&home, &prefs, false).unwrap().exe, PathBuf::from(global));
-        assert!(JavaChoice::for_launch(&home, &prefs, true).is_none());
+        assert_eq!(JavaChoice::for_launch(&home, &prefs, Some(21), false).unwrap().exe, PathBuf::from(global));
+        assert!(JavaChoice::for_launch(&home, &prefs, Some(21), true).is_none());
         prefs.java_path = Some("own-java".into());
-        assert_eq!(JavaChoice::for_launch(&home, &prefs, false).unwrap().exe, PathBuf::from("own-java"));
+        assert_eq!(JavaChoice::for_launch(&home, &prefs, Some(21), false).unwrap().exe, PathBuf::from("own-java"));
         prefs.java_path = None;
         prefs.java_auto = true;
-        assert!(JavaChoice::for_launch(&home, &prefs, false).is_none());
+        assert!(JavaChoice::for_launch(&home, &prefs, Some(21), false).is_none());
         let json = serde_json::to_value(&prefs).unwrap();
         assert_eq!(json["javaAuto"], true);
     }
 
     #[test]
+    fn each_version_gets_its_own_file() {
+        let file = |name: &str| if cfg!(windows) { format!("C:/{name}/bin/java.exe") } else { format!("/opt/{name}/bin/java") };
+        let mut home = HomePersist { use_custom_java: true, custom_java_executable: Some(file("any")), ..Default::default() };
+        home.java_by_major.insert(17, file("seventeen"));
+        home.java_by_major.insert(25, file("twentyfive"));
+        let mut prefs = InstancePrefs::default();
+        let pick = |home: &HomePersist, prefs: &InstancePrefs, want| JavaChoice::for_launch(home, prefs, Some(want), false).map(|c| c.exe);
+        assert_eq!(pick(&home, &prefs, 17), Some(file("seventeen").into()));
+        assert_eq!(pick(&home, &prefs, 16), Some(file("seventeen").into()));
+        assert_eq!(pick(&home, &prefs, 25), Some(file("twentyfive").into()));
+        assert_eq!(pick(&home, &prefs, 21), Some(file("any").into()));
+        assert_eq!(pick(&home, &prefs, 8), Some(file("any").into()));
+        home.use_custom_java = false;
+        assert_eq!(pick(&home, &prefs, 17), Some(file("seventeen").into()));
+        assert_eq!(pick(&home, &prefs, 21), None);
+        assert!(JavaChoice::for_launch(&home, &prefs, Some(17), true).is_none());
+        prefs.java_auto = true;
+        assert_eq!(pick(&home, &prefs, 17), None);
+        prefs.java_path = Some("own-java".into());
+        assert_eq!(pick(&home, &prefs, 17), Some("own-java".into()));
+    }
+
+    #[test]
     fn invalid_default_is_ignored_and_legacy_rules_still_apply() {
         let home = HomePersist { use_custom_java: true, custom_java_executable: Some("other".into()), ..Default::default() };
-        assert!(JavaChoice::for_launch(&home, &InstancePrefs::default(), false).is_none());
+        assert!(JavaChoice::for_launch(&home, &InstancePrefs::default(), Some(21), false).is_none());
         assert!(!java_resolve::fits(25, &JavaMajorRequirement::ExactMajor(8)));
         assert!(java_resolve::fits(25, &JavaMajorRequirement::Minimum(21)));
         assert!(!java_resolve::fits(17, &JavaMajorRequirement::Minimum(21)));

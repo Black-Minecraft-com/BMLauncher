@@ -15,6 +15,8 @@ pub struct TransferPrefs {
     #[serde(default)]
     pub new_game_lang: Option<String>,
     #[serde(default)]
+    pub launcher_langs: Vec<String>,
+    #[serde(default)]
     pub new_gui_scale: Option<u8>,
     #[serde(default = "yes")]
     pub skip_welcome: bool,
@@ -26,9 +28,11 @@ fn yes() -> bool {
 
 impl Default for TransferPrefs {
     fn default() -> Self {
-        Self { copy_controls_to_new: false, import_offer_seen: false, new_game_lang: None, new_gui_scale: None, skip_welcome: true }
+        Self { copy_controls_to_new: false, import_offer_seen: false, new_game_lang: None, launcher_langs: Vec::new(), new_gui_scale: None, skip_welcome: true }
     }
 }
+
+pub const KEEP_LANG: &str = "keep";
 
 static LOCK: Mutex<()> = Mutex::new(());
 

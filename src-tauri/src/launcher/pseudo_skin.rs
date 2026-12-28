@@ -13,6 +13,7 @@ use crate::launcher::skins;
 const SKIN_FILE: &str = "pseudo-skin.png";
 const KEY: &str = "pseudoSkin";
 const LENT: &str = "lent";
+const LICENSED: &str = "licensed";
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SIDE: u32 = 4096;
 const SHARE_SIDE: u32 = 1024;
@@ -83,13 +84,16 @@ fn shareable(bytes: &[u8]) -> bool {
 }
 
 pub fn shared(owner: &Owner) -> Option<SharedSkin> {
-    let file = cosmetics::config_path(owner).ok()?;
-    let config = cosmetics::read_config(&file);
+    shared_at(&cosmetics::config_path(owner).ok()?)
+}
+
+fn shared_at(file: &Path) -> Option<SharedSkin> {
+    let config = cosmetics::read_config(file);
     let slim = slim_in(&config)?;
     if !shared_in(&config) {
         return None;
     }
-    let bytes = std::fs::read(png_beside(&file)).ok().filter(|bytes| shareable(bytes))?;
+    let bytes = std::fs::read(png_beside(file)).ok().filter(|bytes| shareable(bytes))?;
     let hash = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
     Some(SharedSkin { hash, slim, bytes })
 }
@@ -298,15 +302,24 @@ pub fn ensure(file: &Path) -> Result<bool, String> {
     put(file, GREETER, false).map(|_| true)
 }
 
-pub fn lend(file: &Path, bytes: &[u8], slim: bool) -> Result<(), String> {
+pub fn lend(file: &Path, bytes: &[u8], slim: bool, unplugged: bool) -> Result<(), String> {
     if !skins::png_size(bytes).is_some_and(|(w, h)| fits(w, h)) {
         return Err("сохранённый скин не того размера".into());
     }
-    put(file, bytes, slim)?;
+    let wanted = json!({ "file": SKIN_FILE, "slim": slim, "share": true, LENT: unplugged, LICENSED: true });
     let mut config = cosmetics::read_config(file);
-    if let Some(entry) = config.get_mut(KEY).and_then(Value::as_object_mut) {
-        entry.insert("share".into(), Value::Bool(false));
-        entry.insert(LENT.into(), Value::Bool(true));
+    let same_picture = std::fs::read(png_beside(file)).is_ok_and(|kept| kept == bytes);
+    if same_picture && config.get(KEY) == Some(&wanted) {
+        return Ok(());
+    }
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    if !same_picture {
+        cosmetics::write_atomic(&png_beside(file), bytes)?;
+    }
+    if let Some(map) = config.as_object_mut() {
+        map.insert(KEY.into(), wanted);
     }
     store(file, config)
 }
@@ -412,6 +425,15 @@ mod tests {
     }
 
     #[test]
+    fn the_mod_knows_the_given_skin_by_its_hash() {
+        assert_eq!(content_hash(GREETER), "189b3ec590cb15b87614c5baca98408246e49cb54fe130e3a85b1beef5d7fc79", "новый «Коготь» допиши в GivenSkin.java мода");
+        let file = folder("given").join("cosmetics.json");
+        ensure(&file).unwrap();
+        let seen = shared_at(&file).unwrap();
+        assert_eq!((seen.hash, seen.slim), (content_hash(GREETER), false));
+    }
+
+    #[test]
     fn a_missing_or_broken_picture_is_put_back() {
         let file = folder("repair").join("offline-old").join("cosmetics.json");
         for broken in [None, Some(&b""[..]), Some(&b"not a picture"[..])] {
@@ -426,18 +448,40 @@ mod tests {
     }
 
     #[test]
-    fn a_licensed_skin_is_lent_only_while_there_is_no_network() {
+    fn a_licensed_skin_reaches_the_mod_and_other_players() {
         let file = folder("lend").join("ms-one").join("cosmetics.json");
         take_back(&file).unwrap();
         assert!(!file.exists());
-        assert!(lend(&file, &header(50, 50), true).is_err());
+        assert!(lend(&file, &header(50, 50), true, true).is_err());
         assert!(!present(&file));
-        lend(&file, &header(64, 64), true).unwrap();
-        assert!(present(&file));
-        assert!(is_lent(&file));
-        assert!(!shared_in(&cosmetics::read_config(&file)));
+        for unplugged in [true, false] {
+            lend(&file, &header(64, 64), true, unplugged).unwrap();
+            assert!(present(&file));
+            assert_eq!(is_lent(&file), unplugged);
+            let config = cosmetics::read_config(&file);
+            let seen = shared_at(&file).unwrap();
+            assert_eq!((seen.bytes, seen.slim, seen.hash), (header(64, 64), true, content_hash(&header(64, 64))));
+            assert_eq!(config[KEY][LICENSED], true);
+            assert_eq!(config[KEY]["slim"], true);
+        }
+        lend(&file, &header(64, 32), false, false).unwrap();
+        assert_eq!(std::fs::read(png_beside(&file)).unwrap(), header(64, 32));
+        assert_eq!(slim_in(&cosmetics::read_config(&file)), Some(false));
         take_back(&file).unwrap();
         assert!(!present(&file));
+        assert!(shared_at(&file).is_none());
+    }
+
+    #[test]
+    fn the_same_licensed_skin_is_not_written_twice() {
+        let file = folder("lend-twice").join("cosmetics.json");
+        std::fs::write(&file, r#"{"wearing":{"hat":"crown"}}"#).unwrap();
+        lend(&file, &header(64, 64), false, false).unwrap();
+        let written = std::fs::metadata(&file).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        lend(&file, &header(64, 64), false, false).unwrap();
+        assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), written);
+        assert_eq!(cosmetics::read_config(&file)["wearing"]["hat"], "crown");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PixelRunner from '#lib/ui/PixelRunner.svelte';
-	import { ArrowDownUp, Check, Compass, RefreshCw, Search } from '@lucide/svelte';
+	import { ArrowDownUp, Check, Compass, Gauge, RefreshCw, Search } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import Menu from '#lib/ui/Menu.svelte';
 	import { tip } from '#lib/ui/tooltip.ts';
@@ -10,8 +10,9 @@
 
 	let {
 		model,
-		onfind
-	}: { model: ContentModel; onfind: () => void } = $props();
+		onfind,
+		onboost
+	}: { model: ContentModel; onfind: () => void; onboost: () => void } = $props();
 
 	const SORTS: readonly ContentSortKey[] = ['name', 'modified', 'size'];
 	let choosing = $state(false);
@@ -42,6 +43,9 @@
 		</Menu>
 	{/if}
 	{#if !empty}
+		{#if model.kind === 'mod' && !model.locked}
+			<button type="button" class="ui-btn" onclick={onboost}><Gauge size={15} /> {t('boost.button')}</button>
+		{/if}
 		<button type="button" class="ui-btn ui-btn--accent" onclick={onfind}><Compass size={15} /> {t('content.add')}</button>
 	{/if}
 </div>

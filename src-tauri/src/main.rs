@@ -21,14 +21,14 @@ use launcher::{
     minecraft_launch_vanilla, system_gpus, system_memory,
     jobs_cancel, jobs_clear, jobs_list, jobs_pause, jobs_restore, jobs_resume, jobs_retry, launcher_close_as, launcher_leave, launcher_stay,
     accounts_list, accounts_login, accounts_login_cancel, accounts_remove, accounts_ely_login,
-    content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
+    boost_install, boost_plan, boost_remove, content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
     modpack_install, modpack_install_file, modpack_versions, datapack_plan, datapack_install, content_categories,
     content_game_versions, content_project, content_project_versions, content_version_changelogs, content_download_file, open_link,
     instances_backfill_icons,
     content_freeze_set, content_update_changelog, content_update_requirement, content_updates_apply, content_version_list, content_version_switch, content_updates_check, instance_loader_upgrade, instance_loader_pin, loader_builds_list,
     whats_new_dismiss, whats_new_pending,
     java_updates_check_now,
-    launcher_update_check, launcher_update_download, launcher_update_install, launcher_update_set_auto, launcher_update_set_watch, launcher_update_state, instance_recent_servers, controls_apply, controls_forget, controls_plan, controls_remember, controls_state,
+    solo_links_set, solo_portable_set, solo_state, launcher_update_check, launcher_update_download, launcher_update_install, launcher_update_set_auto, launcher_update_set_watch, launcher_update_state, instance_recent_servers, controls_apply, controls_forget, controls_plan, controls_remember, controls_state,
     launch_tweaks_check, launch_tweaks_disable, launch_tweaks_get, launch_tweaks_set, launch_tweaks_skip_once,
     shader_help, doctor_checkup, doctor_history, doctor_take_step, doctor_troubles,
     cosmetics_first_version, cosmetics_loaders, cosmetics_save, cosmetics_state, pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant, costume_answer, kid_mod_installed,
@@ -49,12 +49,13 @@ use launcher::{
     instance_backup_cancel, instance_backup_choose_dir, instance_backup_create, instance_backup_delete, instance_backup_dir, instance_backup_restore,
     instance_backup_reveal, instance_backups,
     import_cancel, import_offer, import_offer_dismiss, import_run, import_scan, import_scan_folder, transfer_cancel,
-    transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_new_look,
-    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_state, world_call_stop, world_call_way, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
+    transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_launcher_lang, transfer_set_new_look,
+    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
 };
 
 fn main() {
     launcher::remember_shortcut_launch();
+    launcher::solo::need_webview();
     let mut context = tauri::generate_context!();
     launcher::set_window_icon(&mut context);
     tauri::Builder::default()
@@ -171,6 +172,9 @@ fn main() {
             accounts_remove,
             accounts_ely_login,
             content_search,
+            boost_install,
+            boost_plan,
+            boost_remove,
             content_install,
             gone_answer,
             content_enable_resource_pack,
@@ -237,6 +241,9 @@ fn main() {
             launcher_update_check,
             launcher_update_download,
             launcher_update_install,
+            solo_links_set,
+            solo_portable_set,
+            solo_state,
             launcher_update_set_auto,
             launcher_update_set_watch,
             launcher_update_state,
@@ -325,6 +332,7 @@ fn main() {
             import_offer_dismiss,
             transfer_prefs,
             transfer_set_copy_controls,
+            transfer_set_launcher_lang,
             transfer_set_new_look,
             transfer_preview,
             transfer_run,
@@ -343,7 +351,7 @@ fn main() {
             window_snap_layouts,
             deep_link_take,
             launcher::friends::friends_state,
-            launcher::friends::friends_link,
+            launcher::friends::friends_code,
             launcher::friends::friends_request,
             launcher::friends::friends_answer,
             launcher::friends::friends_remove,
@@ -368,6 +376,7 @@ fn main() {
             world_call_leave,
             world_call_remove,
             world_call_start,
+            world_call_running,
             world_call_state,
             world_call_stop,
             world_call_way,
@@ -402,6 +411,7 @@ fn main() {
             launcher::ely::rename_old_helper();
             launcher::java_updates::start(app.handle().clone());
             launcher::self_update::start(app.handle().clone());
+            launcher::solo::start();
             launcher::world_cloud::start(app.handle().clone());
             launcher::appimage_desktop::integrate();
             launcher::start_discord_presence();

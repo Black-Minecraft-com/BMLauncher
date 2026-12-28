@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Compass } from '@lucide/svelte';
+	import { Compass, Gauge } from '@lucide/svelte';
 	import { tick, untrack } from 'svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import CatalogScreen from '#lib/ui/catalog/CatalogScreen.svelte';
@@ -16,6 +16,7 @@
 	import ContentToolbar from './content/ContentToolbar.svelte';
 	import ModDuplicates from './content/ModDuplicates.svelte';
 	import SwitchVersionDialog from './content/SwitchVersionDialog.svelte';
+	import BoostDialog from './BoostDialog.svelte';
 	import ModDepsDialog from './ModDepsDialog.svelte';
 	import type { ContentKind } from './contentUpdates.svelte.ts';
 	import { onInstanceContentChanged } from './packWatch.ts';
@@ -32,6 +33,7 @@
 	const model = new ContentModel(() => rowId);
 	let content = $state<HTMLElement>();
 	let lost = $state(false);
+	let boosting = $state(false);
 	let sought = false;
 
 	const segments = $derived([
@@ -103,7 +105,7 @@
 {:else}
 <div class="content" bind:this={content}>
 	<Segments items={segments} value={model.kind} label={t('instance.tab.content')} onpick={(k) => model.setKind(k)} />
-	<ContentToolbar {model} onfind={find} />
+	<ContentToolbar {model} onfind={find} onboost={() => (boosting = true)} />
 	<ContentNotices store={model.updates} error={model.error} />
 	{#if lost && spot}<PixelSays>{t('content.goneFile', { name: spot.name })}</PixelSays>{/if}
 	{#if model.kind === 'mod'}
@@ -115,7 +117,12 @@
 	{:else if model.rows.length === 0}
 		<PixelSays>
 			<p class="empty">{t(`content.empty.${model.kind}`)}</p>
-			<button type="button" class="ui-btn ui-btn--accent" onclick={find}><Compass size={15} /> {t('content.add')}</button>
+			<div class="starts">
+				<button type="button" class="ui-btn ui-btn--accent" onclick={find}><Compass size={15} /> {t('content.add')}</button>
+				{#if model.kind === 'mod' && !model.locked}
+					<button type="button" class="ui-btn" onclick={() => (boosting = true)}><Gauge size={15} /> {t('boost.button')}</button>
+				{/if}
+			</div>
 		</PixelSays>
 	{:else if model.visible.length === 0}
 		<CatalogEmpty query={model.query} filtered={model.updatesOnly || model.disabledOnly} onclearquery={() => (model.query = '')} />
@@ -125,6 +132,10 @@
 </div>
 
 <ContentBulkBar {model} />
+{/if}
+
+{#if boosting}
+	<BoostDialog {rowId} onchanged={() => void model.load()} onclose={() => (boosting = false)} />
 {/if}
 
 {#if model.removingMany}
@@ -169,6 +180,12 @@
 		flex-direction: column;
 		gap: 10px;
 		min-height: 0;
+	}
+
+	.starts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 
 	.empty {

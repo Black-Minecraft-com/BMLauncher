@@ -484,6 +484,10 @@ pub fn storage_info() -> Result<StorageInfo, String> {
     })
 }
 
+pub fn is_moving() -> bool {
+    MOVING.load(Ordering::SeqCst)
+}
+
 pub fn plan_move(app: &AppHandle, picked: Option<&str>) -> Result<MovePlan, String> {
     Ok(GamesMover::new(app, picked)?.plan()?)
 }

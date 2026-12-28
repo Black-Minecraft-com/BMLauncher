@@ -317,6 +317,21 @@ pub fn native_major(req: &JavaMajorRequirement, main_class: &str) -> Option<u32>
     }
 }
 
+pub fn misfit(major: u32, req: &JavaMajorRequirement, main_class: &str) -> Option<&'static str> {
+    let floor = requirement_floor(req)?;
+    if major < floor {
+        return Some("old");
+    }
+    let newest = match floor {
+        8 => 14,
+        16 => 17,
+        17 => 21,
+        _ => u32::MAX,
+    };
+    let too_new = FORGE_MAINS.contains(&main_class) && major > newest;
+    (too_new || !fits(major, req)).then_some("new")
+}
+
 pub fn fits(major: u32, req: &JavaMajorRequirement) -> bool {
     matches_requirement(major, req)
 }
@@ -464,6 +479,24 @@ mod tests {
         assert_eq!(major("cpw.mods.modlauncher.Launcher", 8, None), Some(8));
         let pack = JavaMajorRequirement::CompatibleOneOf(vec![21, 17]);
         assert_eq!(native_major(&pack, "io.github.zekerzhayard.forgewrapper.installer.Main"), Some(17));
+    }
+
+    #[test]
+    fn chosen_java_must_suit_old_forge() {
+        let forge = "cpw.mods.modlauncher.Launcher";
+        let game = "net.minecraft.client.main.Main";
+        let from = |m| JavaMajorRequirement::Minimum(m);
+        assert_eq!(misfit(8, &from(21), game), Some("old"));
+        assert_eq!(misfit(8, &from(25), forge), Some("old"));
+        assert_eq!(misfit(25, &from(8), forge), Some("new"));
+        assert_eq!(misfit(17, &from(8), forge), Some("new"));
+        assert_eq!(misfit(11, &from(8), forge), None);
+        assert_eq!(misfit(21, &from(16), forge), Some("new"));
+        assert_eq!(misfit(21, &from(17), forge), None);
+        assert_eq!(misfit(25, &from(17), forge), Some("new"));
+        assert_eq!(misfit(25, &from(21), forge), None);
+        assert_eq!(misfit(25, &from(17), game), None);
+        assert_eq!(misfit(17, &JavaMajorRequirement::ExactMajor(8), game), Some("new"));
     }
 
     #[test]

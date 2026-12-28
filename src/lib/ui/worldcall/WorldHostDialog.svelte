@@ -5,27 +5,40 @@
 	import PixelSays from '../PixelSays.svelte';
 	import Switch from '../Switch.svelte';
 	import { tip } from '../tooltip.ts';
+	import { together } from './PlayTogether.svelte.ts';
 	import { lineText, worldHosting } from './worldCall.svelte.ts';
 
 	const view = $derived(worldHosting.view);
 	const failed = $derived(worldHosting.error ?? view?.error ?? null);
 	const guests = $derived(view?.guests.filter((g) => g.place !== 'knocking') ?? []);
+	const called = $derived(together.result?.message === 'friends.sent' ? together.result.name : '');
+	const byLink = $derived(!together.friend && !called);
+	const open = $derived(view?.phase === 'ready' && view.open);
+	const waiting = $derived(!!view && !open && view.phase !== 'failed');
 	const says = $derived.by(() => {
 		if (!view) return worldHosting.busy ? t('worldCall.host.starting') : t('worldCall.host.closed');
 		if (view.phase === 'failed') return t('worldCall.host.failed');
 		if (view.phase === 'preparing') return t('worldCall.host.preparing');
 		if (!view.open) return t('worldCall.host.openWorld');
+		if (called) return t('friends.called', { name: called });
 		return view.handed && !worldHosting.hidden ? t('worldCall.host.handed') : t('worldCall.host.ready');
 	});
 </script>
 
-<Modal title={t('worldCall.host.title')} onclose={() => (worldHosting.shown = false)}>
+<Modal title={t(byLink ? 'worldCall.host.title' : 'friends.play')} onclose={() => (worldHosting.shown = false)}>
 	<PixelSays>{says}</PixelSays>
+	{#if together.friend}
+		<p class="call">{t('friends.willCall', { name: together.friend.name })}</p>
+	{:else if together.result && !called}
+		<p class="call" role="alert">{together.result.name}: {t(together.result.message)}</p>
+	{/if}
 	{#if failed}<div class="ui-error" role="alert">{failed}</div>{/if}
-	{#if view?.phase === 'ready' && view.open}
+	{#if together.friend || (byLink && open)}
 		<Switch checked={worldHosting.hidden} hint={worldHosting.hidden ? t('worldCall.host.hiddenOn') : t('worldCall.host.hiddenOff')} onchange={(on) => worldHosting.pickHidden(on)}>{t('worldCall.host.hidden')}</Switch>
 	{/if}
-	<Switch checked={worldHosting.auto} hint={t('worldCall.auto.hint')} onchange={(on) => worldHosting.pickAuto(on)}>{t('worldCall.auto.title')}</Switch>
+	{#if byLink}
+		<Switch checked={worldHosting.auto} hint={t('worldCall.auto.hint')} onchange={(on) => worldHosting.pickAuto(on)}>{t('worldCall.auto.title')}</Switch>
+	{/if}
 	{#if view?.phase === 'ready' && view.missing.length}
 		<p class="note">{t('worldCall.missing', { n: view.missing.length })}</p>
 		<ul class="missing">
@@ -53,7 +66,9 @@
 	{/if}
 	{#if !worldHosting.hidden && guests.some((g) => g.line?.relay)}<p class="note">{t('worldCall.line.advice')}</p>{/if}
 	{#snippet actions()}
-		{#if view?.phase === 'ready' && view.open}
+		{#if waiting}
+			<span class="ui-btn waiting" role="status">{t(view?.phase === 'preparing' ? 'worldCall.host.getting' : 'worldCall.host.waiting')}</span>
+		{:else if byLink && open}
 			<button type="button" class="ui-btn" onclick={() => void worldHosting.copy(true)}>
 				{#if worldHosting.copied && worldHosting.codeOnly}<Check size={15} /> {t('worldCall.host.copied')}{:else}<Copy size={15} /> {t('friends.copyCode')}{/if}
 			</button>
@@ -64,12 +79,35 @@
 			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldHosting.start()}>{t('deepLink.card.retry')}</button>
 		{/if}
 		{#if view}
-			<button type="button" class="ui-btn" onclick={() => void worldHosting.stop()}>{t('worldCall.host.stop')}</button>
+			<button type="button" class="ui-btn" onclick={() => (together.cancel(), void worldHosting.stop())}>{t(!open ? 'common.cancel' : guests.length ? 'worldCall.host.kick' : 'worldCall.host.uninvite')}</button>
 		{/if}
 	{/snippet}
 </Modal>
 
 <style>
+	.waiting {
+		flex: 1;
+		justify-content: center;
+		background: repeating-linear-gradient(-45deg, rgb(var(--ui-accent-rgb) / .32) 0 10px, rgb(var(--ui-accent-rgb) / .16) 10px 20px) 0 0 / 28.28px 28.28px;
+		color: var(--ui-text-strong);
+		cursor: default;
+		animation: stripes 1.2s linear infinite;
+	}
+
+	@keyframes stripes {
+		to { background-position: 28.28px 0; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.waiting { animation: none; }
+	}
+
+	.call {
+		margin: 0;
+		color: var(--ui-text-strong);
+		font-weight: 650;
+	}
+
 	.note {
 		margin: 0;
 		color: var(--ui-text-muted);

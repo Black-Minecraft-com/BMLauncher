@@ -253,12 +253,17 @@ pub fn ensure_skin(owner: &Owner) -> Result<bool, String> {
 
 pub fn lend_skin(owner: &Owner, auth: &LaunchAuth) -> Result<bool, String> {
     let Some(uuid) = auth.uuid.as_deref() else { return Ok(false) };
+    lend_account_skin(owner, uuid, &auth.name, auth.ely, Some(auth.unplugged))
+}
+
+pub fn lend_account_skin(owner: &Owner, uuid: &str, name: &str, ely: bool, unplugged: Option<bool>) -> Result<bool, String> {
     let file = config_path(owner)?;
-    if !auth.unplugged {
-        return pseudo_skin::take_back(&file).map(|()| false);
+    let unplugged = unplugged.unwrap_or_else(|| pseudo_skin::is_lent(&file));
+    match if ely { skins::kept_ely_skin(name) } else { skins::kept_skin(uuid) } {
+        Some((bytes, slim)) => pseudo_skin::lend(&file, &bytes, slim, unplugged).map(|()| unplugged),
+        None if unplugged => Ok(false),
+        None => pseudo_skin::take_back(&file).map(|()| false),
     }
-    let Some((bytes, slim)) = (if auth.ely { skins::kept_ely_skin(&auth.name) } else { skins::kept_skin(uuid) }) else { return Ok(false) };
-    pseudo_skin::lend(&file, &bytes, slim).map(|()| true)
 }
 
 pub fn dressed(owner: &Owner) -> bool {

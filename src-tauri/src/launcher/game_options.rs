@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 
+use crate::launcher::game_langs::GameLangs;
 use crate::launcher::instances;
 use crate::launcher::play_stats;
-use crate::launcher::transfer_prefs::TransferPrefs;
+use crate::launcher::transfer_prefs::{TransferPrefs, KEEP_LANG};
 
 pub const OPTIONS_FILE: &str = "options.txt";
 
@@ -137,20 +138,30 @@ impl ControlsSeed {
                 touched = true;
             }
         }
-        touched |= Self::look(&mut next, &prefs, version);
+        touched |= Self::look(&mut next, &prefs, version, GameLangs::of_version(version).as_ref());
         if touched {
             let _ = next.write(game_dir);
         }
     }
 
-    pub fn look(options: &mut GameOptions, prefs: &TransferPrefs, version: &str) -> bool {
+    fn lang(prefs: &TransferPrefs, game: GameVersion, langs: Option<&GameLangs>) -> Option<String> {
+        let wanted = match prefs.new_game_lang.as_deref() {
+            Some(KEEP_LANG) => return None,
+            Some(code) => vec![code.to_string()],
+            None => prefs.launcher_langs.clone(),
+        };
+        wanted.iter().find_map(|tag| match langs {
+            Some(langs) => langs.pick(tag),
+            None => Some(tag.to_ascii_lowercase().replace('-', "_")).filter(|c| c == "rpr" || c.contains('_') && valid_lang(c)).and_then(|c| game.lang_code(&c)),
+        })
+    }
+
+    pub fn look(options: &mut GameOptions, prefs: &TransferPrefs, version: &str, langs: Option<&GameLangs>) -> bool {
         let game = GameVersion::parse(version);
         let mut touched = false;
-        if let Some(lang) = prefs.new_game_lang.as_deref().filter(|l| valid_lang(l)) {
-            if let Some(code) = game.lang_code(lang) {
-                options.put("lang", code);
-                touched = true;
-            }
+        if let Some(code) = Self::lang(prefs, game, langs) {
+            options.put("lang", code);
+            touched = true;
         }
         if prefs.skip_welcome && game.has_welcome_screen() {
             options.put("onboardAccessibility", "false".into());
@@ -230,7 +241,7 @@ mod look_tests {
     #[test]
     fn modern_game_gets_lang_scale_and_no_welcome() {
         let mut o = GameOptions::from_lines(Vec::new());
-        assert!(ControlsSeed::look(&mut o, &prefs(), "26.4-forge"));
+        assert!(ControlsSeed::look(&mut o, &prefs(), "26.4-forge", None));
         assert_eq!(o.get("lang"), Some("ru_ru"));
         assert_eq!(o.get("guiScale"), Some("2"));
         assert_eq!(o.get("onboardAccessibility"), Some("false"));
@@ -239,19 +250,52 @@ mod look_tests {
     #[test]
     fn old_game_gets_old_lang_and_no_welcome_key() {
         let mut o = GameOptions::from_lines(Vec::new());
-        ControlsSeed::look(&mut o, &prefs(), "1.8.9");
+        ControlsSeed::look(&mut o, &prefs(), "1.8.9", None);
         assert_eq!(o.get("lang"), Some("ru_RU"));
         assert_eq!(o.get("onboardAccessibility"), None);
         let mut o = GameOptions::from_lines(Vec::new());
-        ControlsSeed::look(&mut o, &prefs(), "1.12.2-forge");
+        ControlsSeed::look(&mut o, &prefs(), "1.12.2-forge", None);
         assert_eq!(o.get("lang"), Some("ru_ru"));
         assert_eq!(o.get("onboardAccessibility"), None);
     }
 
     #[test]
+    fn launcher_lang_is_the_default_and_a_choice_wins() {
+        let lang = |chosen: Option<&str>| {
+            let prefs = TransferPrefs { new_game_lang: chosen.map(Into::into), launcher_langs: vec!["ru-RU".into()], ..TransferPrefs::default() };
+            let mut o = GameOptions::from_lines(Vec::new());
+            ControlsSeed::look(&mut o, &prefs, "26.4", None);
+            o.get("lang").map(str::to_string)
+        };
+        assert_eq!(lang(None).as_deref(), Some("ru_ru"));
+        assert_eq!(lang(Some("de_de")).as_deref(), Some("de_de"));
+        assert_eq!(lang(Some("keep")), None);
+    }
+
+    #[test]
+    fn game_language_unknown_to_the_launcher_is_still_set() {
+        let game = GameLangs::from_names(&["en_us", "tr_tr"]);
+        let prefs = TransferPrefs { launcher_langs: vec!["tr-TR".into(), "en-US".into()], ..TransferPrefs::default() };
+        let mut o = GameOptions::from_lines(Vec::new());
+        ControlsSeed::look(&mut o, &prefs, "26.4", Some(&game));
+        assert_eq!(o.get("lang"), Some("tr_tr"));
+    }
+
+    #[test]
+    fn unknown_lang_is_skipped_quietly() {
+        let game = GameLangs::from_names(&["en_us", "ru_ru"]);
+        for launcher_langs in [vec![], vec!["непонятно".to_string()], vec!["sw-KE".to_string()], vec![String::new()]] {
+            let prefs = TransferPrefs { launcher_langs, ..TransferPrefs::default() };
+            let mut o = GameOptions::from_lines(Vec::new());
+            ControlsSeed::look(&mut o, &prefs, "26.4", Some(&game));
+            assert_eq!(o.get("lang"), None);
+        }
+    }
+
+    #[test]
     fn unknown_version_leaves_lang_alone() {
         let mut o = GameOptions::from_lines(Vec::new());
-        ControlsSeed::look(&mut o, &prefs(), "weird");
+        ControlsSeed::look(&mut o, &prefs(), "weird", None);
         assert_eq!(o.get("lang"), None);
         assert_eq!(o.get("guiScale"), Some("2"));
     }

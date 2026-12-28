@@ -68,6 +68,10 @@ impl Staging {
         Ok(dir.join(file_name))
     }
 
+    pub(crate) fn holds(&self, key: &str) -> bool {
+        self.items.iter().any(|i| i.key == key) || self.enable.iter().any(|k| k == key) || self.twins.iter().any(|(k, _)| k == key)
+    }
+
     pub(crate) fn commit(self) -> Result<Vec<String>, String> {
         let path = manifest_path(&self.game_dir);
         let before = std::fs::read(&path).ok();

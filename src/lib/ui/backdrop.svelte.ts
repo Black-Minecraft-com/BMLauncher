@@ -22,6 +22,7 @@ class Backdrop {
 	dim = $state(USUAL_DIM);
 	turning = $state(false);
 	minutes = $state<TurnMinutes>('5');
+	flipped = $state.raw<string[]>([]);
 	busy = $state(false);
 	#timer: ReturnType<typeof setInterval> | undefined;
 
@@ -31,6 +32,7 @@ class Backdrop {
 		this.dim = saved.dim;
 		this.turning = saved.turning;
 		this.minutes = saved.minutes;
+		this.flipped = saved.flipped;
 	}
 
 	get url(): string | null {
@@ -67,10 +69,17 @@ class Backdrop {
 		this.#restart();
 	}
 
+	flip(file: string) {
+		this.flipped = this.flipped.includes(file) ? this.flipped.filter((f) => f !== file) : [...this.flipped, file];
+		this.save();
+	}
+
 	async remove(file: string) {
 		await invoke('backdrop_remove', { name: file });
 		const next = nextFile(this.files, file);
 		this.files = this.files.filter((f) => f !== file);
+		this.flipped = this.flipped.filter((f) => f !== file);
+		this.save();
 		if (this.file === file) this.choose(next === file ? null : next);
 		else this.#restart();
 	}
@@ -82,13 +91,14 @@ class Backdrop {
 	}
 
 	every(minutes: TurnMinutes) {
+		this.turning = true;
 		this.minutes = minutes;
 		this.save();
 		this.#restart();
 	}
 
 	save() {
-		const saved: Saved = { file: this.file, dim: this.dim, turning: this.turning, minutes: this.minutes };
+		const saved: Saved = { file: this.file, dim: this.dim, turning: this.turning, minutes: this.minutes, flipped: this.flipped };
 		try {
 			localStorage.setItem(KEY, JSON.stringify(saved));
 		} catch {

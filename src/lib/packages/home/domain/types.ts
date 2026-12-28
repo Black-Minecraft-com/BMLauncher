@@ -19,6 +19,7 @@ export type HomePersistDto = {
 	minecraftDirectory?: string | null;
 	useCustomJava?: boolean;
 	customJavaExecutable?: string | null;
+	javaByMajor?: Record<string, string>;
 	javaVendor?: string | null;
 	javaAutoUpdate?: boolean;
 	discordRichPresenceDisabled?: boolean;
