@@ -5,7 +5,7 @@
 </script>
 
 <div class="gallery">
-	{#each gallery as g, i (g.url)}
+	{#each gallery as g, i (i)}
 		<button type="button" class="shot ui-glass" onclick={() => onpick(i)}>
 			<img src={g.url} alt={g.title ?? ''} loading="lazy" />
 			{#if g.title}<span class="shot__title">{g.title}</span>{/if}

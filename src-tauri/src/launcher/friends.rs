@@ -10,7 +10,7 @@ use futures_util::stream::{self, StreamExt};
 use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::Write,
     path::PathBuf,
@@ -34,12 +34,14 @@ const WAIT: Duration = Duration::from_secs(15);
 const INVITE: Duration = Duration::from_secs(900);
 static SERVICE: OnceCell<Arc<Friends>> = OnceCell::const_new();
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Book {
     #[serde(default)]
     profile: profile::Profile,
     key: [u8; 32],
     contacts: BTreeMap<String, String>,
+    #[serde(default)]
+    welcome: BTreeSet<String>,
 }
 
 struct Vault(PathBuf);
@@ -56,6 +58,7 @@ impl Vault {
                     profile: Default::default(),
                     key,
                     contacts: BTreeMap::new(),
+                    welcome: BTreeSet::new(),
                 };
                 self.save(&book)?;
                 Ok(book)
@@ -94,6 +97,8 @@ enum Request {
     Add { token: [u8; 16], name: String },
     Ping,
     Mods { door: String, guest: String },
+    Gate,
+    Enter { guest: String },
 }
 
 #[derive(Serialize, Deserialize)]
@@ -108,6 +113,8 @@ enum Reply {
     Met { id: String, name: String },
     Direct { addr: iroh::EndpointAddr, token: [u8; 16] },
     Mine,
+    Gate(String),
+    Door(String),
 }
 
 #[derive(Clone, Serialize)]
@@ -122,6 +129,7 @@ pub struct Snapshot {
     ringing: Option<voice::Caller>,
     offer: Option<Person>,
     contacts: Vec<Person>,
+    welcome: Vec<String>,
     pending: Option<Person>,
 }
 
@@ -184,17 +192,14 @@ impl State {
         if self.retired {
             return Err("move.restart".into());
         }
-        let mut next = Book {
-            profile: self.book.profile.clone(),
-            key: self.book.key,
-            contacts: self.book.contacts.clone(),
-        };
+        let mut next = self.book.clone();
         match name {
             Some(name) => {
                 next.contacts.insert(id, name);
             }
             None => {
                 next.contacts.remove(&id);
+                next.welcome.remove(&id);
             }
         }
         vault.save(&next)?;
@@ -428,6 +433,8 @@ impl Friends {
                     Reply::No
                 }
             }
+            Request::Gate => self.gate_reply(&id).await,
+            Request::Enter { guest } => self.enter_reply(&id, &guest).await,
             Request::Ping => {
                 let state = self.state.lock().await;
                 if !state.book.profile.offline() && state.book.contacts.contains_key(&id) {
@@ -473,10 +480,10 @@ impl Friends {
         if id.id == self.endpoint.id() {
             return Err("friends.ownCode".into());
         }
-        let wait = if !matches!(request, Request::Add { .. }) {
-            WAIT
-        } else {
-            Duration::from_secs(110)
+        let wait = match request {
+            Request::Add { .. } => Duration::from_secs(110),
+            Request::Enter { .. } => WAIT * 3,
+            _ => WAIT,
         };
         timeout(wait, async {
             let connection = timeout(WAIT, self.endpoint.connect(id, PROTOCOL))
@@ -523,6 +530,7 @@ pub async fn friends_state() -> Result<Snapshot, String> {
                 name: name.clone(),
             })
             .collect(),
+        welcome: state.book.welcome.iter().cloned().collect(),
         pending: state.pending.as_ref().map(|p| p.person.clone()),
     })
 }
@@ -595,6 +603,7 @@ pub async fn friends_remove(id: String) -> Result<(), String> {
         state.call = None;
     }
     state.offers.remove(&id);
+    super::world_call::forget(&id);
     Ok(())
 }
 
@@ -651,6 +660,7 @@ pub async fn friends_offer(id: String) -> Result<String, String> {
 }
 
 mod code;
+pub(crate) mod door;
 pub(crate) mod profile;
 pub(crate) mod transfer;
 pub(crate) mod voice;
@@ -675,6 +685,7 @@ mod tests {
             profile: Default::default(),
             key: endpoint.secret_key().to_bytes(),
             contacts: BTreeMap::new(),
+            welcome: BTreeSet::new(),
         };
         let server = Arc::new(Friends {
             endpoint,
@@ -742,8 +753,23 @@ mod tests {
         friend.state.lock().await.update(&friend.vault, me.endpoint.id().to_string(), Some("Me".into())).unwrap();
         assert!(matches!(ask(&guest).await, Ok(Reply::No)));
         assert!(matches!(ask(&door).await, Ok(Reply::Mine)));
+        let mine = me.endpoint.id().to_string();
+        let knock = || me.exchange(address(&friend.endpoint), Request::Enter { guest: guest.clone() });
+        assert!(matches!(me.exchange(address(&friend.endpoint), Request::Gate).await, Ok(Reply::Gate(_))));
+        assert!(matches!(knock().await, Ok(Reply::Door(code)) if code.contains("code=p")));
+        friend.set_welcome(&mine, true).await.unwrap();
+        assert!(friend.set_welcome("чужой", true).await.is_err());
+        assert!(matches!(knock().await, Ok(Reply::Door(code)) if code.contains("code=d")));
+        assert!(friend.vault.load().unwrap().welcome.contains(&mine));
+        friend.state.lock().await.book.profile.presence = profile::Presence::Offline;
+        assert!(matches!(knock().await, Ok(Reply::No)));
+        friend.state.lock().await.book.profile.presence = profile::Presence::Online;
         super::super::world_call::pretend(None);
         assert!(matches!(ask(&door).await, Ok(Reply::No)));
+        assert!(matches!(knock().await, Ok(Reply::No)));
+        assert!(matches!(me.exchange(address(&friend.endpoint), Request::Gate).await, Ok(Reply::No)));
+        friend.state.lock().await.update(&friend.vault, mine.clone(), None).unwrap();
+        assert!(!friend.vault.load().unwrap().welcome.contains(&mine));
         assert_eq!(me.whose(door, guest.clone()).await, None);
         visit.leave().await;
         host.stop().await;

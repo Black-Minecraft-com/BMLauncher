@@ -93,9 +93,8 @@ pub async fn friends_profile_save(mut profile: Profile) -> Result<Profile, Strin
         return Err("move.restart".into());
     }
     let next = Book {
-        key: state.book.key,
-        contacts: state.book.contacts.clone(),
         profile: profile.clone(),
+        ..state.book.clone()
     };
     service.vault.save(&next)?;
     state.book = next;

@@ -3,7 +3,7 @@
 	import type { Profile } from './FriendProfiles.svelte.ts';
 	import PresenceDot from './PresenceDot.svelte';
 
-	let { name, profile, online = true }: { name: string; profile?: Profile; online?: boolean | null } = $props();
+	let { name, profile, online = true, world = null }: { name: string; profile?: Profile; online?: boolean | null; world?: string | null } = $props();
 	const mode = $derived(online ? profile?.presence ?? 'online' : 'offline');
 </script>
 
@@ -13,7 +13,7 @@
 </span>
 <span class="identity">
 	<b>{name}</b>
-	<small>{online === null ? t('friends.check') : online && profile?.note ? profile.note : t('profile.' + mode)}</small>
+	<small class:world={!!world}>{world ? t('friends.world', { name: world }) : online === null ? t('friends.check') : online && profile?.note ? profile.note : t('profile.' + mode)}</small>
 </span>
 
 <style>
@@ -23,4 +23,5 @@
 	b, small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	b { font-size: 14px; color: var(--ui-text-strong); }
 	small { color: var(--ui-text-soft); font-size: 12px; font-weight: 500; line-height: 1.5; }
+	.world { color: var(--ui-accent); }
 </style>

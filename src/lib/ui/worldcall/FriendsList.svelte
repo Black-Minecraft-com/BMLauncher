@@ -97,7 +97,7 @@
 		<p role="status">{t(book.busy === 'waiting' ? 'friends.waiting' : book.busy ? 'friends.working' : book.message)}</p>
 	{/if}
 	{#each book.adding ? [] : book.contacts as person (person.id)}
-		<FriendRow {person} {play} />
+		<FriendRow {person} {play} {close} />
 	{/each}
 </div>
 

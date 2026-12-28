@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use iroh::{EndpointId, SecretKey};
 use serde::Serialize;
 use tauri::AppHandle;
 
@@ -17,6 +18,7 @@ use crate::launcher::kid_guard;
 use crate::launcher::launcher_log;
 
 static HOST: Mutex<Option<Arc<Host>>> = Mutex::new(None);
+static PASS: Mutex<Option<(String, SecretKey)>> = Mutex::new(None);
 static VISIT: Mutex<Option<Arc<Visit>>> = Mutex::new(None);
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,6 +67,39 @@ pub fn pretend(made: Option<Arc<Host>>) {
 
 pub fn trust(door: &str, guest: &str) -> bool {
     kid_guard::transfer_allowed() && host().is_ok_and(|h| h.trust(door, guest))
+}
+
+pub fn open_label() -> Option<String> {
+    allowed().ok()?;
+    host().ok()?.open_label()
+}
+
+pub async fn entry_for(friend: &str, welcome: bool) -> Option<String> {
+    allowed().ok()?;
+    let host = host().ok()?;
+    host.open_label()?;
+    let way = if welcome && !host.was_shown_out(friend) { Way::Direct } else { Way::Private };
+    host.invite(way).await.ok()
+}
+
+pub fn let_in(friend: &str, guest: EndpointId) {
+    if let Ok(host) = host() {
+        host.let_in(friend, guest);
+    }
+}
+
+pub fn forget(friend: &str) {
+    if let Ok(host) = host() {
+        host.forget(friend);
+    }
+}
+
+pub fn keep_pass(code: &str, key: SecretKey) {
+    *hold(&PASS) = Some((code.into(), key));
+}
+
+fn key_for(code: &str) -> SecretKey {
+    hold(&PASS).as_ref().filter(|(of, _)| of == code.trim()).map_or_else(wire::new_key, |(_, key)| key.clone())
 }
 
 pub fn is_visiting() -> bool {
@@ -145,7 +180,7 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
     let (id, secret, way) = link::read(&code)?;
     world_call_leave().await;
     launcher_log::append_line("Мир друга: стучусь по ссылке");
-    let made = Visit::knock(wire::endpoint(way).await?, id.into(), secret, &wire::clean_nick(&nick)).await?;
+    let made = Visit::knock(wire::endpoint_as(way, key_for(&code)).await?, id.into(), secret, &wire::clean_nick(&nick)).await?;
     let recipe = &made.recipe;
     let view = InviteView {
         name: recipe.name.clone(),

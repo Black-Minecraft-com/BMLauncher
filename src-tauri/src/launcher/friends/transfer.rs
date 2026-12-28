@@ -105,6 +105,7 @@ impl State {
             key: data.key,
             contacts: data.contacts,
             profile: self.book.profile.clone(),
+            welcome: Default::default(),
         };
         vault.save(&next)?;
         self.book = next;

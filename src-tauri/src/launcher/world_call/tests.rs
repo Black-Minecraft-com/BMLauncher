@@ -114,9 +114,42 @@ async fn friend_walks_into_the_world() {
     host.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn welcome_friend_walks_in_without_asking() {
+    let (host, endpoint) = hosted().await;
+    assert_eq!(host.open_label(), None);
+    host.ready(recipe(), echo_world().await);
+    assert_eq!(host.open_label().as_deref(), Some("Наш мир"));
+    let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
+    let (first, second, third) = (near().await, near().await, near().await);
+
+    host.let_in("friend", first.id());
+    let wrong = Visit::knock(first.clone(), place(&endpoint), link::new_secret(), "Kid").await;
+    assert!(wrong.is_err_and(|e| e.contains("ссылка")));
+    host.let_in("friend", second.id());
+    let visit = Visit::knock(second.clone(), place(&endpoint), secret, "Kid").await.unwrap();
+    assert_eq!(host.view().guests[0].place, Place::Here);
+    assert_eq!(echoed(visit.open(false).await.unwrap(), b"hello").await, b"hello");
+
+    host.remove(&second.id().to_string());
+    assert!(host.was_shown_out("friend"));
+    host.let_in("friend", third.id());
+    answer_knocks(host.clone(), false);
+    let back = Visit::knock(third, place(&endpoint), secret, "Kid").await;
+    assert!(back.is_err_and(|e| e.contains("не впустил")));
+
+    let fourth = near().await;
+    host.let_in("other", fourth.id());
+    host.forget("other");
+    assert!(Visit::knock(fourth, place(&endpoint), secret, "Kid").await.is_err());
+    visit.leave().await;
+    host.stop().await;
+}
+
 pub async fn busy_world() -> (Arc<Host>, Arc<Visit>) {
     let (host, endpoint) = hosted().await;
     host.ready(recipe(), echo_world().await);
+    host.doorstep(near().await);
     let (_, secret, _) = link::read(&host.invite(Way::Private).await.unwrap()).unwrap();
     answer_knocks(host.clone(), true);
     let visit = Visit::knock(near().await, place(&endpoint), secret, "Friend").await.unwrap();

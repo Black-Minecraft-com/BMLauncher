@@ -2,12 +2,21 @@ import { t } from '#lib/i18n/index.svelte.ts';
 import { IS_WINDOWS } from '#lib/ui/settings/os.ts';
 import { navigateApp } from '#lib/navigateApp.ts';
 import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
-import { displayName } from './home/describe';
+import type { InstanceListRowDto } from '#lib/packages/instances/index.ts';
+import { displayName, formatPlayTime } from './home/describe';
+import { parentGate } from './parentGate.svelte.ts';
+import { closeSettings, openSettings } from './settingsState.svelte.ts';
+import { addressBook } from './worldcall/AddressBook.svelte.ts';
 import { library } from './library.svelte';
+import { trayLabels } from './trayLabels.ts';
 
 const RECENT_LIMIT = 6;
 
 export const trayPlayRequest = $state<{ rowId: string | null }>({ rowId: null });
+
+function playedFor(row: InstanceListRowDto): string {
+	return row.lastPlayed ? formatPlayTime(row.totalSeconds) : t('time.neverPlayed');
+}
 
 class TrayBridge {
 	private started = false;
@@ -18,23 +27,41 @@ class TrayBridge {
 		this.started = true;
 		library.start();
 		void import('@tauri-apps/api/event')
-			.then(({ listen }) => listen<string>('tray-play', (ev) => void this.play(ev.payload)))
+			.then(({ listen }) => {
+				void listen<string>('tray-play', (ev) => void this.play(ev.payload));
+				void listen<string>('tray-go', (ev) => this.go(ev.payload));
+			})
 			.catch(() => {});
 	}
 
 	sync() {
 		if (!isTauriAvailable()) return;
+		const recent = library.recent.slice(0, RECENT_LIMIT);
+		const labels = trayLabels(recent, displayName, playedFor);
 		const spec = {
 			open: t('tray.open'),
 			play: t('tray.play'),
 			quit: t('tray.quit'),
+			game: t('tray.game'),
+			friends: t('worldCall.friends'),
+			settings: t('nav.settings'),
 			hidden: t(IS_WINDOWS ? 'tray.hidden' : 'tray.hiddenOther'),
-			recent: library.recent.slice(0, RECENT_LIMIT).map((r) => ({ rowId: r.rowId, label: displayName(r) }))
+			recent: recent.map((r, i) => ({ rowId: r.rowId, label: labels[i] })),
+			last: library.lastPlayed?.rowId ?? null
 		};
 		const key = JSON.stringify(spec);
 		if (key === this.lastSpec) return;
 		this.lastSpec = key;
 		void invoke('tray_sync', { spec }).catch(() => (this.lastSpec = ''));
+	}
+
+	private go(place: string) {
+		if (parentGate.locked) return;
+		if (place === 'settings') openSettings();
+		else if (place === 'friends') {
+			closeSettings();
+			addressBook.wanted = true;
+		}
 	}
 
 	private async play(rowId: string) {

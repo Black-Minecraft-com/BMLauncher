@@ -32,6 +32,10 @@
 			menu.page = 'friends';
 			addressBook.adding = true;
 			menu.shown = true;
+		} else if (addressBook.wanted) {
+			addressBook.wanted = false;
+			menu.page = 'friends';
+			menu.shown = true;
 		}
 	});
 

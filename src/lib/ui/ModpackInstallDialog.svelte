@@ -25,12 +25,16 @@
 		projectId,
 		title,
 		icon = null,
+		games: wantedGames = [],
+		loaders: wantedLoaders = [],
 		onclose,
 		oninstalled
 	}: {
 		projectId: string;
 		title: string;
 		icon?: string | null;
+		games?: string[];
+		loaders?: string[];
 		onclose: () => void;
 		oninstalled?: () => void;
 	} = $props();
@@ -113,11 +117,14 @@
 		const list = versions
 			.filter((v) => v.gameVersions.includes(next))
 			.sort((a, b) => b.published.localeCompare(a.published));
-		packVersionId = (list.find((v) => v.versionType === 'release') ?? list[0])?.id ?? null;
+		const fitting = list.filter((v) => wantedLoaders.some((l) => v.loaders.includes(l)));
+		const best = fitting.length ? fitting : list;
+		packVersionId = (best.find((v) => v.versionType === 'release') ?? best[0])?.id ?? null;
 	}
 
 	function defaultGame(): string | null {
 		return (
+			games.find((g) => wantedGames.includes(g)) ??
 			games.find((g) => readiness(g) === 'ready') ??
 			games.find((g) => readiness(g) === 'minecraft') ??
 			games[0] ??
@@ -127,7 +134,11 @@
 
 	function install() {
 		if (!chosen) return;
-		void packInBackground({ projectId, title, versionId: chosen.id, name: instanceName.trim() || null }, { icon, installed: oninstalled });
+		void packInBackground({ projectId, title, versionId: chosen.id, name: instanceName.trim() || null }, {
+			icon,
+			about: [game, chosenLoader && LOADER_NAMES[chosenLoader], chosen.versionNumber || chosen.name].filter(Boolean).join(' · '),
+			installed: oninstalled
+		});
 		onclose();
 	}
 

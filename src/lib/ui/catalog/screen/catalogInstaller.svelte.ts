@@ -1,4 +1,5 @@
 import { invoke } from '#lib/packages/core-bridge/index.ts';
+import { arrivals } from '#lib/ui/arriving/arrivals.svelte.ts';
 import { invalidateContentUpdates } from '#lib/ui/instance/contentUpdates.svelte.ts';
 import type { CardState, Hit } from '../types.ts';
 import type { CatalogSearch } from './catalogSearch.svelte.ts';
@@ -74,6 +75,11 @@ export class CatalogInstaller {
 		});
 	}
 
+	openArriving(hit: Hit) {
+		const arrival = arrivals.of(hit.projectId);
+		if (arrival) arrivals.open(arrival);
+	}
+
 	async remove(hit: Hit) {
 		if (!this.#target.rowId || this.locked || this.#busy.has(hit.projectId)) return;
 		await this.#work(hit, async () => {
@@ -104,6 +110,7 @@ export class CatalogInstaller {
 
 	#sharedState(hit: Hit): CardState | null {
 		if (this.#busy.has(hit.projectId)) return 'busy';
+		if (this.#search.isPack && arrivals.of(hit.projectId)?.state === 'going') return 'busy';
 		if (this.#search.isPack) return this.#packsDone.has(hit.projectId) ? 'ready' : 'idle';
 		return null;
 	}

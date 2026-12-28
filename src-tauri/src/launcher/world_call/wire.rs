@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 
 use iroh::endpoint::{presets, Connection, PortmapperConfig, RecvStream, SendStream};
-use iroh::Endpoint;
+use iroh::{Endpoint, SecretKey};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tokio::io::AsyncReadExt;
@@ -32,8 +32,19 @@ pub enum Reply {
     Full,
 }
 
+pub fn new_key() -> SecretKey {
+    use rand::RngCore;
+    let mut key = [0u8; 32];
+    rand::rngs::OsRng.fill_bytes(&mut key);
+    SecretKey::from_bytes(&key)
+}
+
 pub async fn endpoint(way: Way) -> Result<Endpoint, String> {
-    let plain = Endpoint::builder(presets::N0).alpns(vec![ALPN.to_vec(), gifts::ALPN.to_vec()]);
+    endpoint_as(way, new_key()).await
+}
+
+pub async fn endpoint_as(way: Way, key: SecretKey) -> Result<Endpoint, String> {
+    let plain = Endpoint::builder(presets::N0).secret_key(key).alpns(vec![ALPN.to_vec(), gifts::ALPN.to_vec()]);
     let made = match way {
         Way::Private => plain.clear_ip_transports().portmapper_config(PortmapperConfig::Disabled),
         Way::Direct => plain,

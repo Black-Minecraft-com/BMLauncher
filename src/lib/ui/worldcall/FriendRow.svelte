@@ -7,11 +7,13 @@
 	import { profiles } from './FriendProfiles.svelte.ts';
 	import Identity from './Identity.svelte';
 	import { voice } from './VoiceCall.svelte.ts';
+	import { worldVisit } from './worldCall.svelte.ts';
 	import './profile.css';
 
-	let { person, play }: { person: Person; play: (person: Person) => void } = $props();
+	let { person, play, close }: { person: Person; play: (person: Person) => void; close: () => void } = $props();
 	let row = $state<HTMLElement>();
 	const profile = $derived(profiles.peers[person.id]);
+	const world = $derived(book.online[person.id] ? (book.worlds[person.id] ?? null) : null);
 
 	function openMenu(event: MouseEvent) {
 		row?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY }));
@@ -20,9 +22,11 @@
 
 <div class="row friend-color" role="group" aria-label={person.name} data-tone={profile?.theme ?? 0} bind:this={row}>
 	<button class="person" aria-haspopup="menu" onclick={openMenu}>
-		<Identity name={person.name} {profile} online={book.online[person.id] ?? null} />
+		<Identity name={person.name} {profile} online={book.online[person.id] ?? null} {world} />
 	</button>
-	{#if book.online[person.id] !== false}
+	{#if world}
+		<button class="enter" disabled={!!book.busy || worldVisit.inside || worldVisit.step !== 'closed'} onclick={() => void book.walkIn(person.id, close)}>{t('friends.walkIn')}</button>
+	{:else if book.online[person.id] !== false}
 		<button class="phone" disabled={!!book.busy} aria-label={t('friends.play')} use:tip={{ text: t('friends.play'), side: 'top' }} onclick={() => play(person)}><Gamepad2 size={17} /></button>
 	{/if}
 	{#if voice.current?.person.id === person.id}
@@ -40,5 +44,8 @@
 	.person { flex: 1; min-width: 0; gap: 10px; padding: 7px 5px; text-align: left; }
 	.phone { padding: 8px; }
 	button.phone:hover { background: rgb(var(--ui-accent-rgb) / .2); color: var(--ui-accent); }
+	.enter { flex: none; padding: 7px 12px; border: 0; border-radius: 9px; background: var(--ui-accent-tint); color: var(--ui-accent); font: inherit; font-weight: 650; cursor: pointer; }
+	.enter:hover:not(:disabled) { filter: brightness(1.12); }
+	.enter:disabled { opacity: .55; cursor: default; }
 	.talking { color: #33bb88; cursor: default; }
 </style>

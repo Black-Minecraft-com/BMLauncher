@@ -51,6 +51,21 @@ pub fn watch(app: &AppHandle, pid: u32, focus: bool, retreat: Retreat) {
     });
 }
 
+pub fn show_running(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || {
+        let shown = sys::refusal().is_none()
+            && install_control::running_pids()
+                .into_iter()
+                .rev()
+                .find_map(|pid| sys::game_window(pid).map(|window| (pid, window)))
+                .is_some_and(|(pid, window)| sys::raise(&app, pid, window));
+        if !shown {
+            WindowKeeper::reveal(&app);
+        }
+    });
+}
+
 fn wait_window(pid: u32) -> Option<sys::Handle> {
     let started = Instant::now();
     while started.elapsed() < WAIT {

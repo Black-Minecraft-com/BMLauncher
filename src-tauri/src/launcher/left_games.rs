@@ -94,6 +94,7 @@ pub fn meet_again(app: &AppHandle) {
         install_control::adopt(game);
         WindowKeeper::on_game_started();
     }
+    crate::launcher::tray::games_changed(app);
     let app = app.clone();
     std::thread::spawn(move || {
         for game in &gone {
@@ -114,6 +115,7 @@ pub fn meet_again(app: &AppHandle) {
             for game in over {
                 launcher_log::append_line(&format!("Игра «{}» (PID {}) закрыта", game.row_id, game.pid));
                 install_control::forget(game.pid);
+                crate::launcher::tray::games_changed(&app);
                 game.settle(&app, seconds(SystemTime::now()));
                 WindowKeeper::on_game_finished(&app, false, false, false);
             }

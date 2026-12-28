@@ -216,6 +216,14 @@ class WorldVisit {
 		await this.knock();
 	}
 
+	async walkIn(link: string, trusted: boolean) {
+		this.link = link;
+		const turn = this.#turn;
+		await this.knock(trusted);
+		const known = turn + 1 === this.#turn && this.step === 'offer' && this.invite;
+		if (known && known.hasBuild && !known.gifts.length) await this.enter();
+	}
+
 	async knock(agreed = false) {
 		if (!agreed && DIRECT_CODE.test(this.link.trim())) {
 			this.error = null;

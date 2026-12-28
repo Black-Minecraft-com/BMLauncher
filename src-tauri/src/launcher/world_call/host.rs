@@ -93,6 +93,8 @@ struct Inner {
     invited: bool,
     admitted: HashSet<EndpointId>,
     trusted: HashSet<EndpointId>,
+    passes: HashMap<EndpointId, String>,
+    shown_out: HashSet<String>,
     shelf: Option<PathBuf>,
     guests: HashMap<EndpointId, Guest>,
     error: Option<String>,
@@ -174,6 +176,8 @@ impl Host {
                 invited: false,
                 admitted: HashSet::new(),
                 trusted: HashSet::new(),
+                passes: HashMap::new(),
+                shown_out: HashSet::new(),
                 shelf: None,
                 guests: HashMap::new(),
                 error: None,
@@ -318,6 +322,39 @@ impl Host {
         }
     }
 
+    pub fn open_label(&self) -> Option<String> {
+        let inner = self.lock();
+        (inner.phase == Phase::Ready && inner.port.is_some() && !self.is_stopped()).then(|| self.label.clone())
+    }
+
+    pub fn was_shown_out(&self, friend: &str) -> bool {
+        self.lock().shown_out.contains(friend)
+    }
+
+    pub fn let_in(&self, friend: &str, guest: EndpointId) {
+        let mut inner = self.lock();
+        if inner.shown_out.contains(friend) {
+            return;
+        }
+        inner.passes.retain(|id, of| of != friend || *id == guest);
+        inner.passes.insert(guest, friend.into());
+    }
+
+    pub fn forget(&self, friend: &str) {
+        let mut inner = self.lock();
+        let gone: Vec<EndpointId> = inner.passes.iter().filter(|(_, of)| *of == friend).map(|(id, _)| *id).collect();
+        for id in gone {
+            inner.passes.remove(&id);
+            inner.admitted.remove(&id);
+            inner.trusted.remove(&id);
+        }
+    }
+
+    #[cfg(test)]
+    pub fn doorstep(&self, direct: Endpoint) {
+        let _ = self.direct.set(direct);
+    }
+
     fn gift(&self, guest: EndpointId, sha1: &str) -> Option<(PathBuf, Gift)> {
         if self.is_stopped() {
             return None;
@@ -381,6 +418,9 @@ impl Host {
             key.and_then(|key| {
                 inner.admitted.remove(&key);
                 inner.trusted.remove(&key);
+                if let Some(friend) = inner.passes.remove(&key) {
+                    inner.shown_out.insert(friend);
+                }
                 inner.guests.remove(&key)
             })
         };
@@ -611,9 +651,15 @@ impl Host {
                 if busy {
                     return Reply::Full;
                 }
-                let (sender, receiver) = oneshot::channel();
-                inner.guests.insert(id, Guest { nick: nick.clone(), place: Place::Knocking, connection: connection.clone(), answer: Some(sender), visit });
-                Ok(receiver)
+                if inner.passes.contains_key(&id) {
+                    inner.admitted.insert(id);
+                    inner.guests.insert(id, Guest { nick: nick.clone(), place: Place::Here, connection: connection.clone(), answer: None, visit });
+                    Err(recipe)
+                } else {
+                    let (sender, receiver) = oneshot::channel();
+                    inner.guests.insert(id, Guest { nick: nick.clone(), place: Place::Knocking, connection: connection.clone(), answer: Some(sender), visit });
+                    Ok(receiver)
+                }
             }
         };
         self.tell();

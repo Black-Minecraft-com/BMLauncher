@@ -159,7 +159,7 @@
 							{v.versionNumber || v.name}
 						</span>
 						<span class="ver__chips">
-							{#each v.loaders as l (l)}<span class="chip chip--loader">{categoryName(l)}</span>{/each}
+							{#each [...new Set(v.loaders)] as l (l)}<span class="chip chip--loader">{categoryName(l)}</span>{/each}
 							{#if v.gameVersions.length}<span class="chip">{gamesLabel(v.gameVersions)}</span>{/if}
 						</span>
 					</div>

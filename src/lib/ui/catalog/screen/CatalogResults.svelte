@@ -49,7 +49,7 @@
 	{/if}
 	{#key `${type}-${result.page}-${result.total}`}
 		<div class:grid={tiles} class:list={!tiles} class:list--dim={loading}>
-			{#each result.hits as hit, i (hit.projectId)}
+			{#each result.hits as hit, i (`${hit.projectId}:${i}`)}
 				<ProjectCard
 					{hit}
 					index={i}
@@ -57,6 +57,8 @@
 					state={screen.installer.listState(hit)}
 					onview={() => screen.viewer.open(hit)}
 					onfilter={(kind, id) => screen.pickFilter(kind, id)}
+					oninstall={type === 'modpack' ? () => void screen.installer.install(hit) : undefined}
+					onbusy={type === 'modpack' ? () => screen.installer.openArriving(hit) : undefined}
 				/>
 			{/each}
 		</div>

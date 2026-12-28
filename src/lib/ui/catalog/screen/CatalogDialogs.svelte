@@ -18,6 +18,8 @@
 		projectId={hit.projectId}
 		title={hit.title}
 		icon={hit.iconUrl}
+		games={[...screen.search.filters.versions]}
+		loaders={[...screen.search.filters.loaders]}
 		onclose={() => (installer.packDialog = null)}
 		oninstalled={installer.whenPackInstalled(hit)}
 	/>

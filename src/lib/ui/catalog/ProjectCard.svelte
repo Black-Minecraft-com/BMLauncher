@@ -14,7 +14,9 @@
 		index = 0,
 		tile = false,
 		onview,
-		onfilter
+		onfilter,
+		oninstall,
+		onbusy
 	}: {
 		hit: Hit;
 		state: CardState;
@@ -22,6 +24,8 @@
 		tile?: boolean;
 		onview?: () => void;
 		onfilter?: (kind: FilterPick, id: string) => void;
+		oninstall?: () => void;
+		onbusy?: () => void;
 	} = $props();
 
 	function view(e: MouseEvent) {
@@ -41,12 +45,17 @@
 </script>
 
 {#snippet action()}
-	{#if state === 'busy'}
+	{#if state === 'busy' && onbusy}
+		<button type="button" class="mark mark--go" onclick={onbusy}><PixelRunner size={13} /> {t('common.installing')}</button>
+	{:else if state === 'busy'}
 		<span class="mark"><PixelRunner size={13} /> {t('common.installing')}</span>
 	{:else if state === 'ready'}
 		<span class="mark"><Check size={13} /> {t('card.inInstances')}</span>
 	{:else if state === 'installed' || state === 'other'}
 		<span class="mark"><Check size={13} /> {t('card.inPack')}</span>
+	{/if}
+	{#if oninstall && state === 'idle'}
+		<button type="button" class="ui-btn" aria-label={`${t('common.install')}: ${hit.title}`} onclick={oninstall}><Download size={14} /> {t('common.install')}</button>
 	{/if}
 {/snippet}
 
@@ -123,6 +132,14 @@
 {/if}
 
 <style>
+	.mark--go {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		cursor: pointer;
+	}
+
 	.clickable {
 		cursor: pointer;
 	}

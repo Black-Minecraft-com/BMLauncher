@@ -192,6 +192,7 @@ pub fn spawn_game_wait_thread(
             needs_launcher: hooks.post_exit.is_some() || crate::launcher::kid_guard::watches(pid),
         });
     }
+    crate::launcher::tray::games_changed(&app);
     let presence_hidden = crate::launcher::instance_prefs::InstancePrefsStore::get(&watch.row_id).discord_hidden;
     crate::launcher::discord::set_playing_minecraft(pid, version_id, player, presence_hidden);
     thread::spawn(move || {
@@ -199,6 +200,7 @@ pub fn spawn_game_wait_thread(
         let kid = crate::launcher::kid_guard::finish(&app, pid);
         let shared_dir = shares_dir_with_others(pid, &watch.game_dir);
         forget(pid);
+        crate::launcher::tray::games_changed(&app);
         if hooks.count_time {
             play_stats::add_session(&stat_key, started.elapsed().as_secs());
         } else {

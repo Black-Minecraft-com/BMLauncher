@@ -6,6 +6,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Wry};
 
 use crate::launcher::window_keeper::WindowKeeper;
+use crate::launcher::{game_focus, install_control, launcher_log};
 
 const TRAY_ID: &str = "bm-tray";
 const OPEN_ID: &str = "tray-open";
@@ -13,6 +14,10 @@ const QUIT_ID: &str = "tray-quit";
 const PLAY_MENU_ID: &str = "tray-play-menu";
 const PLAY_PREFIX: &str = "tray-play:";
 const PLAY_EVENT: &str = "tray-play";
+const GAME_ID: &str = "tray-game";
+const FRIENDS_ID: &str = "tray-friends";
+const SETTINGS_ID: &str = "tray-settings";
+const GO_EVENT: &str = "tray-go";
 const MAX_RECENT: usize = 6;
 const MAX_LABEL_CHARS: usize = 48;
 
@@ -33,6 +38,21 @@ pub struct TrayMenuSpec {
     pub hidden: String,
     #[serde(default)]
     pub recent: Vec<TrayRecent>,
+    #[serde(default)]
+    pub last: Option<String>,
+    #[serde(default)]
+    pub game: String,
+    #[serde(default)]
+    pub friends: String,
+    #[serde(default)]
+    pub settings: String,
+}
+
+#[derive(Debug, PartialEq)]
+enum Middle {
+    ShowGame,
+    Play(String),
+    Open,
 }
 
 fn default_hidden() -> String {
@@ -51,6 +71,10 @@ impl Default for TrayMenuSpec {
             quit: "Выход".into(),
             hidden: default_hidden(),
             recent: Vec::new(),
+            last: None,
+            game: "Показать игру".into(),
+            friends: "Друзья".into(),
+            settings: "Настройки".into(),
         }
     }
 }
@@ -65,22 +89,43 @@ impl TrayMenuSpec {
         self
     }
 
-    fn build_menu(&self, app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    fn middle(&self, game_running: bool) -> Middle {
+        if game_running {
+            return Middle::ShowGame;
+        }
+        match self.last.as_deref().map(str::trim).filter(|id| !id.is_empty()) {
+            Some(id) => Middle::Play(id.to_string()),
+            None => Middle::Open,
+        }
+    }
+
+    fn build_menu(&self, app: &AppHandle, game_running: bool) -> tauri::Result<Menu<Wry>> {
+        let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
         let open = MenuItem::with_id(app, OPEN_ID, &self.open, true, None::<&str>)?;
         let quit = MenuItem::with_id(app, QUIT_ID, &self.quit, true, None::<&str>)?;
         let first_sep = PredefinedMenuItem::separator(app)?;
         let last_sep = PredefinedMenuItem::separator(app)?;
-        if self.recent.is_empty() {
-            return Menu::with_items(app, &[&open, &first_sep, &quit]);
+        let menu = Menu::with_items(app, &[&open])?;
+        if game_running && !self.game.is_empty() {
+            menu.append(&item(GAME_ID, &self.game)?)?;
         }
+        menu.append(&first_sep)?;
         let games = self
             .recent
             .iter()
             .map(|r| MenuItem::with_id(app, format!("{PLAY_PREFIX}{}", r.row_id), &r.label, true, None::<&str>))
             .collect::<tauri::Result<Vec<_>>>()?;
         let refs: Vec<&dyn IsMenuItem<Wry>> = games.iter().map(|g| g as &dyn IsMenuItem<Wry>).collect();
-        let play = Submenu::with_id_and_items(app, PLAY_MENU_ID, &self.play, true, &refs)?;
-        Menu::with_items(app, &[&open, &first_sep, &play, &last_sep, &quit])
+        if !refs.is_empty() {
+            menu.append(&Submenu::with_id_and_items(app, PLAY_MENU_ID, &self.play, true, &refs)?)?;
+        }
+        for (id, text) in [(FRIENDS_ID, &self.friends), (SETTINGS_ID, &self.settings)] {
+            if !text.is_empty() {
+                menu.append(&item(id, text)?)?;
+            }
+        }
+        menu.append_items(&[&last_sep, &quit])?;
+        Ok(menu)
     }
 }
 
@@ -98,33 +143,47 @@ fn current_spec() -> TrayMenuSpec {
     SPEC.lock().ok().and_then(|g| g.clone()).unwrap_or_default()
 }
 
+fn play(app: &AppHandle, row_id: &str) {
+    WindowKeeper::reveal(app);
+    let _ = app.emit(PLAY_EVENT, row_id.to_string());
+}
+
+fn go(app: &AppHandle, place: &str) {
+    WindowKeeper::reveal(app);
+    let _ = app.emit(GO_EVENT, place);
+}
+
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
     match id {
         OPEN_ID => WindowKeeper::reveal(app),
         QUIT_ID => WindowKeeper::quit(app),
+        GAME_ID => game_focus::show_running(app),
+        FRIENDS_ID => go(app, "friends"),
+        SETTINGS_ID => go(app, "settings"),
         _ => {
             if let Some(row_id) = id.strip_prefix(PLAY_PREFIX) {
-                WindowKeeper::reveal(app);
-                let _ = app.emit(PLAY_EVENT, row_id.to_string());
+                play(app, row_id);
             }
         }
     }
 }
 
 fn on_icon_event(app: &AppHandle, event: TrayIconEvent) {
-    if let TrayIconEvent::Click {
-        button: MouseButton::Left,
-        button_state: MouseButtonState::Up,
-        ..
-    } = event
-    {
-        WindowKeeper::reveal(app);
+    let TrayIconEvent::Click { button, button_state: MouseButtonState::Up, .. } = event else { return };
+    match button {
+        MouseButton::Left => WindowKeeper::reveal(app),
+        MouseButton::Middle => match current_spec().middle(install_control::game_running()) {
+            Middle::ShowGame => game_focus::show_running(app),
+            Middle::Play(row_id) => play(app, &row_id),
+            Middle::Open => WindowKeeper::reveal(app),
+        },
+        MouseButton::Right => {}
     }
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    let menu = current_spec().build_menu(app)?;
+    let menu = current_spec().build_menu(app, install_control::game_running())?;
     let builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("BM Launcher")
         .icon(crate::launcher::claws::for_tray())
@@ -146,15 +205,40 @@ pub fn sync(app: &AppHandle, spec: TrayMenuSpec) -> Result<(), String> {
     if let Ok(mut guard) = SPEC.lock() {
         *guard = Some(spec.clone());
     }
+    rebuild(app, &spec)
+}
+
+fn rebuild(app: &AppHandle, spec: &TrayMenuSpec) -> Result<(), String> {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return Ok(());
     };
-    let menu = spec.build_menu(app).map_err(|e| e.to_string())?;
+    let menu = spec.build_menu(app, install_control::game_running()).map_err(|e| e.to_string())?;
     tray.set_menu(Some(menu)).map_err(|e| e.to_string())
+}
+
+pub fn games_changed(app: &AppHandle) {
+    if let Err(e) = rebuild(app, &current_spec()) {
+        launcher_log::append_line(&format!("Меню у часов не обновилось: {e}"));
+    }
 }
 
 pub fn set_visible(app: &AppHandle, visible: bool) {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let _ = tray.set_visible(visible);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn middle_button_never_starts_a_second_game() {
+        let spec = |last: Option<&str>| TrayMenuSpec { last: last.map(Into::into), ..TrayMenuSpec::default() };
+        assert_eq!(spec(Some("row")).middle(true), Middle::ShowGame);
+        assert_eq!(spec(Some("row")).middle(false), Middle::Play("row".into()));
+        assert_eq!(spec(None).middle(true), Middle::ShowGame);
+        assert_eq!(spec(None).middle(false), Middle::Open);
+        assert_eq!(spec(Some(" ")).middle(false), Middle::Open);
     }
 }

@@ -61,7 +61,7 @@
 			{#if releases.length}
 				<span class="card__label">Minecraft</span>
 				<div class="pills">
-					{#each shownFamilies as f (f.label)}
+					{#each shownFamilies as f, i (i)}
 						{#if onfilter}
 							<button
 								type="button"
@@ -105,7 +105,7 @@
 						<Globe size={15} /> <span>{siteName}</span> <ExternalLink size={12} class="link__ext" />
 					</button>
 				{/if}
-				{#each details.links as l (l.url)}
+				{#each details.links as l, i (i)}
 					{@const Icon = LINK_ICONS[l.kind as keyof typeof LINK_ICONS] ?? ExternalLink}
 					<button type="button" class="link" onclick={() => openExternal(l.url)}>
 						<Icon size={15} /> <span>{t(`project.link.${l.kind}`)}</span> <ExternalLink size={12} class="link__ext" />
@@ -118,7 +118,7 @@
 			<section class="card ui-glass">
 				<h3 class="card__title">{t('project.authors')}</h3>
 				<ul class="members">
-					{#each details.members as m (m.name)}
+					{#each details.members as m, i (i)}
 						<li class="member">
 							{#if m.avatarUrl}<img src={m.avatarUrl} alt="" width="28" height="28" loading="lazy" />{:else}<span class="member__empty"></span>{/if}
 							<span class="member__text">
