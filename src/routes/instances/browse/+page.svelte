@@ -300,6 +300,7 @@
 			</div>
 			{#if row}
 				<TroubleMark {rowId} />
+			<div class="head__tools">
 				<button
 					type="button"
 					class="ui-icon-btn star"
@@ -325,7 +326,8 @@
 				<button type="button" class="ui-icon-btn" disabled={busy} aria-label={t('transfer.open')} use:tip={{ text: t('transfer.open'), side: 'bottom' }} onclick={() => (transferOpen = true)}>
 					<ArrowLeftRight size={16} />
 				</button>
-				<button type="button" class="ui-btn" onclick={() => void reveal()}>
+				</div>
+			<button type="button" class="ui-btn" onclick={() => void reveal()}>
 					<FolderOpen size={15} /> {t('browse.explorer')}
 				</button>
 				<button type="button" class="ui-btn" onclick={() => openInstanceSettings(row.rowId)}>
@@ -503,6 +505,17 @@
 		color: var(--ui-text-strong);
 		font-size: 20px;
 		font-weight: 700;
+	}
+
+	.head__tools {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 2px;
+	}
+
+	.head__tools .ui-icon-btn:not(.star--on):not(:hover) {
+		color: var(--ui-text-soft);
 	}
 
 	.head__sub {

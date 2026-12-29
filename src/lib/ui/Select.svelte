@@ -185,7 +185,7 @@
 		padding: 7px 10px 8px;
 		border: 2px solid var(--ui-ink);
 		border-radius: 11px;
-		background: var(--ui-field);
+		background: var(--ui-chip);
 		box-shadow: 2px 2px 0 var(--ui-ink);
 		color: var(--ui-text);
 		font: inherit;
@@ -200,9 +200,7 @@
 
 	.select:hover:not(:disabled),
 	.select--open {
-		background: var(--ui-surface-hover);
-		box-shadow: 3px 3px 0 var(--ui-ink);
-		transform: translate(-1px, -1px);
+		background: color-mix(in srgb, var(--ui-text) 9%, var(--ui-chip));
 	}
 
 	.select:disabled {

@@ -1,6 +1,7 @@
 import type { PlayerObject } from 'skinview3d';
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, NearestFilter, SRGBColorSpace, type Mesh, type Texture } from 'three';
-import { lerp, smooth } from './ease';
+import type { Tug } from '../cloth/hang';
+import { clamp, lerp, smooth } from './ease';
 import { WING, wingMask, wingMesh } from './wingShape';
 
 type Mapped = { map: Texture | null };
@@ -57,12 +58,24 @@ function carve(map: Texture): BufferGeometry | null {
 }
 
 export class ElytraWings {
+	tug: Tug | null = null;
+	#open = 0;
 	#touched = false;
 	#carved: Texture | null = null;
 
-	apply(player: PlayerObject, flight: number, t: number) {
+	apply(player: PlayerObject, flight: number, t: number, delta: number) {
 		if (flight > 0) this.#unfold(player, flight, t);
 		else if (this.#touched) this.#restore(player);
+		else if (player.elytra.visible) this.#stretch(player, delta);
+	}
+
+	#stretch({ elytra }: PlayerObject, delta: number) {
+		if (!elytra.map) return;
+		if (elytra.map !== this.#carved) this.#dress(elytra);
+		this.#open += (clamp(this.tug?.lift ?? 0, 0, 1) - this.#open) * (1 - Math.exp(-Math.min(delta, 0.1) * 9));
+		elytra.leftWing.rotation.x = lerp(0.2617994, 0.349, this.#open);
+		elytra.leftWing.rotation.z = lerp(0.2617994, Math.PI / 2 - 0.14, this.#open);
+		elytra.updateRightWing();
 	}
 
 	#unfold(player: PlayerObject, flight: number, t: number) {

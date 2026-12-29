@@ -16,7 +16,7 @@
 	const applying = $derived(page.trial.applying);
 </script>
 
-{#if trial && page.trial.ready && !pseudo.offline && skinUi.tab !== 'pseudo'}
+{#if trial && page.trial.ready && !pseudo.able && skinUi.tab !== 'pseudo'}
 	<div class="trial" transition:fly={{ y: -4, duration: 160 }}>
 		<PixelSays>
 			<div class="trial__row">

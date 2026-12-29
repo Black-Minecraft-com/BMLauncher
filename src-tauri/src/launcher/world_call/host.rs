@@ -22,6 +22,7 @@ use super::recipe::Recipe;
 use super::wire::{self, Hello, Reply};
 use crate::launcher::install_control;
 use crate::launcher::instances;
+use crate::launcher::kid_guard;
 use crate::launcher::launcher_log;
 use crate::launcher::world_backup::WorldBackup;
 use crate::launcher::world_cloud;
@@ -343,7 +344,8 @@ impl Host {
     pub fn forget(&self, friend: &str) {
         let mut inner = self.lock();
         let gone: Vec<EndpointId> = inner.passes.iter().filter(|(_, of)| *of == friend).map(|(id, _)| *id).collect();
-        for id in gone {
+        let home = inner.admitted.iter().chain(&inner.trusted).find(|id| id.to_string() == friend).copied();
+        for id in gone.into_iter().chain(home) {
             inner.passes.remove(&id);
             inner.admitted.remove(&id);
             inner.trusted.remove(&id);
@@ -396,6 +398,13 @@ impl Host {
         Ok(link::make(door, &self.secret, way))
     }
 
+    pub fn invite_home(&self, door: EndpointId) -> Result<String, String> {
+        let mut inner = self.lock();
+        self.may_invite(&inner)?;
+        inner.invited = true;
+        Ok(link::make(door, &self.secret, Way::Home))
+    }
+
     fn may_invite(&self, inner: &Inner) -> Result<(), String> {
         if inner.phase != Phase::Ready || self.is_stopped() {
             return Err("Сначала открой мир для сети в самой игре".into());
@@ -418,6 +427,7 @@ impl Host {
             key.and_then(|key| {
                 inner.admitted.remove(&key);
                 inner.trusted.remove(&key);
+                inner.shown_out.insert(id.into());
                 if let Some(friend) = inner.passes.remove(&key) {
                     inner.shown_out.insert(friend);
                 }
@@ -432,7 +442,10 @@ impl Host {
 
     pub async fn stop(&self) {
         self.stopped.store(true, Ordering::SeqCst);
-        self.lock().guests.clear();
+        let guests: Vec<Guest> = self.lock().guests.drain().map(|(_, g)| g).collect();
+        for guest in guests {
+            guest.connection.close(0u32.into(), b"closed");
+        }
         self.endpoint.close().await;
         if let Some(direct) = self.direct.get() {
             direct.close().await;
@@ -590,7 +603,19 @@ impl Host {
     }
 
     async fn serve(self: Arc<Self>, incoming: Incoming) {
-        let Ok(connection) = incoming.await else { return };
+        if let Ok(connection) = incoming.await {
+            self.receive(connection).await;
+        }
+    }
+
+    pub async fn receive_at_home(self: Arc<Self>, connection: Connection) {
+        if kid_guard::transfer_allowed() {
+            self.lock().trusted.insert(connection.remote_id());
+        }
+        self.receive(connection).await;
+    }
+
+    async fn receive(self: Arc<Self>, connection: Connection) {
         if connection.alpn() == gifts::ALPN {
             let guest = connection.remote_id();
             return gifts::hand_out(connection, |sha1| self.gift(guest, sha1)).await;

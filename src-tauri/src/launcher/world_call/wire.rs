@@ -48,6 +48,7 @@ pub async fn endpoint_as(way: Way, key: SecretKey) -> Result<Endpoint, String> {
     let made = match way {
         Way::Private => plain.clear_ip_transports().portmapper_config(PortmapperConfig::Disabled),
         Way::Direct => plain,
+        Way::Home => return Err("Домашняя связь уже открыта списком друзей".into()),
     };
     made.bind()
         .await

@@ -2,7 +2,7 @@ import type { SkinViewer } from 'skinview3d';
 import type { Variant } from '../api';
 import type { Life } from '../life';
 
-export type Look = { readonly skin: string | null; readonly variant: Variant; readonly cape: string | null };
+export type Look = { readonly skin: string | null; readonly variant: Variant; readonly cape: string | null; readonly wings?: boolean };
 
 export class TextureLoader {
 	ready = $state(false);
@@ -19,6 +19,11 @@ export class TextureLoader {
 	sync(viewer: () => SkinViewer | null, life: () => Life | null): Promise<void> {
 		this.#queue = this.#queue.then(() => this.#show(viewer, life));
 		return this.#queue;
+	}
+
+	wear(viewer: SkinViewer | null) {
+		if (!viewer || !this.#cape) return;
+		viewer.playerObject.backEquipment = this.#look.wings ? 'elytra' : 'cape';
 	}
 
 	async #show(viewer: () => SkinViewer | null, life: () => Life | null) {
@@ -44,6 +49,7 @@ export class TextureLoader {
 		this.#cape = cape;
 		if (cape) {
 			await viewer.loadCape(cape).catch(() => undefined);
+			this.wear(viewer);
 			if (changed) life?.play('checkCape');
 		} else viewer.loadCape(null);
 	}

@@ -1,10 +1,13 @@
 import { invoke } from '#lib/packages/core-bridge/index.ts';
+import { unpack } from '#lib/workshop/capes/design.ts';
+import { isOfficial, officialUrl } from '#lib/workshop/capes/official.ts';
+import { capeUrl } from '#lib/workshop/capes/picture.ts';
 import type { ActiveAccount } from '#lib/ui/account.ts';
 import { accountKey } from '#lib/ui/accountKey.ts';
 import { SLOTS, dress, loadCatalog, settle, type Catalog, type Cosmetic, type Outfit, type Slot, type Theme } from './catalog';
 import { baseOf, styled, written, type Dye, type Effect } from './dye';
 
-type Prefs = { enabled: boolean; showMine: boolean; showOthers: boolean; wearing: Outfit };
+type Prefs = { enabled: boolean; showMine: boolean; showOthers: boolean; wearing: Outfit; cape?: string | null; hideDrawings?: boolean };
 
 class Wardrobe {
 	items = $state.raw<Cosmetic[]>([]);
@@ -14,11 +17,20 @@ class Wardrobe {
 	enabled = $state(true);
 	showMine = $state(true);
 	showOthers = $state(true);
+	hideDrawings = $state(false);
+	cape = $state<string | null>(null);
 	wearing = $state.raw<Outfit>({});
 	error = $state<string | null>(null);
 	swapped = $state.raw<Cosmetic | null>(null);
 
 	readonly visible = $derived<Outfit>(this.enabled && this.showMine ? this.wearing : {});
+
+	readonly drape = $derived.by(() => {
+		if (!this.enabled || !this.showMine) return null;
+		if (isOfficial(this.cape)) return officialUrl(this.cape);
+		const cape = unpack(this.cape);
+		return cape && capeUrl(cape);
+	});
 
 	private saving: Promise<void> = Promise.resolve();
 	private edits = 0;
@@ -39,7 +51,7 @@ class Wardrobe {
 	}
 
 	private get prefs(): Prefs {
-		return { enabled: this.enabled, showMine: this.showMine, showOthers: this.showOthers, wearing: this.wearing };
+		return { enabled: this.enabled, showMine: this.showMine, showOthers: this.showOthers, wearing: this.wearing, cape: this.cape, hideDrawings: this.hideDrawings };
 	}
 
 	follow(account: ActiveAccount | null): Promise<void> {
@@ -57,6 +69,8 @@ class Wardrobe {
 		this.enabled = prefs.enabled;
 		this.showMine = prefs.showMine;
 		this.showOthers = prefs.showOthers;
+		this.hideDrawings = prefs.hideDrawings ?? false;
+		this.cape = prefs.cape ?? null;
 		if (JSON.stringify(wearing) !== JSON.stringify(this.wearing)) this.wearing = wearing;
 	}
 
@@ -193,7 +207,13 @@ class Wardrobe {
 		void this.save();
 	}
 
-	set(key: 'enabled' | 'showMine' | 'showOthers', value: boolean) {
+	hang(cape: string | null) {
+		this.cape = cape;
+		if (cape) this.enabled = this.showMine = true;
+		void this.save();
+	}
+
+	set(key: 'enabled' | 'showMine' | 'showOthers' | 'hideDrawings', value: boolean) {
 		this[key] = value;
 		void this.save();
 	}

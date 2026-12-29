@@ -639,7 +639,7 @@
 		margin-bottom: 6px;
 		padding: 16px;
 		border-radius: var(--ui-radius-lg);
-		box-shadow: inset 0 0 0 1px var(--ui-border, rgb(127 127 127 / 0.18));
+		background: var(--ui-surface);
 	}
 
 	.identity__name {

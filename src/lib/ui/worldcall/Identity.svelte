@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Globe } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import type { Profile } from './FriendProfiles.svelte.ts';
 	import PresenceDot from './PresenceDot.svelte';
@@ -13,7 +14,7 @@
 </span>
 <span class="identity">
 	<b>{name}</b>
-	<small class:world={!!world}>{world ? t('friends.world', { name: world }) : online === null ? t('friends.check') : online && profile?.note ? profile.note : t('profile.' + mode)}</small>
+	<small class:world={!!world} aria-label={world ? t('friends.world', { name: world }) : undefined}>{#if world}<Globe size={12} /><span>{world}</span>{:else}{online === null ? t('friends.check') : online && profile?.note ? profile.note : t('profile.' + mode)}{/if}</small>
 </span>
 
 <style>
@@ -23,5 +24,7 @@
 	b, small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	b { font-size: 14px; color: var(--ui-text-strong); }
 	small { color: var(--ui-text-soft); font-size: 12px; font-weight: 500; line-height: 1.5; }
-	.world { color: var(--ui-accent); }
+	.world { display: flex; align-items: center; gap: 4px; color: var(--ui-accent); }
+	.world :global(svg) { flex: none; }
+	.world span { overflow: hidden; text-overflow: ellipsis; }
 </style>

@@ -1,5 +1,6 @@
 import { FunctionAnimation, type PlayerObject } from 'skinview3d';
 import { CapeCloth } from './cloth/capeCloth';
+import type { Tug } from './cloth/hang';
 import { ActivityPose, type Activity } from './life/activity';
 import { GestureDirector, type LifeOptions } from './life/director';
 import { clamp } from './life/ease';
@@ -88,18 +89,24 @@ export class Life {
 		this.#hurt.hit(part, power, side, this.#time);
 	}
 
+	tug(pull: Tug | null) {
+		this.#cloth.tug = pull;
+		this.#wings.tug = pull;
+	}
+
 	#frame(player: PlayerObject, delta: number) {
 		this.#time += Math.min(delta, 0.1) * this.#speed;
 		const t = this.#time;
-		const frame = this.#director.frame(t, !!this.#activity.kind);
+		const held = !!this.#cloth.tug;
+		const frame = this.#director.frame(t, held || !!this.#activity.kind);
 		this.#soft.advance(delta);
-		this.#gaze.advance(delta, this.#director.busy, this.#director.untilNext(t));
+		this.#gaze.advance(delta, held || this.#director.busy, this.#director.untilNext(t));
 		this.#rig.apply(player, frame, this.#gaze, t);
 		this.#hurt.apply(player, t);
 		this.#rig.applyCape(player, frame, t);
 		this.#activity.apply(player, this.#rig.joints, t, delta);
 		this.#rig.joints?.settle();
-		this.#wings.apply(player, this.#activity.flight, t);
+		this.#wings.apply(player, this.#activity.flight, t, delta);
 		this.#cloth.apply(player, delta);
 	}
 }

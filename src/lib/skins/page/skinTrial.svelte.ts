@@ -13,12 +13,12 @@ export class SkinTrial {
 	#dressed = $state<{ key: string; dataUrl: string | null } | null>(null);
 	readonly #pseudoKey = $derived.by(() => (this.#dressed && this.#dressed.dataUrl === pseudo.dataUrl ? this.#dressed.key : null));
 	readonly shown = $derived.by(() => this.value?.choice ?? this.#shelf.current);
-	readonly shownKey = $derived.by(() => (this.value ? this.value.choice.key : pseudo.offline ? (this.#dressing ?? this.#pseudoKey) : this.#shelf.currentKey));
+	readonly shownKey = $derived.by(() => (this.value ? this.value.choice.key : pseudo.able ? (this.#dressing ?? this.#pseudoKey) : this.#shelf.currentKey));
 	readonly shownCapeId = $derived.by(() => (this.value?.changeCape ? this.value.capeId : (this.#shelf.activeCape?.id ?? null)));
 	readonly shownCape = $derived.by(() => this.#shelf.profile?.capes.find((c) => c.id === this.shownCapeId) ?? null);
 
-	readonly ready = $derived.by(() => !!this.#shelf.msUuid || pseudo.offline);
-	readonly error = $derived.by(() => this.#shelf.error ?? (pseudo.offline ? pseudo.error : null));
+	readonly ready = $derived.by(() => !!this.#shelf.msUuid || pseudo.able);
+	readonly error = $derived.by(() => this.#shelf.error ?? (pseudo.able ? pseudo.error : null));
 
 	constructor(shelf: SkinShelf) {
 		this.#shelf = shelf;
@@ -28,7 +28,7 @@ export class SkinTrial {
 		const shelf = this.#shelf;
 		if (!this.ready || this.applying) return;
 		shelf.error = null;
-		if (pseudo.offline) {
+		if (pseudo.able) {
 			if (choice.key !== this.#pseudoKey) void this.#wearPseudo(choice);
 			return;
 		}
@@ -58,7 +58,7 @@ export class SkinTrial {
 	async apply() {
 		const trial = this.value;
 		if (!trial) return;
-		if (pseudo.offline) {
+		if (pseudo.able) {
 			if ((await this.#wearPseudo(trial.choice)) && this.value === trial) this.value = null;
 			return;
 		}

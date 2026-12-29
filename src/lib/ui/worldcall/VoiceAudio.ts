@@ -3,16 +3,17 @@ import { invoke } from '#lib/packages/core-bridge/index.ts';
 const format = { codec: 'opus', numberOfChannels: 1, sampleRate: 48000 };
 const encoding = { ...format, bitrate: 24000, opus: { frameDuration: 20000 } };
 
+type Speaker = { decoder: AudioDecoder; next: number; received: number };
+
 export class VoiceAudio {
 	private readonly context = new AudioContext({ sampleRate: format.sampleRate, latencyHint: 'interactive' });
-	private decoder?: AudioDecoder;
+	private readonly speakers = new Map<number, Speaker>();
+	private ready = false;
 	private encoder?: AudioEncoder;
 	private capture?: AudioWorkletNode;
 	private source?: MediaStreamAudioSourceNode;
 	private stream?: MediaStream;
 	private worklet?: Promise<void>;
-	private next = 0;
-	private received = 0;
 	private sent = 0;
 	private queued = 0;
 	private closed = false;
@@ -23,14 +24,34 @@ export class VoiceAudio {
 		await this.context.resume();
 		const [input, output] = await Promise.all([AudioEncoder.isConfigSupported(encoding), AudioDecoder.isConfigSupported(format)]);
 		if (!input.supported || !output.supported || this.closed) throw new Error('voice.unsupported');
-		this.decoder = new AudioDecoder({ output: data => this.play(data), error: this.failed });
-		this.decoder.configure(format);
+		this.ready = true;
 	}
 
-	private play(data: AudioData) {
+	private speaker(id: number) {
+		let speaker = this.speakers.get(id);
+		if (!speaker) {
+			const made: Speaker = { next: 0, received: 0, decoder: new AudioDecoder({ output: data => this.play(made, data), error: () => this.forget(id) }) };
+			made.decoder.configure(format);
+			this.speakers.set(id, made);
+			speaker = made;
+		}
+		return speaker;
+	}
+
+	private forget(id: number) {
+		const speaker = this.speakers.get(id);
+		this.speakers.delete(id);
+		if (speaker?.decoder.state === 'configured') speaker.decoder.close();
+	}
+
+	keep(ids: number[]) {
+		for (const id of [...this.speakers.keys()]) if (!ids.includes(id)) this.forget(id);
+	}
+
+	private play(speaker: Speaker, data: AudioData) {
 		try {
 			const ctx = this.context;
-			if (this.closed || this.next - ctx.currentTime > 0.24) return;
+			if (this.closed || speaker.next - ctx.currentTime > 0.24) return;
 			const buffer = ctx.createBuffer(1, data.numberOfFrames, data.sampleRate);
 			const samples = new Float32Array(data.numberOfFrames);
 			data.copyTo(samples, { planeIndex: 0, format: 'f32-planar' });
@@ -38,17 +59,19 @@ export class VoiceAudio {
 			const source = ctx.createBufferSource();
 			source.buffer = buffer;
 			source.connect(ctx.destination);
-			if (this.next < ctx.currentTime + 0.004) this.next = ctx.currentTime + 0.065;
-			source.start(this.next);
-			this.next += buffer.duration;
+			if (speaker.next < ctx.currentTime + 0.004) speaker.next = ctx.currentTime + 0.065;
+			source.start(speaker.next);
+			speaker.next += buffer.duration;
 		} finally {
 			data.close();
 		}
 	}
 
-	receive(frame: number[]) {
-		if (!this.decoder || this.decoder.state !== 'configured' || this.decoder.decodeQueueSize > 8) return;
-		this.decoder.decode(new EncodedAudioChunk({ type: 'key', data: Uint8Array.from(frame), timestamp: this.received++ * 20000 }));
+	receive(id: number, frame: number[]) {
+		if (!this.ready || this.closed) return;
+		const speaker = this.speaker(id);
+		if (speaker.decoder.state !== 'configured' || speaker.decoder.decodeQueueSize > 8) return;
+		speaker.decoder.decode(new EncodedAudioChunk({ type: 'key', data: Uint8Array.from(frame), timestamp: speaker.received++ * 20000 }));
 	}
 
 	async unmute(lost: () => void) {
@@ -102,7 +125,7 @@ export class VoiceAudio {
 	close() {
 		this.closed = true;
 		this.mute();
-		if (this.decoder?.state === 'configured') this.decoder.close();
+		this.keep([]);
 		void this.context.close();
 	}
 }

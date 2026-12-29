@@ -32,6 +32,7 @@
 	import type { SidebarPull } from './sidebarPull.ts';
 	import { displayName } from './home/describe';
 	import CrateButton from './downloads/CrateButton.svelte';
+	import AccountMark from './accounts/AccountMark.svelte';
 	import { activeWork, launchingNow } from '#lib/stores/activeWork.ts';
 
 	let open = $state(false);
@@ -171,6 +172,7 @@
 				<span class="acc__name" class:nick={!!account}>{account?.name ?? t('account.notSignedIn')}</span>
 				<span class="acc__kind">
 					{#if streamer.on}<span class="acc__streamer" use:tip={{ text: t('settings.streamer.title'), side: 'bottom' }}><EyeOff size={12} /></span>{/if}
+					{#if account}<span class="acc__mark"><AccountMark kind={account.kind} silent /></span>{/if}
 					{account ? (account.kind === 'microsoft' ? t('accounts.kind.licensed') : account.kind === 'ely' ? 'Ely.by' : t('accounts.kind.offline')) : t('account.signInMs')}
 				</span>
 			</span>
@@ -183,15 +185,17 @@
 						{#if !accAvatar.hidden}
 							<AccountHead account={a} current={account?.uuid === a.uuid} size={22} radius={5} />
 						{/if}
-						<span class="nick">{a.name}</span>
-						{#if account?.uuid === a.uuid}<Check size={14} class="acc__check" />{/if}
+						<span class="acc__nick nick">{a.name}</span>
+						<AccountMark kind={a.kind} />
+						<span class="acc__tick">{#if account?.uuid === a.uuid}<Check size={14} />{/if}</span>
 					</button>
 				{/each}
 				{#each library.offlineNicks() as nick (nick)}
 					<button type="button" class="acc__item" onclick={() => pick({ nick })}>
 						{#if !accAvatar.hidden}<SkinHead url={skinUrlForNick(nick)} size={22} radius={5} />{/if}
-						<span class="nick">{nick}</span>
-						{#if account?.kind === 'offline' && account.name === nick}<Check size={14} class="acc__check" />{/if}
+						<span class="acc__nick nick">{nick}</span>
+						<AccountMark kind="offline" />
+						<span class="acc__tick">{#if account?.kind === 'offline' && account.name === nick}<Check size={14} />{/if}</span>
 					</button>
 				{/each}
 				<div class="acc__sep"></div>
@@ -286,7 +290,7 @@
 					{@render skinButton()}
 				{:else}
 					<div class="buddy" role="link" tabindex="0" aria-label={t('skins.editMine')} onkeydown={(e) => e.key === 'Enter' && navigateApp('/skins')}>
-						<SkinStage skin={currentSkin.url} variant={currentSkin.variant} cape={currentSkin.cape} outfit={wardrobe.visible} calm snug ontap={() => navigateApp('/skins')} />
+						<SkinStage skin={currentSkin.url} variant={currentSkin.variant} cape={currentSkin.cape ?? wardrobe.drape} outfit={wardrobe.visible} calm snug ontap={() => navigateApp('/skins')} />
 					</div>
 				{/if}
 				{#if cardOpen && buddyBox}
@@ -406,6 +410,12 @@
 		vertical-align: -2px;
 	}
 
+	.acc__mark {
+		display: inline-flex;
+		margin-right: 4px;
+		vertical-align: -2px;
+	}
+
 	.acc :global(.acc__chev) {
 		flex-shrink: 0;
 		color: var(--ui-text-muted);
@@ -450,8 +460,18 @@
 		color: var(--ui-text-strong);
 	}
 
-	.acc :global(.acc__check) {
-		margin-left: auto;
+	.acc__nick {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.acc__tick {
+		display: inline-flex;
+		flex-shrink: 0;
+		width: 14px;
 		color: var(--ui-accent);
 	}
 

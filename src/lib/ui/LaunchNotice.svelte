@@ -36,7 +36,6 @@
 		margin: 0 12px 12px;
 		padding: 14px 48px 14px 18px;
 		border-radius: var(--ui-radius-lg);
-		border: 2px solid color-mix(in srgb, var(--ui-accent) 75%, transparent);
 		background: var(--ui-pixel-card);
 	}
 

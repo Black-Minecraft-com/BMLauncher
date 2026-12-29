@@ -16,6 +16,9 @@ import { StageShadow } from './shadow';
 import { ShyWatcher } from './shy';
 import { TextureLoader, type Look } from './texture.svelte.ts';
 
+const PULL = 0.014;
+const REST = { lift: 0.12, side: 0 };
+
 export type SceneOptions = Look & {
 	readonly outfit: Outfit;
 	readonly lively: boolean;
@@ -23,6 +26,7 @@ export type SceneOptions = Look & {
 	readonly calm: boolean;
 	readonly snug: boolean;
 	readonly zoomable: boolean;
+	readonly pullable: boolean;
 	readonly remember: StageView | undefined;
 	readonly onshy: (() => void) | undefined;
 	readonly ontap: (() => void) | undefined;
@@ -51,6 +55,8 @@ export class StageScene {
 	#fitSeen = -1;
 	#raf = 0;
 	#prevTs = 0;
+	#pull: { x: number; y: number } | null = null;
+	pulling = $state(false);
 
 	constructor(options: SceneOptions) {
 		this.#options = options;
@@ -96,6 +102,10 @@ export class StageScene {
 		);
 	}
 
+	wear() {
+		this.textures.wear(this.viewer);
+	}
+
 	async dress(next: Outfit) {
 		await this.#outfitter?.wear(next);
 	}
@@ -123,6 +133,10 @@ export class StageScene {
 		this.motion.touch();
 		this.#ambient.stop();
 		if (kind && this.#elements) this.#ambient.start(kind, this.#elements.box, () => this.viewer);
+	}
+
+	face(back: boolean) {
+		this.motion.face(back);
 	}
 
 	freeze(on: boolean) {
@@ -159,14 +173,35 @@ export class StageScene {
 	}
 
 	grab(e: PointerEvent) {
-		if (e.button !== 0) return;
+		if (e.button === 2 && this.#options.pullable && !this.motion.dragging) {
+			this.#pull = { x: e.clientX, y: e.clientY };
+			this.#life?.tug(REST);
+			this.pulling = true;
+			this.motion.halt();
+			this.#elements?.canvas.setPointerCapture(e.pointerId);
+			return;
+		}
+		if (e.button !== 0 || this.#pull) return;
 		this.motion.grab(e);
 		this.#elements?.canvas.setPointerCapture(e.pointerId);
 	}
 
+	drag(e: PointerEvent) {
+		const pull = this.#pull;
+		if (!pull) return this.motion.drag(e);
+		const dx = e.clientX - pull.x;
+		const dy = pull.y - e.clientY;
+		const out = -Math.sin(this.motion.spin);
+		const across = -Math.cos(this.motion.spin);
+		this.#life?.tug({ lift: REST.lift + Math.max(0, dy + dx * out) * PULL, side: dx * across * PULL * 0.5 });
+	}
+
 	drop(e: PointerEvent) {
-		if (!this.motion.dragging) return;
-		const tapped = this.motion.drop();
+		if (!this.motion.dragging && !this.#pull) return;
+		const tapped = !this.#pull && this.motion.drop();
+		this.#pull = null;
+		this.pulling = false;
+		this.#life?.tug(null);
 		const canvas = this.#elements?.canvas;
 		if (canvas?.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
 		if (tapped) this.#tap(e);

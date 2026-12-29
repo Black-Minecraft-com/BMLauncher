@@ -5,6 +5,7 @@
 	import PseudoPanel from '../pseudo/PseudoPanel.svelte';
 	import { skinUi } from '../skinUi.svelte.ts';
 	import { small } from '../small.ts';
+	import CapesTab from './CapesTab.svelte';
 	import SkinTabs from './SkinTabs.svelte';
 	import type { SkinsPage } from './skinsPage.svelte.ts';
 	import SkinsTab from './SkinsTab.svelte';
@@ -62,6 +63,8 @@
 		<CosmeticsPanel url={page.stageUrl} variant={page.stage.variant} />
 	{:else if tab === 'pseudo'}
 		<PseudoPanel {page} />
+	{:else if tab === 'capes'}
+		<CapesTab {page} />
 	{:else}
 		<SkinsTab {page} {onbrowse} />
 	{/if}

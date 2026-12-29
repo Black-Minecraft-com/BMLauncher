@@ -2,6 +2,7 @@
 	import { Mic, MicOff, Phone, PhoneOff } from '@lucide/svelte';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import VoiceMore from './VoiceMore.svelte';
 	import { voice } from './VoiceCall.svelte.ts';
 
 	const microphone = $derived(t(voice.muted ? 'voice.unmute' : 'voice.mute'));
@@ -10,12 +11,13 @@
 <div class="voice">
 	<span aria-hidden="true"><Phone size={15} /></span>
 	<div class="who" aria-live="polite">
-		<b>{voice.current?.person.name}</b>
-		<small>{t(voice.muted ? 'voice.muted' : voice.straight ? 'voice.straight' : 'voice.relay')}</small>
+		<b>{voice.names}</b>
+		<small>{voice.calling ? t('voice.to', { name: voice.calling }) : t(voice.muted ? 'voice.muted' : voice.straight ? 'voice.straight' : 'voice.relay')}</small>
 	</div>
 	<button disabled={voice.changing} use:tip={{ text: microphone, side: 'bottom' }} aria-label={microphone} onclick={() => voice.toggleMic()}>
 		{#if voice.muted}<MicOff size={16} />{:else}<Mic size={16} />{/if}
 	</button>
+	<VoiceMore />
 	<button class="end" use:tip={{ text: t('voice.end'), side: 'bottom' }} aria-label={t('voice.end')} onclick={() => voice.end()}><PhoneOff size={16} /></button>
 	{#if voice.error}
 		<button class="error" onclick={() => voice.error = ''}>{t(voice.error)}</button>
@@ -33,7 +35,7 @@
 		border-radius: 12px;
 		background: var(--ui-surface);
 	}
-	.who { display: grid; min-width: 0; margin-right: 4px; }
+	.who { display: grid; min-width: 0; max-width: 220px; margin-right: 4px; }
 	b, small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	b { font-size: 13px; color: var(--ui-text-strong); }
 	small { font-size: 11px; }

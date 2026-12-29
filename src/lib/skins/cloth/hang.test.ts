@@ -59,3 +59,16 @@ test('после долгой работы рябь идёт так же пла�
 	}
 	assert.ok(widest < 0.06, `шаг ряби ${widest}`);
 });
+
+test('плащ поднимается за мышкой и падает обратно', () => {
+	const hang = new Hang();
+	const still = { root: 0.19, lean: 0, rise: 0, spin: 0 };
+	const hold = (seconds: number, tug: { lift: number; side: number } | null) => {
+		for (let i = 0; i < seconds * 60; i++) hang.advance(1 / 60, { ...still, tug });
+		return hang.at(1);
+	};
+	const rest = hold(3, null);
+	assert.ok(hold(2, { lift: 1.7, side: 0 }) > 1.5);
+	assert.ok(hold(2, { lift: 99, side: 99 }) <= 1.9);
+	assert.ok(Math.abs(hold(5, null) - rest) < 0.05);
+});

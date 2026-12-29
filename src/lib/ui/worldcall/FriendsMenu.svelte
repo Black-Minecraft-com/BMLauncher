@@ -121,7 +121,7 @@
 	}
 	button { cursor: pointer; }
 	button:hover, button:focus-visible { background: var(--ui-surface-hover); color: var(--ui-text-strong); }
-	.trigger { --dot-ring: var(--ui-rail); position: relative; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--ui-text); transition: background .15s, color .15s; }
+	.trigger { --dot-ring: var(--ui-rail); --dot-inset: 2px; position: relative; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--ui-text); transition: background .15s, color .15s; }
 	.trigger i { position: absolute; top: 2px; right: 1px; box-shadow: 0 0 0 2px var(--ui-surface); }
 	.trigger[aria-expanded=true], .trigger:hover { color: var(--ui-accent); background: rgb(var(--ui-accent-rgb) / .2); }
 	strong { display: grid; place-items: center; }

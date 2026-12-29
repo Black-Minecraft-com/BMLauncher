@@ -19,24 +19,24 @@
 	--ui-danger: #ff6b6b;
 	--ui-pixel-bg: #3a2733;
 	--ui-pixel-fg: #f2c98a;
-	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 9%, #16131a);
+	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 15%, #18151c);
 	--ui-head: 'M PLUS Rounded 1c', 'Onest', system-ui, sans-serif;
-	--ui-ink: #1a0b13;
+	--ui-ink: #07070a;
 	--ui-sticker: 0 0 0 2.5px var(--ui-ink), 4px 4px 0 2.5px var(--ui-ink);
 	--ui-sticker-small: 0 0 0 2px var(--ui-ink), 2px 2px 0 2px var(--ui-ink);
 	--ui-radius: 14px;
 	--ui-radius-lg: 18px;
 	--ui-titlebar: 50px;
 	--ui-sidebar: 184px;
-	--ui-field: #0d0e11;
+	--ui-field: #08090b;
 	--ui-chip: #2a2b34;
 	--ui-glass: 0 0 0 0 transparent;
-	--ui-btn-glass: inset 0 0 0 1.5px rgb(255 255 255 / 0.07);
-	--ui-icon-glass: inset 0 0 0 1.5px rgb(255 255 255 / 0.08);
+	--ui-btn-glass: 0 0 0 0 transparent;
+	--ui-icon-glass: 0 0 0 0 transparent;
 	--ui-icon-glass-bg: rgb(255 255 255 / 0.07);
-	--ui-field-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.07);
+	--ui-field-shadow: 0 0 0 0 transparent;
 	--ui-zone-shadow: 0 0 0 0 transparent;
-	--ui-pop-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.09), 6px 6px 0 rgb(10 4 8 / 0.6);
+	--ui-pop-shadow: 0 0 26px rgb(0 0 0 / 0.6), 6px 6px 0 rgb(10 4 8 / 0.6);
 }
 
 :root[data-theme='light'] {
@@ -59,16 +59,17 @@
 	--ui-danger: #d64545;
 	--ui-pixel-bg: #f6e7cf;
 	--ui-pixel-fg: #8a5a17;
-	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 10%, #ffffff);
-	--ui-field: #e9ebef;
+	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 16%, #ffffff);
+	--ui-ink: #1a0b13;
+	--ui-field: #e3e5eb;
 	--ui-chip: #eceef2;
 	--ui-glass: 0 0 0 0 transparent;
-	--ui-btn-glass: inset 0 0 0 1.5px rgb(26 11 19 / 0.1);
-	--ui-icon-glass: inset 0 0 0 1.5px rgb(26 11 19 / 0.1);
-	--ui-icon-glass-bg: rgb(255 255 255 / 0.7);
-	--ui-field-shadow: inset 0 0 0 1.5px rgb(26 11 19 / 0.1);
+	--ui-btn-glass: 0 0 0 0 transparent;
+	--ui-icon-glass: 0 0 0 0 transparent;
+	--ui-icon-glass-bg: rgb(26 11 19 / 0.07);
+	--ui-field-shadow: 0 0 0 0 transparent;
 	--ui-zone-shadow: 0 0 0 0 transparent;
-	--ui-pop-shadow: inset 0 0 0 2px rgb(26 11 19 / 0.14), 6px 6px 0 rgb(26 11 19 / 0.16);
+	--ui-pop-shadow: 0 0 26px rgb(26 11 19 / 0.18), 6px 6px 0 rgb(26 11 19 / 0.16);
 }
 
 html,

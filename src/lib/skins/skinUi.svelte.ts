@@ -1,6 +1,6 @@
+import { ELY_SKINS } from '#lib/workshop/capes/api.ts';
 import { SLOTS, type Slot } from './cosmetics/catalog';
-
-export type SkinTab = 'cosmetics' | 'skins' | 'pseudo';
+import { tabsOf, tabFor, type AccountKind, type SkinTab } from './skinTabs.ts';
 
 export type StageView = { spin: number; tilt: number; zoom: number; focus: number };
 
@@ -23,7 +23,7 @@ function read(): Saved {
 		const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
 		if (!raw || typeof raw !== 'object') return fallback;
 		return {
-			tab: raw.tab === 'skins' || raw.tab === 'pseudo' ? raw.tab : 'cosmetics',
+			tab: raw.tab === 'skins' || raw.tab === 'pseudo' || raw.tab === 'capes' ? raw.tab : 'cosmetics',
 			slot: (SLOTS as readonly string[]).includes(raw.slot) ? raw.slot : 'all'
 		};
 	} catch {
@@ -34,7 +34,10 @@ function read(): Saved {
 class SkinUi {
 	private saved = read();
 
-	tab = $state<SkinTab>(this.saved.tab);
+	#chosen = $state<SkinTab>(this.saved.tab);
+	kind = $state<AccountKind>(undefined);
+	readonly tabs = $derived(tabsOf(this.kind, ELY_SKINS));
+	readonly tab = $derived(this.kind === undefined ? this.#chosen : tabFor(this.#chosen, this.tabs));
 	slot = $state<Slot | 'all'>(this.saved.slot);
 	dock = $state<Slot | 'all'>('all');
 	pseudoSeen = $state(this.saved.tab === 'pseudo' || pseudoSeenBefore());
@@ -64,7 +67,7 @@ class SkinUi {
 	}
 
 	setTab(tab: SkinTab) {
-		this.tab = tab;
+		this.#chosen = tab;
 		this.persist();
 		if (tab !== 'pseudo' || this.pseudoSeen) return;
 		this.pseudoSeen = true;

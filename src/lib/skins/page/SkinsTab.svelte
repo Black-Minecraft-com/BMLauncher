@@ -1,14 +1,10 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
-	import { Ghost } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { navigateApp } from '#lib/navigateApp.ts';
 	import { openExternal } from '#lib/ui/externalLink.svelte.ts';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
-	import { pseudo } from '../pseudo/pseudo.svelte.ts';
-	import { skinUi } from '../skinUi.svelte.ts';
-	import CapesGroup from './CapesGroup.svelte';
 	import SavedSkins from './SavedSkins.svelte';
 	import SkinShop from './SkinShop.svelte';
 	import type { SkinsPage } from './skinsPage.svelte.ts';
@@ -28,16 +24,8 @@
 	</PixelSays>
 {:else if !msUuid}
 	<PixelSays>
-		{#if pseudo.offline}
-			<p class="offline__text">{t('skins.offlinePseudo')}</p>
-			<div class="offline__go">
-				<button type="button" class="ui-btn ui-btn--accent" onclick={() => skinUi.setTab('pseudo')}><Ghost size={16} />{t('skins.toPseudo')}</button>
-				<button type="button" class="ui-btn" onclick={() => navigateApp('/accounts')}>{t('skins.haveMicrosoft')}</button>
-			</div>
-		{:else}
-			<p class="offline__text">{t('skins.offline')}</p>
-			<button type="button" class="ui-btn ui-btn--accent" onclick={() => navigateApp('/accounts')}>{t('common.signIn')}</button>
-		{/if}
+		<p class="offline__text">{t('skins.offline')}</p>
+		<button type="button" class="ui-btn ui-btn--accent" onclick={() => navigateApp('/accounts')}>{t('common.signIn')}</button>
 	</PixelSays>
 {/if}
 {#if msUuid && profileError}
@@ -52,19 +40,12 @@
 
 {#if msUuid}
 	<SavedSkins {page} {onbrowse} />
-	<CapesGroup {page} />
 	<SkinShop {page} />
 {/if}
 
 <style>
 	.offline__text {
 		margin: 0 0 8px;
-	}
-
-	.offline__go {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
 	}
 
 	.retry {

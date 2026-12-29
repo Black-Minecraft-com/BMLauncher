@@ -6,14 +6,15 @@
 	import PixelSays from '../PixelSays.svelte';
 	import Switch from '../Switch.svelte';
 	import { tip } from '../tooltip.ts';
+	import FriendsGather from './FriendsGather.svelte';
 	import { together } from './PlayTogether.svelte.ts';
 	import { lineText, worldHosting } from './worldCall.svelte.ts';
 
 	const view = $derived(worldHosting.view);
 	const failed = $derived(worldHosting.error ?? view?.error ?? null);
 	const guests = $derived(view?.guests.filter((g) => g.place !== 'knocking') ?? []);
-	const called = $derived(together.result?.message === 'friends.sent' ? together.result.name : '');
-	const byLink = $derived(!together.friend && !called);
+	const called = $derived(together.called);
+	const byLink = $derived(!together.waiting && !together.sending && !called);
 	const open = $derived(view?.phase === 'ready' && view.open);
 	const waiting = $derived(!!view && !open && view.phase !== 'failed');
 	const says = $derived.by(() => {
@@ -28,18 +29,18 @@
 
 <Modal title={t(byLink ? 'worldCall.host.title' : 'friends.play')} onclose={() => (worldHosting.shown = false)}>
 	<PixelSays>{says}</PixelSays>
-	{#if together.friend}
-		<p class="call">{t('friends.willCall', { name: together.friend.name })}</p>
-	{:else if together.result && !called}
-		<p class="call" role="alert">{together.result.name}: {t(together.result.message)}</p>
-	{/if}
+	{#if together.waiting && !open}<p class="call">{t('friends.willCall', { name: together.names })}</p>{/if}
+	{#each together.missed as miss (miss.id)}
+		<p class="call" role="alert">{miss.name}: {t(miss.message)}</p>
+	{/each}
 	{#if failed}<div class="ui-error" role="alert">{failed}</div>{/if}
-	{#if together.friend || (byLink && open)}
+	{#if together.waiting || (byLink && open)}
 		<Switch checked={worldHosting.hidden} hint={worldHosting.hidden ? t('worldCall.host.hiddenOn') : t('worldCall.host.hiddenOff')} onchange={(on) => worldHosting.pickHidden(on)}>{t('worldCall.host.hidden')}</Switch>
 	{/if}
 	{#if byLink}
 		<Switch checked={worldHosting.auto} hint={t('worldCall.auto.hint')} onchange={(on) => worldHosting.pickAuto(on)}>{t('worldCall.auto.title')}</Switch>
 	{/if}
+	{#if view && view.phase !== 'failed'}<FriendsGather />{/if}
 	{#if view?.phase === 'ready' && view.gifts.length}
 		<p class="note">{t('worldCall.gift.host', { n: view.gifts.length })}</p>
 		<ul class="missing">

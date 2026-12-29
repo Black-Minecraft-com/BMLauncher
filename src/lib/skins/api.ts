@@ -87,6 +87,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 		const img = new Image();
 		img.onload = () => resolve(img);
 		img.onerror = () => reject(new Error('image'));
+		if (url.startsWith('https://textures.minecraft.net/')) img.crossOrigin = 'anonymous';
 		img.src = url;
 	});
 }

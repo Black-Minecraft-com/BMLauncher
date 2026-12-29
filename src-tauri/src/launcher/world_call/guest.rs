@@ -14,7 +14,7 @@ use tokio::task::AbortHandle;
 
 use super::gifts::{self, Basket, Gift};
 use super::lan;
-use super::link::Secret;
+use super::link::{self, Secret, Way};
 use super::pack_settings::{self, Settings};
 use super::recipe::Recipe;
 use super::wire::{self, Hello, Reply};
@@ -31,6 +31,9 @@ use crate::launcher::server_list;
 const CONNECT_WAIT: Duration = Duration::from_secs(25);
 const REPLY_WAIT: Duration = Duration::from_secs(160);
 const LAUNCH_WAIT: Duration = Duration::from_secs(30 * 60);
+const INTERNET_WAIT: Duration = Duration::from_secs(3);
+const ACCOUNTS: &str = "sessionserver.mojang.com:443";
+pub(super) const GONE: &str = "Не вышло связаться с другом. Проверь, что у него открыты лаунчер и мир, и попробуй ещё раз";
 const MEGABYTE: u64 = 1024 * 1024;
 const MARKER: &str = "world-call.json";
 const DOORS: std::ops::Range<u16> = 47625..47635;
@@ -86,6 +89,7 @@ pub struct Visit {
     connection: tokio::sync::Mutex<Connection>,
     tasks: Mutex<Vec<AbortHandle>>,
     left: AtomicBool,
+    shared: bool,
 }
 
 async fn greet(endpoint: &Endpoint, host: &EndpointAddr, secret: &Secret, nick: &str) -> Result<(Connection, Recipe), String> {
@@ -93,7 +97,7 @@ async fn greet(endpoint: &Endpoint, host: &EndpointAddr, secret: &Secret, nick: 
         .await
         .ok()
         .and_then(Result::ok)
-        .ok_or("Не вышло связаться с другом. Проверь, что у него открыты лаунчер и мир, и попробуй ещё раз")?;
+        .ok_or(GONE)?;
     let talk = async {
         let (mut send, mut recv) = connection.open_bi().await.map_err(|e| e.to_string())?;
         wire::send(&mut send, &Hello { secret: content::hex(secret), nick: nick.into() }).await?;
@@ -130,6 +134,18 @@ fn find_row(recipe: &Recipe) -> Option<(String, PathBuf)> {
 
 impl Visit {
     pub async fn knock(endpoint: Endpoint, host: EndpointAddr, secret: Secret, nick: &str) -> Result<Arc<Self>, String> {
+        Self::come(endpoint, host, secret, nick, false).await
+    }
+
+    pub async fn knock_home(endpoint: Endpoint, host: EndpointAddr, code: &str, nick: &str) -> Result<Arc<Self>, String> {
+        let (_, secret, _) = link::read(code).map(|found| match found {
+            (_, _, Way::Home) => Ok(found),
+            _ => Err(GONE.to_string()),
+        })??;
+        Self::come(endpoint, host, secret, nick, true).await
+    }
+
+    async fn come(endpoint: Endpoint, host: EndpointAddr, secret: Secret, nick: &str, shared: bool) -> Result<Arc<Self>, String> {
         match greet(&endpoint, &host, &secret, nick).await {
             Ok((connection, recipe)) => Ok(Arc::new(Self {
                 endpoint,
@@ -140,15 +156,21 @@ impl Visit {
                 connection: tokio::sync::Mutex::new(connection),
                 tasks: Mutex::new(Vec::new()),
                 left: AtomicBool::new(false),
+                shared,
             })),
             Err(e) => {
-                endpoint.close().await;
+                if !shared {
+                    endpoint.close().await;
+                }
                 Err(e)
             }
         }
     }
 
     pub async fn befriend(&self) -> Option<String> {
+        if self.shared {
+            return friends::Friends::name_of(&self.host.id).await;
+        }
         let name = friends::Friends::vouch(self.host.id.to_string(), self.endpoint.id().to_string()).await;
         launcher_log::append_line(&format!("Мир друга: {}", if name.is_some() { "хозяин у меня в друзьях, моды передаст сам" } else { "хозяина среди друзей не нашёл" }));
         name
@@ -282,6 +304,10 @@ impl Visit {
         Some(WayView { line })
     }
 
+    pub async fn no_internet(&self) -> bool {
+        self.shared && !matches!(tokio::time::timeout(INTERNET_WAIT, TcpStream::connect(ACCOUNTS)).await, Ok(Ok(_)))
+    }
+
     pub fn has_build(&self) -> bool {
         find_row(&self.recipe).is_some()
     }
@@ -341,7 +367,11 @@ impl Visit {
 
     async fn leave_quietly(&self) {
         self.left.store(true, Ordering::SeqCst);
-        self.endpoint.close().await;
+        if self.shared {
+            self.connection.lock().await.close(0u32.into(), b"bye");
+        } else {
+            self.endpoint.close().await;
+        }
     }
 
     #[cfg(test)]
@@ -371,6 +401,9 @@ impl Visit {
 
     async fn line(&self) -> Result<Connection, String> {
         let mut connection = self.connection.lock().await;
+        if self.left.load(Ordering::SeqCst) {
+            return Err("гость уже вышел".into());
+        }
         if connection.close_reason().is_some() {
             *connection = greet(&self.endpoint, &self.host, &self.secret, &self.nick).await?.0;
         }

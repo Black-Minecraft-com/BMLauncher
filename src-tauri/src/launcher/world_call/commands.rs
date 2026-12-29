@@ -1,17 +1,19 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use iroh::endpoint::Connection;
 use iroh::{EndpointId, SecretKey};
 use serde::Serialize;
 use tauri::AppHandle;
 
 use super::auto;
 use super::gifts::Gift;
-use super::guest::{Visit, WayView};
+use super::guest::{self, Visit, WayView};
 use super::host::{Host, HostView};
 use super::lan::Watcher;
 use super::link::{self, Way};
 use super::recipe;
 use super::wire;
+use crate::launcher::friends::Friends;
 use crate::launcher::install_control;
 use crate::launcher::instances;
 use crate::launcher::kid_guard;
@@ -39,6 +41,8 @@ pub struct InviteView {
 pub struct EntryView {
     pub row_id: String,
     pub address: String,
+    pub through_list: bool,
+    pub no_internet: bool,
 }
 
 fn hold<T>(slot: &'static Mutex<Option<T>>) -> MutexGuard<'static, Option<T>> {
@@ -61,6 +65,9 @@ pub fn is_hosting() -> bool {
 }
 
 #[cfg(test)]
+pub static ONE_HOST: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[cfg(test)]
 pub fn pretend(made: Option<Arc<Host>>) {
     *hold(&HOST) = made;
 }
@@ -80,6 +87,24 @@ pub async fn entry_for(friend: &str, welcome: bool) -> Option<String> {
     host.open_label()?;
     let way = if welcome && !host.was_shown_out(friend) { Way::Direct } else { Way::Private };
     host.invite(way).await.ok()
+}
+
+pub fn home_entry(door: EndpointId) -> Option<String> {
+    allowed().ok()?;
+    let host = host().ok()?;
+    host.open_label()?;
+    host.invite_home(door).ok()
+}
+
+pub fn is_home_of(code: &str, door: &EndpointId) -> bool {
+    matches!(link::read(code), Ok((id, _, Way::Home)) if id == *door)
+}
+
+pub async fn receive_at_home(connection: Connection) {
+    match allowed().and_then(|()| host()) {
+        Ok(host) => host.receive_at_home(connection).await,
+        Err(_) => connection.close(0u32.into(), b"no world"),
+    }
 }
 
 pub fn let_in(friend: &str, guest: EndpointId) {
@@ -180,7 +205,13 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
     let (id, secret, way) = link::read(&code)?;
     world_call_leave().await;
     launcher_log::append_line("Мир друга: стучусь по ссылке");
-    let made = Visit::knock(wire::endpoint_as(way, key_for(&code)).await?, id.into(), secret, &wire::clean_nick(&nick)).await?;
+    let nick = wire::clean_nick(&nick);
+    let made = if way == Way::Home {
+        let (endpoint, address) = Friends::way_home(&id).await.ok_or(guest::GONE)?;
+        Visit::knock_home(endpoint, address, &code, &nick).await?
+    } else {
+        Visit::knock(wire::endpoint_as(way, key_for(&code)).await?, id.into(), secret, &nick).await?
+    };
     let recipe = &made.recipe;
     let view = InviteView {
         name: recipe.name.clone(),
@@ -214,9 +245,11 @@ pub async fn world_call_enter(app: AppHandle, through_list: bool, label: String,
     let visit = visit()?;
     let row_id = visit.row(&app, &recipe::plain_text(&label, recipe::MAX_NAME), take && kid_guard::transfer_allowed()).await?;
     visit.tidy_servers(&row_id);
+    let no_internet = visit.no_internet().await;
+    let through_list = through_list || no_internet;
     let port = visit.open(through_list).await?;
     visit.leave_after_game(row_id.clone());
-    Ok(EntryView { row_id, address: format!("127.0.0.1:{port}") })
+    Ok(EntryView { row_id, address: format!("127.0.0.1:{port}"), through_list, no_internet })
 }
 
 #[tauri::command]

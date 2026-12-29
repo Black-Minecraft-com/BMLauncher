@@ -37,7 +37,10 @@
 	$effect(() => {
 		const acc = shelf.account;
 		if (!library.ready) return;
-		untrack(() => void pseudo.follow(acc));
+		untrack(() => {
+			skinUi.kind = acc?.kind ?? null;
+			void pseudo.follow(acc);
+		});
 	});
 
 	onMount(() => {

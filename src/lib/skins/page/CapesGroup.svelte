@@ -24,7 +24,7 @@
 </script>
 
 {#if profile}
-	<SkinGroup title={t('skins.cape')} bind:open={skinUi.showCapes} plain>
+	<SkinGroup title={t('capes.page.official')} bind:open={skinUi.showCapes} plain>
 		{#if capes.length === 0}
 			<div class="empty">
 				<CapeArt width={30} height={48} />

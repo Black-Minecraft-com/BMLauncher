@@ -38,8 +38,7 @@
 		align-items: center;
 		gap: 12px 14px;
 		margin: 0 5px 4px 0;
-		padding: 12px 14px;
-		border: 2px solid color-mix(in srgb, var(--ui-accent) 75%, transparent);
+		padding: 14px 16px;
 		border-radius: 16px;
 		background: var(--ui-pixel-card);
 		box-shadow: 4px 4px 0 var(--ui-ink);

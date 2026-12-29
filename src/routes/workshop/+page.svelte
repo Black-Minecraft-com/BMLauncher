@@ -52,12 +52,10 @@
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
-		transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
 	}
 
 	.tool:hover {
 		background: var(--ui-surface-hover);
-		transform: translateY(-4px) rotate(-0.6deg);
 	}
 
 	.tool:active {

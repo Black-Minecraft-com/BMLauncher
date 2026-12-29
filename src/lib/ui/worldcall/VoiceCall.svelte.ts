@@ -5,7 +5,10 @@ import { VoiceAudio } from './VoiceAudio.ts';
 
 type Person = { id: string; name: string };
 export type Caller = { token: string; person: Person; direct: boolean };
-type VoiceEvent = 'live' | 'end' | { audio: number[] } | { direct: boolean };
+export type Voice = { id: number; name: string; friend: string | null; direct: boolean | null; calling: boolean };
+type VoiceEvent = 'live' | 'end' | { audio: [number, number[]] } | { party: Voice[] };
+
+const KNOWN = ['voice.busy', 'voice.full', 'voice.oldFriend'];
 
 const HIDDEN = 'bm-voice-hidden';
 
@@ -15,11 +18,36 @@ class VoiceCall {
 	muted = $state(true);
 	changing = $state(false);
 	error = $state('');
-	straight = $state(false);
+	party = $state.raw<Voice[]>([]);
 	hidden = $state(globalThis.localStorage?.getItem(HIDDEN) === '1');
 	private audio?: VoiceAudio;
 	private silence?: () => void;
 	private previous = '';
+
+	get straight() {
+		const lines = this.party.filter((one) => one.friend && !one.calling);
+		return lines.length > 0 && lines.every((one) => one.direct);
+	}
+
+	get names() {
+		const here = this.party.filter((one) => !one.calling).map((one) => one.name);
+		return here.join(', ') || (this.current?.person.name ?? '');
+	}
+
+	get calling() {
+		return this.party.filter((one) => one.calling).map((one) => one.name).join(', ');
+	}
+
+	async add(person: Person) {
+		const token = this.current?.token;
+		if (!token || this.phase !== 'live') return;
+		this.error = '';
+		try {
+			await invoke('voice_add', { token, id: person.id, hidden: this.hidden });
+		} catch (error) {
+			if (this.current?.token === token) this.error = KNOWN.includes(String(error)) ? String(error) : 'voice.failed';
+		}
+	}
 
 	notify(caller: Caller | null) {
 		if (!caller) {
@@ -72,8 +100,10 @@ class VoiceCall {
 			if (event === 'live') this.phase = 'live';
 			else if (event === 'end') {
 				if (!outgoing || this.phase === 'live') this.reset();
-			} else if ('direct' in event) this.straight = event.direct;
-			else this.audio?.receive(event.audio);
+			} else if ('party' in event) {
+				this.party = event.party;
+				this.audio?.keep(event.party.map((one) => one.id));
+			} else this.audio?.receive(...event.audio);
 		};
 		try {
 			if (outgoing) {
@@ -129,7 +159,7 @@ class VoiceCall {
 		this.phase = 'idle';
 		this.changing = false;
 		this.muted = true;
-		this.straight = false;
+		this.party = [];
 		this.error = '';
 	}
 }

@@ -1,19 +1,24 @@
 <script lang="ts">
 	import { Ghost, Shirt, Sparkles } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import CapeWave from '#lib/workshop/capes/CapeWave.svelte';
+	import { unpack } from '#lib/workshop/capes/design.ts';
+	import { preset } from '#lib/workshop/capes/presets.ts';
 	import { fresh } from '../cosmetics/fresh.svelte.ts';
 	import { wardrobe } from '../cosmetics/wardrobe.svelte.ts';
 	import { pseudo } from '../pseudo/pseudo.svelte.ts';
 	import { skinUi } from '../skinUi.svelte.ts';
 
 	const tab = $derived(skinUi.tab);
+	const cape = $derived(unpack(wardrobe.cape) ?? preset('heart'));
+	const NAMES = { cosmetics: 'cosmetics.title', skins: 'skins.title', pseudo: 'pseudo.title', capes: 'capes.shelf' } as const;
 </script>
 
 <div class="tabs" role="tablist" aria-label={t('skins.title')}>
-	{#each ['cosmetics', 'skins', 'pseudo'] as const as id (id)}
-		<button type="button" role="tab" class="tab" class:tab--active={tab === id} class:tab--wink={id === 'pseudo' && pseudo.offline && !skinUi.pseudoSeen && tab !== 'pseudo'} aria-selected={tab === id} onclick={() => skinUi.setTab(id)}>
-			{#if id === 'skins'}<Shirt size={16} />{:else if id === 'pseudo'}<Ghost size={16} />{:else}<Sparkles size={16} />{/if}
-			{t(id === 'skins' ? 'skins.title' : id === 'pseudo' ? 'pseudo.title' : 'cosmetics.title')}
+	{#each skinUi.tabs as id (id)}
+		<button type="button" role="tab" class="tab" class:tab--active={tab === id} class:tab--wink={id === 'pseudo' && pseudo.able && !skinUi.pseudoSeen && tab !== 'pseudo'} aria-selected={tab === id} onclick={() => skinUi.setTab(id)}>
+			{#if id === 'skins'}<Shirt size={16} />{:else if id === 'pseudo'}<Ghost size={16} />{:else if id === 'capes'}<CapeWave capes={[cape]} live width={13} />{:else}<Sparkles size={16} />{/if}
+			{t(NAMES[id])}
 			{#if id === 'cosmetics' && fresh.count(wardrobe.items)}<span class="tab__new">{fresh.count(wardrobe.items)}</span>{/if}
 		</button>
 	{/each}

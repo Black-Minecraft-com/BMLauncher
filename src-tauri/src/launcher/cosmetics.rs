@@ -34,11 +34,25 @@ pub struct CosmeticsPrefs {
     pub show_others: bool,
     #[serde(default)]
     pub wearing: BTreeMap<String, String>,
+    #[serde(default)]
+    pub cape: Option<String>,
+    #[serde(default)]
+    pub hide_drawings: bool,
+}
+
+impl CosmeticsPrefs {
+    fn drawn_cape(self) -> Option<String> {
+        self.cape.filter(|cape| self.enabled && self.show_mine && is_cape(cape))
+    }
+}
+
+fn is_cape(cape: &str) -> bool {
+    matches!(cape.len(), 64 | 960) && cape.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl Default for CosmeticsPrefs {
     fn default() -> Self {
-        Self { enabled: true, show_mine: true, show_others: true, wearing: BTreeMap::new() }
+        Self { enabled: true, show_mine: true, show_others: true, wearing: BTreeMap::new(), cape: None, hide_drawings: false }
     }
 }
 
@@ -69,11 +83,19 @@ impl AccountRef {
     pub fn is_offline(&self) -> bool {
         self.kind == "offline"
     }
+
+    pub fn is_ely(&self) -> bool {
+        self.kind == "ely"
+    }
 }
 
 impl Owner {
     fn is_offline(&self) -> bool {
         self.0.starts_with("offline-")
+    }
+
+    fn is_ely(&self) -> bool {
+        self.0.starts_with("ely-")
     }
 
     fn new(kind: &str, uuid: &str) -> Result<Self, String> {
@@ -183,6 +205,7 @@ pub fn write_atomic(file: &Path, data: &[u8]) -> Result<(), String> {
 
 fn write_prefs(file: &Path, mut prefs: CosmeticsPrefs) -> Result<CosmeticsPrefs, String> {
     prefs.wearing.retain(|slot, id| SLOTS.contains(&slot.as_str()) && is_item_id(id));
+    prefs.cape = prefs.cape.filter(|cape| is_cape(cape));
     let mut config = read_config(file);
     let fresh = serde_json::to_value(&prefs).map_err(|e| e.to_string())?;
     if let (Some(config), Value::Object(fresh)) = (config.as_object_mut(), fresh) {
@@ -236,12 +259,16 @@ pub fn shown(owner: &Owner) -> BTreeMap<String, String> {
     }
 }
 
+pub fn cape(owner: &Owner) -> Option<String> {
+    config_path(owner).ok().and_then(|file| read_prefs(&file).drawn_cape())
+}
+
 pub fn visible(owner: &Owner) -> bool {
     !shown(owner).is_empty()
 }
 
 fn pseudo_wanted(file: &Path, owner: &Owner) -> bool {
-    pseudo_skin::present(file) && (owner.is_offline() || pseudo_skin::is_lent(file))
+    pseudo_skin::present(file) && (owner.is_offline() || pseudo_skin::is_lent(file) || owner.is_ely() && pseudo_skin::chosen(file))
 }
 
 pub fn ensure_skin(owner: &Owner) -> Result<bool, String> {
@@ -259,19 +286,27 @@ pub fn lend_skin(owner: &Owner, auth: &LaunchAuth) -> Result<bool, String> {
 pub fn lend_account_skin(owner: &Owner, uuid: &str, name: &str, ely: bool, unplugged: Option<bool>) -> Result<bool, String> {
     let file = config_path(owner)?;
     let unplugged = unplugged.unwrap_or_else(|| pseudo_skin::is_lent(&file));
-    match if ely { skins::kept_ely_skin(name) } else { skins::kept_skin(uuid) } {
-        Some((bytes, slim)) => pseudo_skin::lend(&file, &bytes, slim, unplugged).map(|()| unplugged),
+    let kept = if ely { skins::kept_ely_skin(name) } else { skins::kept_skin(uuid) };
+    lend_into(&file, kept, ely, unplugged)
+}
+
+fn lend_into(file: &Path, kept: Option<(Vec<u8>, bool)>, ely: bool, unplugged: bool) -> Result<bool, String> {
+    if ely && pseudo_skin::chosen(file) {
+        return Ok(unplugged);
+    }
+    match kept {
+        Some((bytes, slim)) => pseudo_skin::lend(file, &bytes, slim, unplugged).map(|()| unplugged),
         None if unplugged => Ok(false),
-        None => pseudo_skin::take_back(&file).map(|()| false),
+        None => pseudo_skin::take_back(file).map(|()| false),
     }
 }
 
 pub fn dressed(owner: &Owner) -> bool {
-    visible(owner) || config_path(owner).is_ok_and(|file| pseudo_wanted(&file, owner))
+    visible(owner) || cape(owner).is_some() || config_path(owner).is_ok_and(|file| pseudo_wanted(&file, owner))
 }
 
 fn wanted(mods: &Path, prefs: &CosmeticsPrefs, pseudo: bool) -> bool {
-    !mods.join(MOD_OFF_FILE).exists() && (pseudo || prefs.enabled && (!prefs.wearing.is_empty() || !our_jars(mods).is_empty()))
+    !mods.join(MOD_OFF_FILE).exists() && (pseudo || prefs.enabled && (!prefs.wearing.is_empty() || prefs.cape.is_some() || !our_jars(mods).is_empty()))
 }
 
 pub async fn bring(app: &AppHandle, version_id: &str, mods: &Path, owner: &Owner) -> Result<(), String> {
@@ -435,18 +470,44 @@ mod tests {
     }
 
     #[test]
-    fn pseudo_skin_belongs_to_offline_accounts_only() {
+    fn a_chosen_pseudo_skin_belongs_to_offline_and_ely_accounts() {
         let dir = folder("pseudo-owner");
         let offline = account("offline", "Vasya", None);
+        let ely = account("ely", "Vasya", Some(UUID));
         let licensed = account("microsoft", "Vasya", Some(UUID));
-        for owner in [&offline, &licensed] {
+        assert_ne!(file_of(&dir, &offline), file_of(&dir, &ely));
+        for owner in [&offline, &ely, &licensed] {
             let file = file_of(&dir, owner);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
             std::fs::write(&file, r#"{"pseudoSkin":{"file":"pseudo-skin.png","slim":false}}"#).unwrap();
             std::fs::write(file.with_file_name("pseudo-skin.png"), b"png").unwrap();
         }
         assert!(pseudo_wanted(&file_of(&dir, &offline), &offline));
+        assert!(pseudo_wanted(&file_of(&dir, &ely), &ely));
         assert!(!pseudo_wanted(&file_of(&dir, &licensed), &licensed));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_ely_skin_never_replaces_the_chosen_one() {
+        let dir = folder("pseudo-lend");
+        let file = dir.join("cosmetics.json");
+        let png = include_bytes!("../../../static/skins/wide/claw.png").to_vec();
+        let other = include_bytes!("../../../static/skins/slim/claw.png").to_vec();
+        let picture = file.with_file_name("pseudo-skin.png");
+        std::fs::write(&file, r#"{"pseudoSkin":{"file":"pseudo-skin.png","slim":false}}"#).unwrap();
+        std::fs::write(&picture, &png).unwrap();
+        lend_into(&file, Some((other.clone(), true)), true, false).unwrap();
+        lend_into(&file, None, true, false).unwrap();
+        assert_eq!(std::fs::read(&picture).unwrap(), png);
+        assert!(pseudo_skin::chosen(&file));
+        lend_into(&file, Some((other.clone(), true)), false, false).unwrap();
+        assert_eq!(std::fs::read(&picture).unwrap(), other);
+        assert!(!pseudo_skin::chosen(&file));
+        lend_into(&file, Some((png.clone(), false)), true, false).unwrap();
+        assert_eq!(std::fs::read(&picture).unwrap(), png);
+        lend_into(&file, None, true, false).unwrap();
+        assert!(!pseudo_skin::present(&file));
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -545,5 +606,18 @@ mod tests {
         assert_eq!(read_prefs(&file), dressed());
         assert_eq!(read_config(&file)["registryUrl"], "https://example.test/x.json");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_a_whole_drawn_cape_is_kept() {
+        let whole = "0a".repeat(480);
+        let prefs = |cape: &str| CosmeticsPrefs { cape: Some(cape.into()), ..CosmeticsPrefs::default() };
+        assert_eq!(prefs(&whole).drawn_cape(), Some(whole.clone()));
+        let official = "ab".repeat(32);
+        assert_eq!(prefs(&official).drawn_cape(), Some(official));
+        assert_eq!(prefs("zz").drawn_cape(), None);
+        assert_eq!(CosmeticsPrefs { enabled: false, ..prefs(&whole) }.drawn_cape(), None);
+        assert_eq!(CosmeticsPrefs { show_mine: false, ..prefs(&whole) }.drawn_cape(), None);
+        assert!(wanted(Path::new("nowhere"), &prefs(&whole), false));
     }
 }

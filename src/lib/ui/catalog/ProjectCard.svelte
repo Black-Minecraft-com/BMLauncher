@@ -80,7 +80,7 @@
 		</div>
 		<div class="tile__body">
 			<div class="tile__head">
-				{#if hit.iconUrl}<img class="tile__icon ui-pic ui-pic--small" style:--tilt={`${PIC_TILTS[(index + 3) % PIC_TILTS.length]}deg`} src={hit.iconUrl} alt="" width="32" height="32" loading="lazy" />{/if}
+				{#if hit.gallery && hit.iconUrl}<img class="tile__icon ui-pic ui-pic--small" style:--tilt={`${PIC_TILTS[(index + 3) % PIC_TILTS.length]}deg`} src={hit.iconUrl} alt="" width="32" height="32" loading="lazy" />{/if}
 				<div class="tile__titles">
 					<h3 class="title">{hit.title}</h3>
 					<span class="author">{t('card.by', { author: hit.author })}</span>

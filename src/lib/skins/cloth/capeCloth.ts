@@ -1,11 +1,12 @@
 import { Vector3 } from 'three';
 import type { PlayerObject } from 'skinview3d';
-import { Hang } from './hang.ts';
+import { Hang, type Tug } from './hang.ts';
 import { Drape, weave } from './weave.ts';
 
 const TAU = Math.PI * 2;
 
 export class CapeCloth {
+	tug: Tug | null = null;
 	#cape: PlayerObject['cape'] | null = null;
 	#drape: Drape | null = null;
 	#hang = new Hang();
@@ -26,7 +27,8 @@ export class CapeCloth {
 			root: Math.atan2(-this.#down.z, -this.#down.y),
 			lean: player.rotation.x,
 			rise: this.#rise,
-			spin: this.#spin
+			spin: this.#spin,
+			tug: this.tug
 		});
 		this.#drape?.shape(this.#hang);
 	}

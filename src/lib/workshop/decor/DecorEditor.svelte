@@ -214,6 +214,11 @@
 		min-height: 0;
 	}
 
+	.main > :global(:is(:first-child, :last-child)) {
+		align-self: start;
+		max-height: 100%;
+	}
+
 	.middle {
 		display: flex;
 		flex-direction: column;

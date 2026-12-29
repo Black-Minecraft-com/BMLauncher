@@ -27,7 +27,7 @@ impl Friends {
         Reply::Door(code)
     }
 
-    async fn welcomes(&self, id: &str) -> Option<bool> {
+    pub(super) async fn welcomes(&self, id: &str) -> Option<bool> {
         let state = self.state.lock().await;
         let known = !state.book.profile.offline() && state.book.contacts.contains_key(id);
         known.then(|| state.book.welcome.contains(id))
@@ -78,6 +78,9 @@ pub async fn friends_enter(id: String) -> Result<String, String> {
     world_call::allowed()?;
     let service = Friends::get().await?;
     let friend = service.friend(&id).await?;
+    if let Some(code) = service.home_door(&friend).await {
+        return Ok(code);
+    }
     let key = world_call::new_key();
     let request = Request::Enter { guest: key.public().to_string() };
     match service.exchange(friend, request).await? {

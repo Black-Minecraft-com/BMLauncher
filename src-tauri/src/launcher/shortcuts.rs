@@ -600,9 +600,36 @@ fn write_link(target: &Path, exe: &Path, args: &[String], icon: &Path, name: &st
         "[Desktop Entry]\nType=Application\nName={title}\nComment=BM Launcher\nExec={exec}\nIcon={}\nTerminal=false\nCategories=Game;\n",
         icon.display()
     );
-    std::fs::write(target, body).map_err(|e| e.to_string())?;
+    std::fs::write(target, &body).map_err(|e| e.to_string())?;
     std::fs::set_permissions(target, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+    let target = target.to_path_buf();
+    std::thread::spawn(move || {
+        for (kind, value) in trust_marks(body.as_bytes()) {
+            let done = std::process::Command::new("gio")
+                .args(["set", "-t", "string"])
+                .arg(&target)
+                .args([kind, value.as_str()])
+                .env_remove("LD_LIBRARY_PATH")
+                .env_remove("GIO_MODULE_DIR")
+                .env_remove("GIO_EXTRA_MODULES")
+                .output();
+            let why = match done {
+                Ok(out) if out.status.success() => continue,
+                Ok(out) => String::from_utf8_lossy(&out.stderr).trim().to_string(),
+                Err(e) => e.to_string(),
+            };
+            crate::launcher::launcher_log::append_line(&format!("Ярлык: не отметил {kind}, рабочий стол может спросить разрешение: {why}"));
+        }
+        let _ = std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o755));
+    });
     Ok(())
+}
+
+#[cfg(any(test, all(not(windows), not(target_os = "macos"))))]
+fn trust_marks(body: &[u8]) -> [(&'static str, String); 2] {
+    use sha2::{Digest, Sha256};
+    let sum = Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect();
+    [("metadata::trusted", "true".to_string()), ("metadata::xfce-exe-checksum", sum)]
 }
 
 #[cfg(test)]
@@ -647,6 +674,13 @@ mod tests {
         assert_eq!(std::fs::read(&own).unwrap(), b"mine");
         assert!(!renew_icons_in(&dir).unwrap());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn linux_desktops_get_a_trust_mark_for_this_very_file() {
+        let marks = trust_marks(b"abc");
+        assert_eq!(marks[0], ("metadata::trusted", "true".to_string()));
+        assert_eq!(marks[1], ("metadata::xfce-exe-checksum", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_string()));
     }
 
     #[test]

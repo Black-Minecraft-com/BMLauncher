@@ -15,6 +15,7 @@
 		{#snippet icon()}<Eye size={18} />{/snippet}
 		<Switch checked={wardrobe.showMine} disabled={!wardrobe.enabled} onchange={(on) => wardrobe.set('showMine', on)}>{t('cosmetics.showMine')}</Switch>
 		<Switch checked={wardrobe.showOthers} disabled={!wardrobe.enabled} onchange={(on) => wardrobe.set('showOthers', on)}>{t('cosmetics.showOthers')}</Switch>
+		<Switch checked={wardrobe.hideDrawings} disabled={!wardrobe.enabled || !wardrobe.showOthers} onchange={(on) => wardrobe.set('hideDrawings', on)}>{t('cosmetics.hideDrawings')}</Switch>
 	</HoverCard>
 	<HoverCard label={t('cosmetics.help')}>
 		{#snippet icon()}<CircleQuestionMark size={18} />{/snippet}

@@ -95,7 +95,7 @@
 		padding: 8px 12px;
 		border-radius: 10px;
 		background: var(--ui-surface);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--ui-accent);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 		color: var(--ui-text-strong);
 		font-size: 13px;
 		font-weight: 600;

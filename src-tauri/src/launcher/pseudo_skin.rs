@@ -123,11 +123,54 @@ fn decode(png_base64: &str) -> Result<Vec<u8>, String> {
     }
 }
 
-fn offline_file(account: &AccountRef) -> Result<PathBuf, String> {
-    if !account.is_offline() {
-        return Err("Псевдоскин нужен только офлайн-аккаунтам".into());
+fn takes(account: &AccountRef) -> Result<(), String> {
+    if account.is_offline() || account.is_ely() {
+        return Ok(());
     }
+    Err("Псевдоскин есть только у офлайн-аккаунтов и Ely.by".into())
+}
+
+fn account_file(account: &AccountRef) -> Result<PathBuf, String> {
+    takes(account)?;
     cosmetics::config_path(&Owner::of_account(account)?)
+}
+
+pub fn chosen(file: &Path) -> bool {
+    present(file) && cosmetics::read_config(file).get(KEY).is_some_and(|entry| entry.get(LICENSED).is_none() && entry.get(LENT).is_none())
+}
+
+pub fn shared_chosen(owner: &Owner) -> Option<SharedSkin> {
+    let file = cosmetics::config_path(owner).ok()?;
+    chosen(&file).then(|| shared_at(&file)).flatten()
+}
+
+fn mine(account: &AccountRef, file: &Path) -> bool {
+    account.is_offline() || chosen(file)
+}
+
+fn blank() -> PseudoSkinDto {
+    PseudoSkinDto { data_url: None, variant: variant_of(false), shared: false, shareable: false }
+}
+
+fn own_variant(account: &AccountRef, file: &Path, slim: bool) -> Result<PseudoSkinDto, String> {
+    if !mine(account, file) {
+        return Err("Сначала выбери скин".into());
+    }
+    set_variant(file, slim)
+}
+
+fn own_share(account: &AccountRef, file: &Path, share: bool) -> Result<PseudoSkinDto, String> {
+    if !mine(account, file) {
+        return Err("Сначала выбери скин".into());
+    }
+    set_share(file, share)
+}
+
+fn own_clear(account: &AccountRef, file: &Path) -> Result<(), String> {
+    if !mine(account, file) {
+        return Ok(());
+    }
+    drop_skin(file)
 }
 
 fn read(file: &Path) -> PseudoSkinDto {
@@ -279,7 +322,7 @@ fn set_share(file: &Path, share: bool) -> Result<PseudoSkinDto, String> {
 
 #[tauri::command]
 pub fn pseudo_skin_share(account: AccountRef, share: bool) -> Result<PseudoSkinDto, String> {
-    set_share(&offline_file(&account)?, share)
+    own_share(&account, &account_file(&account)?, share)
 }
 
 fn lost(file: &Path) -> bool {
@@ -346,9 +389,14 @@ pub fn stock(game: &Path) -> Result<(), String> {
 
 #[tauri::command]
 pub fn pseudo_skin_state(account: AccountRef) -> Result<PseudoSkinDto, String> {
-    let file = offline_file(&account)?;
-    if let Err(e) = ensure(&file) {
-        launcher_log::append_line(&format!("Скин: «Коготь» не надет — {e}"));
+    let file = account_file(&account)?;
+    if account.is_offline() {
+        if let Err(e) = ensure(&file) {
+            launcher_log::append_line(&format!("Скин: «Коготь» не надет — {e}"));
+        }
+    }
+    if !mine(&account, &file) {
+        return Ok(blank());
     }
     if let Ok(dir) = library_dir() {
         remember_current(&dir, &file);
@@ -372,7 +420,7 @@ pub fn pseudo_skin_forget(id: String) -> Result<Vec<LibrarySkinDto>, String> {
 pub fn pseudo_skin_set(account: AccountRef, png_base64: String, variant: String) -> Result<PseudoSkinDto, String> {
     let bytes = decode(&png_base64)?;
     let slim = is_slim(&variant);
-    let dto = put(&offline_file(&account)?, &bytes, slim)?;
+    let dto = put(&account_file(&account)?, &bytes, slim)?;
     if let Ok(dir) = library_dir() {
         let _ = remember(&dir, &bytes, slim);
     }
@@ -381,12 +429,12 @@ pub fn pseudo_skin_set(account: AccountRef, png_base64: String, variant: String)
 
 #[tauri::command]
 pub fn pseudo_skin_variant(account: AccountRef, variant: String) -> Result<PseudoSkinDto, String> {
-    set_variant(&offline_file(&account)?, is_slim(&variant))
+    own_variant(&account, &account_file(&account)?, is_slim(&variant))
 }
 
 #[tauri::command]
 pub fn pseudo_skin_clear(account: AccountRef) -> Result<(), String> {
-    drop_skin(&offline_file(&account)?)
+    own_clear(&account, &account_file(&account)?)
 }
 
 #[cfg(test)]
@@ -581,6 +629,38 @@ mod tests {
         assert_eq!(library(&dir).len(), 1);
         assert!(forget(&dir, "../config").is_err());
         assert_eq!(library(&dir).len(), 1);
+    }
+
+    fn account(kind: &str) -> AccountRef {
+        serde_json::from_value(json!({ "kind": kind, "name": "Vasya", "uuid": "069a79f4-44e9-4726-a5be-fca90e38aaf5" })).unwrap()
+    }
+
+    #[test]
+    fn ely_takes_a_pseudo_skin_and_microsoft_does_not() {
+        assert!(takes(&account("offline")).is_ok());
+        assert!(takes(&account("ely")).is_ok());
+        assert!(takes(&account("microsoft")).is_err());
+        assert!(account_file(&account("microsoft")).is_err());
+        assert_ne!(Owner::of_account(&account("ely")).unwrap(), Owner::of_account(&account("offline")).unwrap());
+    }
+
+    #[test]
+    fn an_account_skin_is_not_taken_for_a_chosen_one() {
+        let file = folder("chosen").join("ely-one").join("cosmetics.json");
+        let ely = account("ely");
+        lend(&file, &header(64, 64), false, false).unwrap();
+        assert!(!chosen(&file));
+        assert!(own_variant(&ely, &file, true).is_err());
+        assert!(own_share(&ely, &file, false).is_err());
+        own_clear(&ely, &file).unwrap();
+        assert!(present(&file));
+        put(&file, &header(128, 128), true).unwrap();
+        assert!(chosen(&file));
+        assert!(cosmetics::read_config(&file)[KEY].get(LICENSED).is_none());
+        assert!(!own_share(&ely, &file, false).unwrap().shared);
+        assert_eq!(own_variant(&ely, &file, false).unwrap().variant, "classic");
+        own_clear(&ely, &file).unwrap();
+        assert!(!present(&file));
     }
 
     #[test]

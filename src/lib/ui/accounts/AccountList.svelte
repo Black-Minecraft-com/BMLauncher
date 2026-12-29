@@ -7,6 +7,7 @@
 	import SkinHead from '#lib/skins/SkinHead.svelte';
 	import { tip } from '../tooltip.ts';
 	import type { AccountRow } from './accountsStore.svelte.ts';
+	import AccountMark from './AccountMark.svelte';
 
 	let { rows, onpick, onremove, onabout }: { rows: AccountRow[]; onpick: (row: AccountRow) => void; onremove: (row: AccountRow) => void; onabout: () => void } = $props();
 </script>
@@ -30,6 +31,7 @@
 						<span class="acc__who">
 							<span class="acc__name nick">{row.name}</span>
 							<span class="kind kind--{row.kind}">
+								<AccountMark kind={row.kind} silent />
 								{row.kind === 'microsoft' ? t('accounts.kind.licensed') : row.kind === 'ely' ? 'Ely.by' : t('accounts.kind.offline')}
 							</span>
 						</span>
@@ -175,7 +177,10 @@
 	}
 
 	.kind {
+		display: inline-flex;
+		align-items: center;
 		align-self: flex-start;
+		gap: 5px;
 		margin-top: 2px;
 		padding: 1px 7px;
 		border-radius: 999px;

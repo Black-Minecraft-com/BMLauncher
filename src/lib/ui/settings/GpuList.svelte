@@ -75,9 +75,7 @@
 	}
 
 	.gpu--fast {
-		box-shadow:
-			var(--ui-glass),
-			inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 40%, transparent);
+		background: var(--ui-accent-tint);
 	}
 
 	.gpu__name {

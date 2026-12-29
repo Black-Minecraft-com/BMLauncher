@@ -14,6 +14,8 @@
 		skin,
 		variant,
 		cape = null,
+		wings = false,
+		pullable = false,
 		outfit = {},
 		paused = false,
 		lively = true,
@@ -25,7 +27,7 @@
 		onshy,
 		ontap,
 		hint = ''
-	}: { skin: string | null; variant: Variant; cape?: string | null; outfit?: Outfit; paused?: boolean; lively?: boolean; rare?: boolean; calm?: boolean; snug?: boolean; zoomable?: boolean; remember?: StageView; onshy?: () => void; ontap?: () => void; hint?: string } =
+	}: { skin: string | null; variant: Variant; cape?: string | null; wings?: boolean; pullable?: boolean; outfit?: Outfit; paused?: boolean; lively?: boolean; rare?: boolean; calm?: boolean; snug?: boolean; zoomable?: boolean; remember?: StageView; onshy?: () => void; ontap?: () => void; hint?: string } =
 		$props();
 
 	const scene = new StageScene({
@@ -37,6 +39,12 @@
 		},
 		get cape() {
 			return cape;
+		},
+		get wings() {
+			return wings;
+		},
+		get pullable() {
+			return pullable;
 		},
 		get outfit() {
 			return outfit;
@@ -92,6 +100,11 @@
 	});
 
 	$effect(() => {
+		void wings;
+		scene.wear();
+	});
+
+	$effect(() => {
 		void scene.dress(outfit);
 	});
 
@@ -121,6 +134,10 @@
 		scene.tempo(x);
 	}
 
+	export function face(back: boolean) {
+		scene.face(back);
+	}
+
 	export function freeze(on: boolean) {
 		scene.freeze(on);
 	}
@@ -139,9 +156,10 @@
 	<canvas
 		bind:this={canvas}
 		class="stage__canvas"
-		class:stage__canvas--drag={motion.dragging}
+		class:stage__canvas--drag={motion.dragging || scene.pulling}
+		oncontextmenu={(e) => pullable && e.preventDefault()}
 		onpointerdown={(e) => scene.grab(e)}
-		onpointermove={(e) => motion.drag(e)}
+		onpointermove={(e) => scene.drag(e)}
 		onpointerup={(e) => scene.drop(e)}
 		onpointercancel={(e) => scene.drop(e)}
 	></canvas>

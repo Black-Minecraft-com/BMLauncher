@@ -8,21 +8,42 @@ import { addressBook, type Person } from './AddressBook.svelte.ts';
 import { worldHosting } from './worldCall.svelte.ts';
 
 class PlayTogether {
-	friend = $state.raw<Person | null>(null);
-	result = $state.raw<{ name: string; message: string } | null>(null);
+	friends = $state.raw<Person[]>([]);
+	results = $state.raw<{ id: string; name: string; message: string }[]>([]);
+	sending = $state(false);
+
+	get waiting() {
+		return this.friends.length > 0;
+	}
+
+	get names() {
+		return this.friends.map((one) => one.name).join(', ');
+	}
+
+	get called() {
+		return this.results.filter((one) => one.message === 'friends.sent').map((one) => one.name).join(', ');
+	}
+
+	get missed() {
+		return this.results.filter((one) => one.message !== 'friends.sent');
+	}
 
 	get ready() {
 		return worldHosting.view?.phase === 'ready' && worldHosting.view.open;
 	}
 
-	want(person: Person) {
-		this.friend = person;
-		this.result = null;
+	want(...people: Person[]) {
+		this.friends = people;
+		this.results = [];
+	}
+
+	add(people: Person[]) {
+		this.want(...this.friends, ...people.filter((one) => !this.friends.some((known) => known.id === one.id)));
 	}
 
 	cancel() {
-		this.friend = null;
-		this.result = null;
+		this.friends = [];
+		this.results = [];
 	}
 
 	async host(rowId: string) {
@@ -34,11 +55,18 @@ class PlayTogether {
 	}
 
 	async deliver() {
-		const person = this.friend;
-		if (!person || !this.ready || addressBook.busy) return;
-		this.friend = null;
-		await addressBook.invite(person.id);
-		this.result = { name: person.name, message: addressBook.message };
+		const people = this.friends;
+		if (!people.length || !this.ready || this.sending || addressBook.busy) return;
+		this.sending = true;
+		this.friends = [];
+		try {
+			for (const { id, name } of people) {
+				await addressBook.invite(id);
+				this.results = [...this.results, { id, name, message: addressBook.message || 'friends.notDelivered' }];
+			}
+		} finally {
+			this.sending = false;
+		}
 	}
 
 	#running(rowId: string) {

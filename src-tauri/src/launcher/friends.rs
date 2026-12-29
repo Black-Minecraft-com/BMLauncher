@@ -3,7 +3,7 @@ use super::paths;
 use super::world_call::wire;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as BASE, Engine};
 use iroh::{
-    endpoint::{presets, Incoming, PortmapperConfig},
+    endpoint::{presets, Connection, Incoming, PortmapperConfig},
     Endpoint, EndpointId, SecretKey,
 };
 use futures_util::stream::{self, StreamExt};
@@ -93,12 +93,14 @@ enum Request {
     Profile(String),
     Call,
     Talk,
+    Party { direct: bool },
     World(String),
     Add { token: [u8; 16], name: String },
     Ping,
     Mods { door: String, guest: String },
     Gate,
     Enter { guest: String },
+    EnterHome,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -230,6 +232,7 @@ pub fn checked(code: &str) -> Result<String, String> {
 
 pub(crate) struct Friends {
     endpoint: Endpoint,
+    home: OnceCell<Arc<home::Home>>,
     state: Mutex<State>,
     vault: Vault,
 }
@@ -253,6 +256,7 @@ impl Friends {
                     .map_err(|_| UNAVAILABLE)?;
                 let service = Arc::new(Self {
                     endpoint,
+                    home: OnceCell::new(),
                     vault,
                     state: Mutex::new(State {
                         retired: false,
@@ -264,6 +268,7 @@ impl Friends {
                     }),
                 });
                 tokio::spawn(service.clone().listen());
+                tokio::spawn(service.clone().keep_home());
                 Ok::<_, String>(service)
             })
             .await?;
@@ -283,27 +288,31 @@ impl Friends {
             tokio::spawn(async move {
                 let _slot = slot;
                 let _ = timeout(Duration::from_secs(120), async {
-                    let connection = incoming.await.ok()?;
-                    let (mut send, mut recv) = connection.accept_bi().await.ok()?;
-                    let request = wire::receive(&mut recv, 512).await.ok()?;
-                    let id = connection.remote_id().to_string();
-                    if matches!(request, Request::Call | Request::Talk) {
-                        let direct = matches!(request, Request::Talk);
-                        tokio::spawn(service.incoming(connection, send, recv, direct));
-                        return Some(());
-                    }
-                    let reply = tokio::select! {
-                        _ = connection.closed() => return None,
-                        reply = service.reply(id, request) => reply,
-                    };
-                    wire::send(&mut send, &reply).await.ok()?;
-                    send.finish().ok()?;
-                    let _ = send.stopped().await;
-                    Some(())
+                    service.serve(incoming.await.ok()?).await
                 })
                 .await;
             });
         }
+    }
+
+    async fn serve(self: Arc<Self>, connection: Connection) -> Option<()> {
+        let (mut send, mut recv) = connection.accept_bi().await.ok()?;
+        let request = wire::receive(&mut recv, 512).await.ok()?;
+        let id = connection.remote_id().to_string();
+        if matches!(request, Request::Call | Request::Talk | Request::Party { .. }) {
+            let direct = matches!(request, Request::Talk | Request::Party { direct: true });
+            let party = matches!(request, Request::Party { .. });
+            tokio::spawn(self.incoming(connection, send, recv, direct, party));
+            return Some(());
+        }
+        let reply = tokio::select! {
+            _ = connection.closed() => return None,
+            reply = self.reply(id, request) => reply,
+        };
+        wire::send(&mut send, &reply).await.ok()?;
+        send.finish().ok()?;
+        let _ = send.stopped().await;
+        Some(())
     }
 
     async fn open(self: &Arc<Self>, door: Endpoint, token: [u8; 16], name: String) -> Result<(), String> {
@@ -408,7 +417,7 @@ impl Friends {
     async fn reply(&self, id: String, request: Request) -> Reply {
         match request {
             Request::Profile(version) => self.profile_reply(&id, &version).await,
-            Request::Call | Request::Talk => Reply::No,
+            Request::Call | Request::Talk | Request::Party { .. } => Reply::No,
             Request::World(code) => {
                 let mut state = self.state.lock().await;
                 state.expire();
@@ -435,6 +444,7 @@ impl Friends {
             }
             Request::Gate => self.gate_reply(&id).await,
             Request::Enter { guest } => self.enter_reply(&id, &guest).await,
+            Request::EnterHome => self.home_reply(&id).await,
             Request::Ping => {
                 let state = self.state.lock().await;
                 if !state.book.profile.offline() && state.book.contacts.contains_key(&id) {
@@ -485,25 +495,32 @@ impl Friends {
             Request::Enter { .. } => WAIT * 3,
             _ => WAIT,
         };
+        if let Some(reply) = self.ask_at_home(&id.id, &request, wait).await {
+            return reply;
+        }
         timeout(wait, async {
             let connection = timeout(WAIT, self.endpoint.connect(id, PROTOCOL))
                 .await
                 .ok()?
                 .ok()?;
-            let (mut send, mut recv) = connection.open_bi().await.ok()?;
-            wire::send(&mut send, &request).await.ok()?;
-            send.finish().ok()?;
-            let limit = if matches!(request, Request::Profile(_)) {
-                32768
-            } else {
-                512
-            };
-            wire::receive(&mut recv, limit).await.ok()
+            self.talk(&connection, &request).await
         })
         .await
         .ok()
         .flatten()
         .ok_or_else(|| UNAVAILABLE.into())
+    }
+
+    async fn talk(&self, connection: &Connection, request: &Request) -> Option<Reply> {
+        let (mut send, mut recv) = connection.open_bi().await.ok()?;
+        wire::send(&mut send, request).await.ok()?;
+        send.finish().ok()?;
+        let limit = if matches!(request, Request::Profile(_)) {
+            32768
+        } else {
+            512
+        };
+        wire::receive(&mut recv, limit).await.ok()
     }
 }
 
@@ -599,9 +616,7 @@ pub async fn friends_remove(id: String) -> Result<(), String> {
     let service = Friends::get().await?;
     let mut state = service.state.lock().await;
     state.update(&service.vault, id.clone(), None)?;
-    if state.call.as_ref().is_some_and(|slot| slot.peer == id) {
-        state.call = None;
-    }
+    state.hang_up_on(&id);
     state.offers.remove(&id);
     super::world_call::forget(&id);
     Ok(())
@@ -661,6 +676,8 @@ pub async fn friends_offer(id: String) -> Result<String, String> {
 
 mod code;
 pub(crate) mod door;
+mod home;
+mod party;
 pub(crate) mod profile;
 pub(crate) mod transfer;
 pub(crate) mod voice;
@@ -689,6 +706,7 @@ mod tests {
         };
         let server = Arc::new(Friends {
             endpoint,
+            home: OnceCell::new(),
             vault,
             state: Mutex::new(State {
                 retired: false,
@@ -744,6 +762,7 @@ mod tests {
         if !super::super::kid_guard::transfer_allowed() {
             return;
         }
+        let _turn = super::super::world_call::ONE_HOST.lock().await;
         let (me, friend) = (local().await, local().await);
         let (host, visit) = super::super::world_call::busy_world().await;
         super::super::world_call::pretend(Some(host.clone()));
@@ -892,6 +911,7 @@ mod tests {
 
     #[tokio::test]
     async fn call_requires_consent_and_moves_frames_both_ways() {
+        let _turn = ONE_TALK.lock().await;
         for (hide_guest, hide_host) in [(true, false), (false, true), (false, false)] {
             conversation(hide_guest, hide_host).await;
         }
@@ -950,32 +970,115 @@ mod tests {
             host.pickup(&token, hide_host, input).await.unwrap();
             assert_eq!(received_a.recv().await.unwrap(), "live");
             assert_eq!(received_b.recv().await.unwrap(), "live");
-            if !hide_guest && !hide_host {
-                assert_eq!(received_a.recv().await.unwrap(), serde_json::json!({"direct":true}));
-                assert_eq!(received_b.recv().await.unwrap(), serde_json::json!({"direct":true}));
-            }
             assert!(Friends::in_call());
             assert!(host.audio(&token, vec![1; 1276]).await.is_err());
             guest.audio("dial", vec![1, 2, 3]).await.unwrap();
             host.audio(&token, vec![5, 6]).await.unwrap();
-            assert_eq!(
-                received_b.recv().await.unwrap(),
-                serde_json::json!({"audio":[1,2,3]})
-            );
-            assert_eq!(
-                received_a.recv().await.unwrap(),
-                serde_json::json!({"audio":[5,6]})
-            );
+            assert_eq!(sound(&mut received_b).await, [1, 2, 3]);
+            assert_eq!(sound(&mut received_a).await, [5, 6]);
             host.state.lock().await.finish(&token);
             task.await.unwrap().unwrap();
             assert!(guest.state.lock().await.call.is_none());
-            assert!(!Friends::in_call());
-            assert_eq!(received_a.recv().await.unwrap(), "end");
+            while Friends::in_call() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            while received_a.recv().await.unwrap() != "end" {}
         })
         .await
         .unwrap();
         host.endpoint.close().await;
         guest.endpoint.close().await;
+    }
+
+    pub(super) static ONE_TALK: Mutex<()> = Mutex::const_new(());
+
+    pub(super) type Ears = tokio::sync::mpsc::UnboundedReceiver<serde_json::Value>;
+
+    pub(super) async fn sound(ears: &mut Ears) -> Vec<u8> {
+        loop {
+            let event = ears.recv().await.unwrap();
+            if let Some(audio) = event.get("audio") {
+                return serde_json::from_value(audio[1].clone()).unwrap();
+            }
+        }
+    }
+
+    pub(super) async fn crowd(ears: &mut Ears, wanted: usize) {
+        loop {
+            let event = ears.recv().await.unwrap();
+            let Some(party) = event.get("party").and_then(|p| p.as_array()) else { continue };
+            if party.len() == wanted && party.iter().all(|v| v["calling"] == false) {
+                return;
+            }
+        }
+    }
+
+    pub(super) fn earpiece() -> (tauri::ipc::Channel<voice::Event>, Ears) {
+        let (sender, ears) = tokio::sync::mpsc::unbounded_channel();
+        let channel = tauri::ipc::Channel::new(move |value| {
+            let _ = sender.send(value.deserialize().unwrap());
+            Ok(())
+        });
+        (channel, ears)
+    }
+
+    pub(super) async fn take_call(who: &Friends, events: tauri::ipc::Channel<voice::Event>) -> String {
+        loop {
+            let ringing = who.state.lock().await.call.as_ref().and_then(voice::Slot::ringing);
+            if let Some(caller) = ringing {
+                who.pickup(&caller.token, false, events).await.unwrap();
+                return caller.token;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn three_friends_talk_together() {
+        let _turn = ONE_TALK.lock().await;
+        let (anna, boris, clara) = (local().await, local().await, local().await);
+        for (who, whom, name) in [(&anna, &boris, "Boris"), (&boris, &anna, "Anna"), (&boris, &clara, "Clara"), (&clara, &boris, "Boris")] {
+            who.state.lock().await.book.contacts.insert(whom.endpoint.id().to_string(), name.into());
+        }
+        let ((a, mut at_a), (b, mut at_b), (c, mut at_c)) = (earpiece(), earpiece(), earpiece());
+        timeout(Duration::from_secs(40), async {
+            let (caller, addr) = (anna.clone(), address(&boris.endpoint));
+            let first = tokio::spawn(async move { caller.call(addr, "a".into(), true, a).await });
+            let token = take_call(&boris, b).await;
+            crowd(&mut at_b, 1).await;
+            assert!(boris.add("wrong".into(), address(&clara.endpoint), true).await.is_err());
+            assert!(anna.add("a".into(), address(&clara.endpoint), true).await.is_err());
+            let (caller, addr, key) = (boris.clone(), address(&clara.endpoint), token.clone());
+            let second = tokio::spawn(async move { caller.add(key, addr, true).await });
+            let third = take_call(&clara, c).await;
+            second.await.unwrap().unwrap();
+            crowd(&mut at_a, 2).await;
+            crowd(&mut at_b, 2).await;
+            crowd(&mut at_c, 2).await;
+            anna.audio("a", vec![1, 2]).await.unwrap();
+            assert_eq!(sound(&mut at_b).await, [1, 2]);
+            assert_eq!(sound(&mut at_c).await, [1, 2]);
+            clara.audio(&third, vec![3]).await.unwrap();
+            assert_eq!(sound(&mut at_a).await, [3]);
+            anna.state.lock().await.finish("a");
+            first.await.unwrap().unwrap();
+            crowd(&mut at_c, 1).await;
+            boris.audio(&token, vec![4]).await.unwrap();
+            assert_eq!(sound(&mut at_c).await, [4]);
+            let gone = clara.endpoint.id().to_string();
+            boris.state.lock().await.hang_up_on(&gone);
+            while boris.state.lock().await.call.is_some() || clara.state.lock().await.call.is_some() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        while Friends::in_call() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        for who in [anna, boris, clara] {
+            who.endpoint.close().await;
+        }
     }
 
     #[tokio::test]

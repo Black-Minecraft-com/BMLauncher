@@ -19,7 +19,7 @@ export class SkinsPage {
 	readonly controls = new StageControls();
 	removing = $state<{ id: string; name: string } | null>(null);
 	readonly stage = $derived.by(() => {
-		if (skinUi.tab === 'pseudo' && pseudo.dataUrl && !this.trial.value) return { skin: pseudo.dataUrl, variant: pseudo.variant, cape: null };
+		if (skinUi.tab === 'pseudo' && pseudo.dataUrl && !this.trial.value) return { skin: pseudo.dataUrl, variant: pseudo.variant, cape: currentSkin.cape };
 		const { loading, profile } = this.shelf;
 		if ((loading || !profile) && !this.trial.value) return { skin: currentSkin.url, variant: currentSkin.variant, cape: currentSkin.cape };
 		const { shown, shownCape } = this.trial;
@@ -27,7 +27,7 @@ export class SkinsPage {
 	});
 	readonly stageName = $derived.by(() => {
 		if (this.trial.value) return this.trial.value.choice.name;
-		const own = pseudo.offline ? pseudo.library.findIndex((l) => l.dataUrl === pseudo.dataUrl) : -1;
+		const own = pseudo.able ? pseudo.library.findIndex((l) => l.dataUrl === pseudo.dataUrl) : -1;
 		return own < 0 ? this.shelf.displayName : t('pseudo.libraryName', { n: pseudo.library.length - own });
 	});
 	readonly stageUrl = $derived(this.stage.skin ?? defaultChoice(DEFAULT_SKINS[0]).url);

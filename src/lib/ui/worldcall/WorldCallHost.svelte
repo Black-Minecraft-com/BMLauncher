@@ -20,7 +20,7 @@
 
 	$effect(() => worldHosting.tellAuto());
 	$effect(() => {
-		if (together.friend && together.ready && !addressBook.busy) void together.deliver();
+		if (together.waiting && together.ready && !together.sending && !addressBook.busy) void together.deliver();
 	});
 	$effect(() => {
 		if (!offer) later = '';

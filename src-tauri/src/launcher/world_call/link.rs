@@ -8,12 +8,14 @@ pub const SECRET_LEN: usize = 16;
 const CODE_LEN: usize = 64;
 const PRIVATE: char = 'p';
 const DIRECT: char = 'd';
+const HOME: char = 'h';
 const BAD: &str = "Ссылка на мир не читается, попроси друга прислать новую";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Way {
     Private,
     Direct,
+    Home,
 }
 
 pub type Secret = [u8; SECRET_LEN];
@@ -29,6 +31,7 @@ pub fn make(host: EndpointId, secret: &Secret, way: Way) -> String {
     let mark = match way {
         Way::Private => PRIVATE,
         Way::Direct => DIRECT,
+        Way::Home => HOME,
     };
     let mut raw = Vec::with_capacity(ID_LEN + SECRET_LEN);
     raw.extend_from_slice(host.as_bytes());
@@ -44,11 +47,8 @@ pub fn checked(code: &str) -> Result<String, String> {
 pub fn read(text: &str) -> Result<(EndpointId, Secret, Way), String> {
     let text = text.trim();
     let code = text.strip_prefix(PREFIX).unwrap_or(text);
-    let (way, code) = match (code.strip_prefix(PRIVATE), code.strip_prefix(DIRECT)) {
-        (Some(rest), _) => (Way::Private, rest),
-        (_, Some(rest)) => (Way::Direct, rest),
-        _ => return Err(BAD.into()),
-    };
+    let marks = [(PRIVATE, Way::Private), (DIRECT, Way::Direct), (HOME, Way::Home)];
+    let (way, code) = marks.into_iter().find_map(|(mark, way)| Some((way, code.strip_prefix(mark)?))).ok_or(BAD)?;
     if code.len() != CODE_LEN {
         return Err(BAD.into());
     }

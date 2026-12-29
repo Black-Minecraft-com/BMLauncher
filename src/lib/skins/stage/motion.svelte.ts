@@ -23,6 +23,7 @@ export class StageMotion {
 	#lastY = 0;
 	#moved = 0;
 	#idleSince = 0;
+	#facing: number | null = null;
 
 	restore(view: StageView) {
 		this.#spin = view.spin;
@@ -37,6 +38,12 @@ export class StageMotion {
 		view.tilt = this.#tilt;
 		view.zoom = this.zoom;
 		view.focus = this.focusTo;
+	}
+
+	face(back: boolean) {
+		const side = back ? Math.PI : 0;
+		this.#facing = side + Math.round((this.#spin - side) / (Math.PI * 2)) * Math.PI * 2;
+		this.#velocity = 0;
 	}
 
 	touch() {
@@ -68,7 +75,13 @@ export class StageMotion {
 		this.#shift = this.#fitShift;
 	}
 
+	halt() {
+		this.#velocity = 0;
+		this.touch();
+	}
+
 	grab(e: PointerEvent) {
+		this.#facing = null;
 		this.dragging = true;
 		this.#lastX = e.clientX;
 		this.#lastY = e.clientY;
@@ -109,7 +122,10 @@ export class StageMotion {
 	}
 
 	turn(viewer: SkinViewer, ts: number, dt: number, returning: boolean) {
-		if (!this.dragging) {
+		if (this.#facing !== null) {
+			this.#spin += (this.#facing - this.#spin) * (1 - Math.pow(0.004, dt));
+			if (Math.abs(this.#facing - this.#spin) < 0.004) this.#facing = null;
+		} else if (!this.dragging) {
 			this.#spin += this.#velocity * dt;
 			this.#velocity *= Math.pow(0.04, dt);
 			if (returning && ts - this.#idleSince > HOME_AFTER_MS) this.#goHome(dt);

@@ -1,6 +1,8 @@
 import { invoke } from '#lib/packages/core-bridge/index.ts';
 import { readNames, writeNames } from '../skinName.ts';
 import type { ActiveAccount } from '#lib/ui/account.ts';
+import { tabsOf } from '../skinTabs.ts';
+import { ELY_SKINS } from '#lib/workshop/capes/api.ts';
 import { accountKey } from '#lib/ui/accountKey.ts';
 import { t } from '#lib/i18n/index.svelte.ts';
 import { errorText } from '#lib/ui/home/describe.ts';
@@ -15,6 +17,8 @@ type Stored = { dataUrl: string | null; variant: Variant; shared?: boolean; shar
 export type Inspected = { ok: true; variant: Variant; width: number; height: number } | { ok: false; variant: Variant; width: number; height: number };
 
 const MAX_SIDE = 4096;
+
+const dressable = (account: ActiveAccount | null): account is ActiveAccount => !!account && tabsOf(account.kind, ELY_SKINS).includes('pseudo');
 
 export function fits(width: number, height: number): boolean {
 	return width >= 64 && width <= MAX_SIDE && width % 64 === 0 && (height === width || height * 2 === width);
@@ -84,15 +88,19 @@ class Pseudo {
 	private round = 0;
 
 	get worn(): { url: string; variant: Variant } | null {
-		return this.offline && this.dataUrl ? { url: this.dataUrl, variant: this.variant } : null;
+		return this.able && this.dataUrl ? { url: this.dataUrl, variant: this.variant } : null;
 	}
 
-	get offline(): boolean {
-		return this.account?.kind === 'offline';
+	get able(): boolean {
+		return dressable(this.account);
+	}
+
+	get ely(): boolean {
+		return this.account?.kind === 'ely';
 	}
 
 	get bare(): boolean {
-		return this.offline && !this.loading && !this.dataUrl;
+		return this.able && !this.loading && !this.dataUrl;
 	}
 
 	async follow(account: ActiveAccount | null): Promise<void> {
@@ -103,7 +111,7 @@ class Pseudo {
 		this.shared = false;
 		this.shareable = false;
 		this.error = null;
-		if (account?.kind !== 'offline') return;
+		if (!dressable(account)) return;
 		const round = ++this.round;
 		this.loading = true;
 		try {
@@ -157,7 +165,7 @@ class Pseudo {
 
 	private async run(job: (account: ActiveAccount) => Promise<void>): Promise<void> {
 		const { account } = this;
-		if (!account || account.kind !== 'offline' || this.busy) return;
+		if (!dressable(account) || this.busy) return;
 		this.busy = true;
 		this.error = null;
 		try {

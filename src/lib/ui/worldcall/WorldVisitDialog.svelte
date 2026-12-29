@@ -39,6 +39,7 @@
 
 <Modal title={invite?.name || t('worldCall.join.title')} onclose={() => worldVisit.close()}>
 	<PixelSays>{says}</PixelSays>
+	{#if step === 'done' && worldVisit.newcomer}<p class="meta">{t('worldCall.join.newcomer')}</p>{/if}
 	{#if worldVisit.error}<div class="ui-error" role="alert">{worldVisit.error}</div>{/if}
 	{#if step === 'ask'}
 		<input

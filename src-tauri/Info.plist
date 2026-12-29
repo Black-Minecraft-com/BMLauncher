@@ -4,5 +4,7 @@
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>BM Launcher uses your microphone when you unmute during a call with a friend.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>BM Launcher looks for your friends’ computers in the same home network, so you can play together without the internet.</string>
 </dict>
 </plist>

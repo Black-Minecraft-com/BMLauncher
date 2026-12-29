@@ -2,6 +2,7 @@
 	import { fly } from 'svelte/transition';
 	import { ChevronDown, Trash2 } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { openExternal } from '#lib/ui/externalLink.svelte.ts';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import Segments from '#lib/ui/Segments.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
@@ -12,7 +13,6 @@
 	import SkinCard from '../SkinCard.svelte';
 	import { readFile, savedChoice, skinsApi, type SavedSkin, type SkinsState, type Variant } from '../api.ts';
 	import { keptInPlace } from '../skinName.ts';
-	import { skinUi } from '../skinUi.svelte.ts';
 	import SkinShop from '../page/SkinShop.svelte';
 	import type { SkinsPage } from '../page/skinsPage.svelte.ts';
 	import { inspect, pseudo } from './pseudo.svelte.ts';
@@ -32,7 +32,7 @@
 	]);
 
 	$effect(() => {
-		if (!pseudo.offline) return;
+		if (!pseudo.able) return;
 		let alive = true;
 		skinsApi
 			.state()
@@ -79,14 +79,14 @@
 	const failure = $derived(fileError ?? pseudo.error);
 </script>
 
-{#if !pseudo.offline}
+{#if pseudo.able}
 	<PixelSays>
-		<p class="text">{t('pseudo.licensed')}</p>
-		<button type="button" class="ui-btn ui-btn--accent" onclick={() => skinUi.setTab('skins')}>{t('pseudo.goSkins')}</button>
-	</PixelSays>
-{:else}
-	<PixelSays>
-		<p class="text">{t(pseudo.shared ? 'pseudo.pixelShared' : 'pseudo.pixel')}</p>
+		{#if pseudo.ely}
+			<p class="text">{t('pseudo.ely')} <button type="button" class="link" onclick={() => openExternal('https://ely.by/')}>ely.by</button></p>
+			{#if pseudo.dataUrl}<p class="text">{t(pseudo.shared ? 'pseudo.elyShared' : 'pseudo.elyAlone')}</p>{/if}
+		{:else}
+			<p class="text">{t(pseudo.shared ? 'pseudo.pixelShared' : 'pseudo.pixel')}</p>
+		{/if}
 		<p class="text text--muted">{t('pseudo.pixelHd')}{reach.text ? ` ${t('pseudo.pixelMod', { loaders: reach.text })}` : ''}</p>
 		{#if pseudo.dataUrl}
 			<div class="share">
@@ -181,6 +181,20 @@
 {/if}
 
 <style>
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--ui-accent);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.link:hover {
+		text-decoration: underline;
+	}
+
 	.text {
 		margin: 0;
 	}

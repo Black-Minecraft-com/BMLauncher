@@ -1,3 +1,4 @@
+use super::party::{Hub, Seat, Voice};
 use super::{wire, Friends, Person, Reply, Request, State, PROTOCOL, WAIT};
 use iroh::{
     endpoint::{Connection, RecvStream, SendStream},
@@ -9,15 +10,17 @@ use std::{sync::Arc, time::Duration};
 use tauri::ipc::Channel;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    sync::{mpsc, oneshot},
+    sync::oneshot,
     time::{interval, timeout},
 };
 
 const RING: Duration = Duration::from_secs(45);
 const MOVE: Duration = Duration::from_secs(12);
-const MAX_FRAME: usize = 1275;
-const FAILED: &str = "voice.failed";
-const BUSY: &str = "voice.busy";
+const DIAL: Duration = Duration::from_secs(84);
+pub(super) const MAX_FRAME: usize = 1275;
+const MAX_PACKET: usize = 2048;
+pub(super) const FAILED: &str = "voice.failed";
+pub(super) const BUSY: &str = "voice.busy";
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 
 struct Conversation;
@@ -46,27 +49,26 @@ pub struct Caller {
 #[serde(rename_all = "camelCase")]
 pub enum Event {
     Live,
-    Audio(Vec<u8>),
-    Direct(bool),
+    Audio(u32, Vec<u8>),
+    Party(Vec<Voice>),
     End,
 }
 
 type Answer = oneshot::Sender<(Channel<Event>, bool)>;
 
 pub(super) struct Slot {
-    pub(super) peer: String,
+    peer: String,
     name: String,
     token: String,
     direct: bool,
     answer: Option<Answer>,
-    frames: mpsc::Sender<Vec<u8>>,
-    _stop: oneshot::Sender<()>,
+    hub: Arc<Hub>,
 }
 
-struct Session {
-    token: String,
-    frames: mpsc::Receiver<Vec<u8>>,
-    stop: oneshot::Receiver<()>,
+impl Drop for Slot {
+    fn drop(&mut self) {
+        self.hub.close();
+    }
 }
 
 impl Slot {
@@ -90,27 +92,23 @@ impl State {
         token: String,
         direct: bool,
         answer: Option<Answer>,
-    ) -> Result<Session, String> {
+    ) -> Result<(Arc<Hub>, String), String> {
         let name = self.book.contacts.get(&peer).ok_or(FAILED)?.clone();
         if self.call.is_some() || (answer.is_some() && self.book.profile.offline()) {
             return Err(BUSY.into());
         }
-        let (frames, input) = mpsc::channel(5);
-        let (cancel, stop) = oneshot::channel();
-        self.call = Some(Slot {
-            peer,
-            name,
-            token: token.clone(),
-            direct,
-            answer,
-            frames,
-            _stop: cancel,
-        });
-        Ok(Session {
-            token,
-            frames: input,
-            stop,
-        })
+        let hub = Hub::new();
+        self.call = Some(Slot { peer, name: name.clone(), token, direct, answer, hub: hub.clone() });
+        Ok((hub, name))
+    }
+
+    pub(super) fn hang_up_on(&mut self, friend: &str) {
+        let Some(slot) = &self.call else { return };
+        if slot.peer == friend && slot.hub.idle() {
+            self.call = None;
+        } else {
+            slot.hub.cut(friend);
+        }
     }
 
     pub(super) fn finish(&mut self, token: &str) {
@@ -124,6 +122,7 @@ struct Line {
     connection: Connection,
     send: SendStream,
     recv: RecvStream,
+    party: bool,
     direct: Option<Road>,
 }
 
@@ -140,11 +139,12 @@ struct Moved {
 }
 
 impl Moved {
-    fn line(self, first: (Connection, SendStream, RecvStream)) -> Line {
+    fn line(self, first: (Connection, SendStream, RecvStream), party: bool) -> Line {
         Line {
             connection: self.connection,
             send: self.send,
             recv: self.recv,
+            party,
             direct: Some(Road {
                 door: self.door,
                 _first: first,
@@ -223,11 +223,12 @@ async fn welcome(door: Endpoint, token: [u8; 16]) -> Option<Moved> {
 }
 
 impl Line {
-    fn plain(connection: Connection, send: SendStream, recv: RecvStream) -> Self {
+    fn plain(connection: Connection, send: SendStream, recv: RecvStream, party: bool) -> Self {
         Self {
             connection,
             send,
             recv,
+            party,
             direct: None,
         }
     }
@@ -237,11 +238,12 @@ impl Line {
         mut send: SendStream,
         mut recv: RecvStream,
         direct: bool,
+        party: bool,
     ) -> Option<Self> {
         let door = if direct { door().await } else { None };
         let Some(door) = door else {
             wire::send(&mut send, &Reply::Answered).await.ok()?;
-            return Some(Self::plain(connection, send, recv));
+            return Some(Self::plain(connection, send, recv, party));
         };
         let token = rand::random::<[u8; 16]>();
         let addr = located(&door).await;
@@ -263,19 +265,16 @@ impl Line {
         .await
         .ok()??;
         if moved == 0 {
-            return Some(Self::plain(connection, send, recv));
+            return Some(Self::plain(connection, send, recv, party));
         }
         let guest = match met {
             Some(guest) => guest,
             None => meeting.await.ok().flatten(),
         }?;
-        Some(guest.line((connection, send, recv)))
+        Some(guest.line((connection, send, recv), party))
     }
 
-    async fn watch(connection: &Connection, events: &Channel<Event>, moved: bool) -> Option<()> {
-        if !moved {
-            return std::future::pending().await;
-        }
+    async fn watch(connection: &Connection, hub: &Hub, number: u64) -> Option<()> {
         let mut last = None;
         let mut ticks = interval(Duration::from_secs(1));
         loop {
@@ -287,52 +286,59 @@ impl Line {
                 .map(|path| !path.is_relay());
             if let Some(direct) = now.filter(|_| now != last) {
                 last = now;
-                events.send(Event::Direct(direct)).ok()?;
+                hub.straight(number, direct);
             }
         }
     }
 
-    async fn transmit(mut send: SendStream, frames: &mut mpsc::Receiver<Vec<u8>>) -> Option<()> {
+    async fn transmit(mut send: SendStream, seat: &mut Seat) -> Option<()> {
         let mut heartbeat = interval(Duration::from_secs(3));
         loop {
-            let frame = tokio::select! {
-                packet = frames.recv() => packet?,
+            let packet = tokio::select! {
+                biased;
+                _ = &mut seat.cut => return None,
+                news = seat.roster.changed() => {
+                    news.ok()?;
+                    seat.roster.borrow_and_update().clone()
+                }
+                packet = seat.frames.recv() => packet?,
                 _ = heartbeat.tick() => Vec::new(),
             };
-            send.write_u16(frame.len() as u16).await.ok()?;
-            send.write_all(&frame).await.ok()?;
+            send.write_u16(u16::try_from(packet.len()).ok()?).await.ok()?;
+            send.write_all(&packet).await.ok()?;
         }
     }
 
-    async fn receive(mut recv: RecvStream, events: &Channel<Event>) -> Option<()> {
+    async fn receive(mut recv: RecvStream, hub: &Hub, number: u64, party: bool) -> Option<()> {
+        let limit = if party { MAX_PACKET } else { MAX_FRAME };
         loop {
             let length = timeout(WAIT, recv.read_u16()).await.ok()?.ok()? as usize;
-            if length > MAX_FRAME {
+            if length > limit {
                 return None;
             }
             if length == 0 {
                 continue;
             }
-            let mut frame = vec![0; length];
-            timeout(WAIT, recv.read_exact(&mut frame))
+            let mut packet = vec![0; length];
+            timeout(WAIT, recv.read_exact(&mut packet))
                 .await
                 .ok()?
                 .ok()?;
-            events.send(Event::Audio(frame)).ok()?;
+            hub.hear(number, packet)?;
         }
     }
 
-    async fn run(self, session: &mut Session, events: &Channel<Event>) {
+    async fn run(self, hub: &Hub, friend: &str, name: &str) {
+        let Some(mut seat) = hub.join(friend, name, self.party) else { return };
         let _conversation = Conversation::begin();
-        if events.send(Event::Live).is_err() {
-            return;
-        }
+        let number = seat.number;
         tokio::select! {
-            _ = &mut session.stop => {},
-            _ = Self::transmit(self.send, &mut session.frames) => {},
-            _ = Self::receive(self.recv, events) => {},
-            _ = Self::watch(&self.connection, events, self.direct.is_some()) => {},
+            _ = hub.done() => {},
+            _ = Self::transmit(self.send, &mut seat) => {},
+            _ = Self::receive(self.recv, hub, number, self.party) => {},
+            _ = Self::watch(&self.connection, hub, number) => {},
         }
+        hub.leave(number);
         if let Some(road) = self.direct {
             tokio::spawn(async move { road.door.close().await });
         }
@@ -350,39 +356,50 @@ impl Friends {
         mut send: SendStream,
         mut recv: RecvStream,
         direct: bool,
+        party: bool,
     ) {
         let peer = connection.remote_id().to_string();
         let token = format!("{:032x}", rand::random::<u128>());
         let (answer, accepted) = oneshot::channel();
-        let reserved = self.state.lock().await.reserve(peer, token, direct, Some(answer));
-        let Ok(mut session) = reserved else {
+        let reserved = self.state.lock().await.reserve(peer.clone(), token.clone(), direct, Some(answer));
+        let Ok((hub, name)) = reserved else {
             let _ = wire::send(&mut send, &Reply::No).await;
             let _ = send.finish();
             let _ = timeout(WAIT, send.stopped()).await;
             return;
         };
         let events = tokio::select! {
-            _ = &mut session.stop => None,
+            _ = hub.done() => None,
             _ = recv.read_u8() => None,
             result = timeout(RING, accepted) => result.ok().and_then(Result::ok),
         };
         if let Some((events, hidden)) = events {
+            hub.listen(events);
             let line = tokio::select! {
-                _ = &mut session.stop => None,
-                line = Line::answer(connection, send, recv, direct && !hidden) => line,
+                _ = hub.done() => None,
+                line = Line::answer(connection, send, recv, direct && !hidden, party) => line,
             };
             if let Some(line) = line {
-                line.run(&mut session, &events).await;
+                line.run(&hub, &peer, &name).await;
             }
-            let _ = events.send(Event::End);
         } else {
             let _ = wire::send(&mut send, &Reply::No).await;
             let _ = send.finish();
         }
-        self.state.lock().await.finish(&session.token);
+        self.settle_call(&token, &hub).await;
+    }
+
+    async fn settle_call(&self, token: &str, hub: &Hub) {
+        let mut state = self.state.lock().await;
+        if hub.idle() {
+            state.finish(token);
+        }
     }
 
     async fn dial(&self, addr: EndpointAddr, hidden: bool) -> Result<Line, String> {
+        if let Some(line) = self.ask(addr.clone(), Request::Party { direct: !hidden }).await? {
+            return Ok(line);
+        }
         if !hidden {
             if let Some(line) = self.ask(addr.clone(), Request::Talk).await? {
                 return Ok(line);
@@ -392,24 +409,30 @@ impl Friends {
     }
 
     async fn ask(&self, addr: EndpointAddr, request: Request) -> Result<Option<Line>, String> {
-        let connection = timeout(WAIT, self.endpoint.connect(addr, PROTOCOL))
-            .await
-            .map_err(|_| FAILED)?
-            .map_err(|_| FAILED)?;
+        let party = matches!(request, Request::Party { .. });
+        let near = if party { self.line_home(&addr.id).await } else { None };
+        let request = if near.is_some() { Request::Party { direct: false } } else { request };
+        let connection = match near {
+            Some(connection) => connection,
+            None => timeout(WAIT, self.endpoint.connect(addr, PROTOCOL))
+                .await
+                .map_err(|_| FAILED)?
+                .map_err(|_| FAILED)?,
+        };
         let (mut send, mut recv) = connection.open_bi().await.map_err(|_| FAILED)?;
         wire::send(&mut send, &request)
             .await
             .map_err(|_| FAILED)?;
         match wire::receive::<Reply>(&mut recv, 8192).await {
-            Ok(Reply::Answered) => Ok(Some(Line::plain(connection, send, recv))),
-            Ok(Reply::Direct { addr, token }) if matches!(request, Request::Talk) => {
+            Ok(Reply::Answered) => Ok(Some(Line::plain(connection, send, recv, party))),
+            Ok(Reply::Direct { addr, token }) if matches!(request, Request::Talk | Request::Party { direct: true }) => {
                 let moved = timeout(MOVE, reach(addr, token)).await.ok().flatten();
                 send.write_u8(moved.is_some() as u8)
                     .await
                     .map_err(|_| FAILED)?;
                 Ok(Some(match moved {
-                    Some(moved) => moved.line((connection, send, recv)),
-                    None => Line::plain(connection, send, recv),
+                    Some(moved) => moved.line((connection, send, recv), party),
+                    None => Line::plain(connection, send, recv, party),
                 }))
             }
             Err(_) => Ok(None),
@@ -424,25 +447,59 @@ impl Friends {
         hidden: bool,
         events: Channel<Event>,
     ) -> Result<(), String> {
-        let mut session = self
+        let friend = addr.id.to_string();
+        let (hub, name) = self
             .state
             .lock()
             .await
-            .reserve(addr.id.to_string(), token, !hidden, None)?;
+            .reserve(friend.clone(), token.clone(), !hidden, None)?;
+        hub.listen(events);
         let result = tokio::select! {
-            _ = &mut session.stop => None,
-            result = timeout(WAIT + RING + MOVE * 2, self.dial(addr, hidden)) => Some(result.unwrap_or_else(|_| Err(FAILED.into()))),
+            _ = hub.done() => None,
+            result = timeout(DIAL, self.dial(addr, hidden)) => Some(result.unwrap_or_else(|_| Err(FAILED.into()))),
         };
         let outcome = match result {
             Some(Ok(line)) => {
-                line.run(&mut session, &events).await;
+                line.run(&hub, &friend, &name).await;
                 Ok(())
             }
             Some(Err(error)) => Err(error),
             None => Ok(()),
         };
-        self.state.lock().await.finish(&session.token);
-        let _ = events.send(Event::End);
+        self.settle_call(&token, &hub).await;
+        hub.done().await;
+        outcome
+    }
+
+    pub(super) async fn add(self: &Arc<Self>, token: String, addr: EndpointAddr, hidden: bool) -> Result<(), String> {
+        let friend = addr.id.to_string();
+        let (hub, name, cancelled) = {
+            let state = self.state.lock().await;
+            let slot = state.call.as_ref().filter(|s| s.token == token && s.answer.is_none()).ok_or(FAILED)?;
+            let name = state.book.contacts.get(&friend).ok_or(FAILED)?.clone();
+            let cancelled = slot.hub.expect(&friend, &name)?;
+            (slot.hub.clone(), name, cancelled)
+        };
+        let result = tokio::select! {
+            _ = hub.done() => None,
+            _ = cancelled => None,
+            result = timeout(DIAL, self.ask(addr, Request::Party { direct: !hidden })) => Some(result.unwrap_or_else(|_| Err(FAILED.into()))),
+        };
+        let outcome = match result {
+            Some(Ok(Some(line))) => {
+                let service = self.clone();
+                tokio::spawn(async move {
+                    line.run(&hub, &friend, &name).await;
+                    service.settle_call(&token, &hub).await;
+                });
+                return Ok(());
+            }
+            Some(Ok(None)) => Err("voice.oldFriend".into()),
+            Some(Err(error)) => Err(error),
+            None => Ok(()),
+        };
+        hub.missed(&friend);
+        self.settle_call(&token, &hub).await;
         outcome
     }
 
@@ -470,9 +527,7 @@ impl Friends {
             .as_ref()
             .filter(|s| s.token == token && s.answer.is_none())
             .ok_or(FAILED)?;
-        if let Err(mpsc::error::TrySendError::Closed(_)) = slot.frames.try_send(frame) {
-            return Err(FAILED.into());
-        }
+        slot.hub.speak(frame);
         Ok(())
     }
 }
@@ -481,6 +536,12 @@ impl Friends {
 pub async fn voice_start(id: String, token: String, hidden: bool, events: Channel<Event>) -> Result<(), String> {
     let peer = id.parse::<EndpointId>().map_err(|_| FAILED)?;
     Friends::get().await?.call(peer.into(), token, hidden, events).await
+}
+
+#[tauri::command]
+pub async fn voice_add(token: String, id: String, hidden: bool) -> Result<(), String> {
+    let peer = id.parse::<EndpointId>().map_err(|_| FAILED)?;
+    Friends::get().await?.add(token, peer.into(), hidden).await
 }
 
 #[tauri::command]

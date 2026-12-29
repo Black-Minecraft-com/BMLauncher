@@ -20,7 +20,7 @@ export class FriendsMenu {
 	}
 
 	leaveInstances() {
-		this.page = together.friend ? 'friends' : 'play';
+		this.page = together.waiting ? 'friends' : 'play';
 		together.cancel();
 	}
 
@@ -41,7 +41,7 @@ export class FriendsMenu {
 	}
 
 	invite() {
-		if (!together.friend) together.cancel();
+		if (!together.waiting) together.cancel();
 		if (worldHosting.view) return this.host(worldHosting.view.rowId);
 		if (library.rows.length) {
 			this.page = 'instances';

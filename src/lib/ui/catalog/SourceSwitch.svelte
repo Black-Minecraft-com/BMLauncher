@@ -67,10 +67,8 @@
 
 	.source--active,
 	.source--active:hover {
-		background: color-mix(in srgb, var(--brand) 14%, var(--ui-surface));
-		box-shadow:
-			inset 0 0 0 2px var(--brand),
-			var(--ui-sticker-small);
+		background: color-mix(in srgb, var(--brand) 30%, var(--ui-surface));
+		box-shadow: var(--ui-sticker-small);
 		color: var(--ui-text-strong);
 	}
 

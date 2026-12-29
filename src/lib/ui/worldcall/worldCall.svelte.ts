@@ -56,7 +56,7 @@ export type InviteView = {
 	hasBuild: boolean;
 };
 
-type EntryView = { rowId: string; address: string };
+type EntryView = { rowId: string; address: string; throughList: boolean; noInternet: boolean };
 
 class WorldHosting {
 	view = $state.raw<HostView | null>(null);
@@ -163,6 +163,7 @@ class WorldVisit {
 	invite = $state.raw<InviteView | null>(null);
 	error = $state<string | null>(null);
 	through = $state(false);
+	newcomer = $state(false);
 	inside = $state(false);
 	line = $state.raw<WorldLine | null>(null);
 	bond = $state<'none' | 'looking' | 'friend' | 'stranger'>('none');
@@ -268,11 +269,15 @@ class WorldVisit {
 		const take = this.giving;
 		const turn = ++this.#turn;
 		this.error = null;
-		this.through = !isLicensed(library.account);
+		const licensed = isLicensed(library.account);
+		this.through = !licensed;
+		this.newcomer = false;
 		this.step = 'entering';
 		try {
 			const entry = await invoke<EntryView>('world_call_enter', { throughList: this.through, label: this.buildName, take });
 			if (turn !== this.#turn) return;
+			this.through = entry.throughList;
+			this.newcomer = licensed && entry.noInternet;
 			await library.refresh();
 			logUi(`Мир друга: запускаю сборку ${entry.rowId}`);
 			this.#direct = DIRECT_CODE.test(this.link.trim());

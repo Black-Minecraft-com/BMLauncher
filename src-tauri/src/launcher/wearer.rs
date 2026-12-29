@@ -61,6 +61,8 @@ struct Sent {
     skin: Option<SentSkin>,
     #[serde(default)]
     bm: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cape: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -68,13 +70,18 @@ struct Look {
     items: Items,
     skin: Option<SharedSkin>,
     bm: bool,
+    cape: Option<String>,
 }
 
 impl Look {
     fn of(player: &Player) -> Self {
-        let skin = if player.kind == Kind::Offline { pseudo_skin::shared(&player.owner) } else { None };
+        let skin = match player.kind {
+            Kind::Offline => pseudo_skin::shared(&player.owner),
+            Kind::Ely => pseudo_skin::shared_chosen(&player.owner),
+            Kind::Microsoft => None,
+        };
         let bm = !crate::launcher::home::load_home().map(|h| h.hide_bm_badge).unwrap_or(false);
-        Self { items: cosmetics::shown(&player.owner), skin, bm }
+        Self { items: cosmetics::shown(&player.owner), skin, bm, cape: cosmetics::cape(&player.owner) }
     }
 
     fn skin_mark(&self) -> Option<SentSkin> {
@@ -82,7 +89,7 @@ impl Look {
     }
 
     fn empty(&self) -> bool {
-        self.items.is_empty() && self.skin.is_none() && !self.bm
+        self.items.is_empty() && self.skin.is_none() && !self.bm && self.cape.is_none()
     }
 }
 
@@ -126,7 +133,7 @@ fn save_memo(memo: &Memo) -> Result<(), String> {
 fn stale(sent: Option<&Sent>, look: &Look, now: i64) -> bool {
     match sent {
         None => !look.empty(),
-        Some(sent) => sent.items != look.items || sent.skin != look.skin_mark() || sent.bm != look.bm || (!look.empty() && now - sent.at > RENEW_SECS),
+        Some(sent) => sent.items != look.items || sent.skin != look.skin_mark() || sent.bm != look.bm || sent.cape != look.cape || (!look.empty() && now - sent.at > RENEW_SECS),
     }
 }
 
@@ -168,6 +175,17 @@ fn licensed_claim(id: &str, certificate: &Value, key: &str, items: &Items) -> Re
         },
         "signature": sign(text("/keyPair/privateKey")?, message.as_bytes())?,
     }))
+}
+
+fn with_skin(mut claim: Value, skin: Option<&SentSkin>) -> Value {
+    if let Some(skin) = skin {
+        claim["skin"] = json!({ "hash": skin.hash, "slim": skin.slim });
+    }
+    claim
+}
+
+fn ely_claim(name: &str, proof: &str, key: &str, items: &Items, skin: Option<&SentSkin>) -> Value {
+    with_skin(json!({ "kind": "ely", "name": name, "proof": proof, "key": key, "items": items }), skin)
 }
 
 impl Player {
@@ -212,13 +230,7 @@ impl Player {
 
     async fn bare_claim(&self, key: &str, items: &Items, skin: Option<&SentSkin>) -> Result<Value, String> {
         match self.kind {
-            Kind::Offline => {
-                let mut claim = json!({ "kind": "offline", "player": self.id, "key": key, "items": items });
-                if let Some(skin) = skin {
-                    claim["skin"] = json!({ "hash": skin.hash, "slim": skin.slim });
-                }
-                Ok(claim)
-            }
+            Kind::Offline => Ok(with_skin(json!({ "kind": "offline", "player": self.id, "key": key, "items": items }), skin)),
             Kind::Microsoft => {
                 let reply = http(Service::Microsoft)?.post(MOJANG_CERTIFICATE).bearer_auth(&self.token).json(&json!({})).send().await.map_err(|e| e.to_string())?;
                 if !reply.status().is_success() {
@@ -233,7 +245,7 @@ impl Player {
                 if !reply.status().is_success() {
                     return Err(format!("Ely.by не подтвердил вход: {}", reply.status()));
                 }
-                Ok(json!({ "kind": "ely", "name": self.name, "proof": proof, "key": key, "items": items }))
+                Ok(ely_claim(&self.name, &proof, key, items, skin))
             }
         }
     }
@@ -277,6 +289,9 @@ impl Player {
             Self::upload(skin).await?;
         }
         let mut claim = self.claim(key, &look.items, look.skin_mark().as_ref(), look.bm).await?;
+        if let Some(cape) = &look.cape {
+            claim["cape"] = json!(cape);
+        }
         let mut reply = Self::post(&claim).await?;
         if let (409, Some(licence)) = (reply.status().as_u16(), &self.licence) {
             claim["owner"] = licence.ownership(key, &look.items).await?;
@@ -312,13 +327,16 @@ async fn deliver(player: &Player, look: &Look) -> Result<(), String> {
         save_memo(&memo)?;
     }
     player.send(&memo.key, look).await?;
-    memo.sent.insert(player.id.clone(), Sent { items: look.items.clone(), at: now, skin: look.skin_mark(), bm: look.bm });
+    memo.sent.insert(player.id.clone(), Sent { items: look.items.clone(), at: now, skin: look.skin_mark(), bm: look.bm, cape: look.cape.clone() });
     save_memo(&memo)?;
     if before.as_ref().map(|sent| &sent.items) != Some(&look.items) {
         launcher_log::append_line(&format!("Костюм: {} ({:?})", if look.items.is_empty() { "убран из общего списка" } else { "теперь его видят друзья" }, player.kind));
     }
     if before.as_ref().map(|sent| sent.bm) != Some(look.bm) {
         launcher_log::append_line(if look.bm { "Значок BM: игроки с BM Launcher увидят Пикселя у ника в табе" } else { "Значок BM: больше не показывается" });
+    }
+    if before.as_ref().and_then(|sent| sent.cape.as_ref()) != look.cape.as_ref() {
+        launcher_log::append_line(if look.cape.is_some() { "Плащ: теперь его видят другие игроки с BM Launcher" } else { "Плащ: другим больше не показывается" });
     }
     if before.and_then(|sent| sent.skin) != look.skin_mark() {
         launcher_log::append_line(if look.skin.is_some() { "Скин: теперь его видят другие игроки с BM Launcher" } else { "Скин: другим больше не показывается" });
@@ -382,34 +400,44 @@ mod tests {
     }
 
     fn dressed(items: Items) -> Look {
-        Look { items, skin: None, bm: false }
+        Look { items, skin: None, bm: false, cape: None }
     }
 
     fn skinned(hash: &str) -> Look {
-        Look { items: Items::new(), skin: Some(SharedSkin { hash: hash.into(), slim: false, bytes: vec![1] }), bm: false }
+        Look { items: Items::new(), skin: Some(SharedSkin { hash: hash.into(), slim: false, bytes: vec![1] }), bm: false, cape: None }
     }
 
     #[test]
     fn sends_only_when_something_changed() {
-        let sent = Sent { items: crown(), at: 1000, skin: None, bm: false };
+        let sent = Sent { items: crown(), at: 1000, skin: None, bm: false, cape: None };
         assert!(!stale(None, &dressed(Items::new()), 1000));
         assert!(stale(None, &dressed(crown()), 1000));
         assert!(!stale(Some(&sent), &dressed(crown()), 2000));
         assert!(stale(Some(&sent), &dressed(Items::new()), 2000));
         assert!(stale(Some(&sent), &dressed(crown()), 1001 + RENEW_SECS));
-        assert!(!stale(Some(&Sent { items: Items::new(), at: 0, skin: None, bm: false }), &dressed(Items::new()), 1001 + RENEW_SECS));
+        assert!(!stale(Some(&Sent { items: Items::new(), at: 0, skin: None, bm: false, cape: None }), &dressed(Items::new()), 1001 + RENEW_SECS));
     }
 
     #[test]
     fn a_shared_skin_counts_as_something_to_send() {
         assert!(stale(None, &skinned("aa"), 1000));
-        let sent = Sent { items: Items::new(), at: 1000, skin: Some(SentSkin { hash: "aa".into(), slim: false }), bm: false };
+        let sent = Sent { items: Items::new(), at: 1000, skin: Some(SentSkin { hash: "aa".into(), slim: false }), bm: false, cape: None };
         assert!(!stale(Some(&sent), &skinned("aa"), 2000));
         assert!(stale(Some(&sent), &skinned("bb"), 2000));
         assert!(stale(Some(&sent), &dressed(Items::new()), 2000));
         assert!(stale(Some(&sent), &skinned("aa"), 1001 + RENEW_SECS));
         let old: Sent = serde_json::from_str(r#"{"items":{},"at":5}"#).unwrap();
         assert_eq!(old.skin, None);
+    }
+
+    #[test]
+    fn a_drawn_cape_is_sent_and_taken_back() {
+        let caped = |cape: &str| Look { cape: Some(cape.into()), ..dressed(Items::new()) };
+        let sent = Sent { items: Items::new(), at: 1000, skin: None, bm: false, cape: Some("aa".into()) };
+        assert!(stale(None, &caped("aa"), 1000));
+        assert!(!stale(Some(&sent), &caped("aa"), 2000));
+        assert!(stale(Some(&sent), &caped("bb"), 2000));
+        assert!(stale(Some(&sent), &dressed(Items::new()), 2000));
     }
 
     #[tokio::test]
@@ -430,6 +458,15 @@ mod tests {
         assert!(offline[0].licence.is_none());
         assert_eq!(licensed[1].licence.as_ref().map(|own| own.kind), Some(Kind::Microsoft));
         assert_eq!(Player::of(&LaunchAuth { ely: true, ..auth })[0].kind, Kind::Ely);
+    }
+
+    #[test]
+    fn an_ely_claim_carries_the_skin() {
+        let mark = SentSkin { hash: "ab".into(), slim: true };
+        let claim = ely_claim("Vasya", "bm00", "k", &crown(), Some(&mark));
+        assert_eq!(claim["kind"], "ely");
+        assert_eq!(claim["skin"], json!({ "hash": "ab", "slim": true }));
+        assert!(ely_claim("Vasya", "bm00", "k", &crown(), None).get("skin").is_none());
     }
 
     #[test]
