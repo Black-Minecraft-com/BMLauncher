@@ -22,6 +22,7 @@ pub struct Kind {
 
 pub const RECIPES: Kind = Kind { pack: "bm-recipes", book: "bm-recipes.json", fresh: ".bm-recipes-new", stale: ".bm-recipes-old" };
 pub const BOSSES: Kind = Kind { pack: "bm-bosses", book: "bm-bosses.json", fresh: ".bm-bosses-new", stale: ".bm-bosses-old" };
+pub const SONGS: Kind = Kind { pack: "bm-songs", book: "bm-songs.json", fresh: ".bm-songs-new", stale: ".bm-songs-old" };
 
 pub type Pages = BTreeMap<String, String>;
 

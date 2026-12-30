@@ -1,4 +1,4 @@
-import { SkinViewer } from 'skinview3d';
+import { SkinViewer, type FunctionAnimation } from 'skinview3d';
 import type { Outfit } from '../cosmetics/catalog';
 import { Outfitter } from '../cosmetics/outfitter';
 import { BODY, fit } from '../fit';
@@ -9,6 +9,7 @@ import { windowAway } from '../../ui/windowAway.svelte';
 import { release, Studio } from '../studio';
 import { AmbientEffects } from './ambient';
 import { HitCombo } from './combo.svelte.ts';
+import { arrive, carried, leave, type Spot } from './handover';
 import { StageEffects } from './effects.svelte.ts';
 import { StageMotion } from './motion.svelte.ts';
 import { StagePicker } from './picker';
@@ -24,6 +25,7 @@ export type SceneOptions = Look & {
 	readonly lively: boolean;
 	readonly rare: boolean;
 	readonly calm: boolean;
+	readonly roams: boolean;
 	readonly snug: boolean;
 	readonly zoomable: boolean;
 	readonly pullable: boolean;
@@ -35,6 +37,7 @@ export type SceneOptions = Look & {
 export type SceneElements = { box: HTMLElement; canvas: HTMLCanvasElement; shadow: HTMLElement };
 
 const GLIMPSE = 1000;
+const SPOT_EVERY = 400;
 
 export class StageScene {
 	viewer: SkinViewer | null = null;
@@ -58,23 +61,29 @@ export class StageScene {
 	#frozen = false;
 	#fitSeen = -1;
 	#raf = 0;
+	#moves: FunctionAnimation | null = null;
+	#spot: Spot | null = null;
+	#spotted = 0;
+	flown = $state(false);
 	#prevTs = 0;
 	#pull: { x: number; y: number } | null = null;
 	pulling = $state(false);
 
 	constructor(options: SceneOptions) {
 		this.#options = options;
-		this.textures = new TextureLoader(options);
+		this.textures = new TextureLoader(options, () => this.#arrive());
 	}
 
 	mount(elements: SceneElements): () => void {
 		const { box, canvas, shadow } = elements;
-		const { lively, rare, calm, outfit, remember } = this.#options;
+		const { lively, rare, calm, roams, outfit, remember } = this.#options;
 		const width = box.clientWidth || 300;
 		const height = box.clientHeight || 400;
 		this.#elements = elements;
 		if (calm) this.#idle = createModrinthIdle();
 		else this.#life = createLife({ lively, rare });
+		const moves = this.#idle?.animation ?? this.#life?.animation ?? null;
+		this.#moves = moves && roams ? carried(moves) : moves;
 		const viewer = new SkinViewer({ canvas, width, height, pixelRatio: 'match-device', zoom: fit(BODY, width / height).zoom, fov: 38, enableControls: false });
 		this.viewer = viewer;
 		viewer.renderPaused = this.#still;
@@ -213,7 +222,7 @@ export class StageScene {
 	}
 
 	get #animation() {
-		return this.#idle?.animation ?? this.#life?.animation ?? null;
+		return this.#moves;
 	}
 
 	#tap(e: PointerEvent) {
@@ -271,6 +280,7 @@ export class StageScene {
 		}
 		if (remember) motion.store(remember);
 		this.#shadow?.place(viewer, dt, !!this.#doing);
+		if (this.#options.roams && ts - this.#spotted > SPOT_EVERY) this.#remember(ts);
 	}
 
 	#refit() {
@@ -288,7 +298,19 @@ export class StageScene {
 		this.motion.snapZoom(this.viewer);
 	}
 
+	#remember(ts: number) {
+		const box = this.#elements?.box;
+		if (!box || box.getAnimations().length) return;
+		this.#spotted = ts;
+		this.#spot = box.getBoundingClientRect();
+	}
+
+	#arrive() {
+		if (this.#options.roams && this.viewer && this.#elements) this.flown = arrive(this.viewer, this.#elements.box);
+	}
+
 	#dispose(canvas: HTMLCanvasElement) {
+		if (this.#options.roams && this.viewer && this.#elements && this.textures.ready) leave(this.viewer, this.#spot);
 		canvas.removeEventListener('wheel', this.#onWheel);
 		this.#ambient.stop();
 		cancelAnimationFrame(this.#raf);

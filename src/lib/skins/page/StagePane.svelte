@@ -29,7 +29,7 @@
 		<p class="stage__worn" transition:fly={{ y: -4, duration: 160 }}>{wardrobe.worn.map(itemName).join(' · ')}</p>
 	{/if}
 	<div class="stage__view">
-		<SkinStage bind:this={controls.stage} skin={stage.skin} variant={stage.variant} cape={stage.cape} outfit={wardrobe.visible} pullable={tab === 'capes'} zoomable remember={skinUi.view} onshy={() => (controls.partying = false)} hint={t('skins.dragHint')} />
+		<SkinStage bind:this={controls.stage} skin={stage.skin} variant={stage.variant} cape={stage.cape} outfit={wardrobe.visible} pullable={tab === 'capes'} zoomable roams remember={skinUi.view} onshy={() => (controls.partying = false)} hint={t('skins.dragHint')} />
 	</div>
 	{#if tab === 'cosmetics'}
 		<OutfitDock url={page.stageUrl} variant={stage.variant} />

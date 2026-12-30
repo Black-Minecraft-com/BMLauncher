@@ -20,6 +20,7 @@
 	import { NAV_ITEMS } from './nav';
 	import { library } from './library.svelte';
 	import MusicCard from './MusicCard.svelte';
+	import MyMusicDialog from './MyMusicDialog.svelte';
 	import MusicButton from './MusicButton.svelte';
 	import { tip } from './tooltip';
 	import { openFolder } from './folders';
@@ -88,6 +89,7 @@
 
 	let musicAt = $state<HTMLElement | null>(null);
 	let musicTimer: ReturnType<typeof setTimeout> | undefined;
+	let myMusic = $state(false);
 
 	function musicEnter(at: HTMLElement) {
 		clearTimeout(musicTimer);
@@ -307,7 +309,7 @@
 					{@render skinButton()}
 				{:else}
 					<div class="buddy" role="link" tabindex="0" aria-label={t('skins.editMine')} onkeydown={(e) => e.key === 'Enter' && navigateApp('/skins')}>
-						<SkinStage skin={currentSkin.url} variant={currentSkin.variant} cape={wardrobe.drape ?? currentSkin.cape} outfit={wardrobe.visible} calm snug ontap={() => navigateApp('/skins')} />
+						<SkinStage skin={currentSkin.url} variant={currentSkin.variant} cape={wardrobe.drape ?? currentSkin.cape} outfit={wardrobe.visible} calm snug roams ontap={() => navigateApp('/skins')} />
 					</div>
 				{/if}
 				{#if cardOpen && buddyBox}
@@ -349,8 +351,18 @@
 </nav>
 {#if musicAt}
 	{@const at = musicAt}
-	<MusicCard anchor={at} onenter={() => musicEnter(at)} onleave={musicLeave} />
+	<MusicCard
+		anchor={at}
+		onenter={() => musicEnter(at)}
+		onleave={musicLeave}
+		onmine={() => {
+			clearTimeout(musicTimer);
+			musicAt = null;
+			myMusic = true;
+		}}
+	/>
 {/if}
+{#if myMusic}<MyMusicDialog onclose={() => (myMusic = false)} />{/if}
 {#if !tightWindow}<SidebarEdge bind:pull />{/if}
 
 <style>

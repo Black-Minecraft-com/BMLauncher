@@ -12,6 +12,8 @@ const VIEW_FROM = 50;
 const AIR = 1.06;
 const FURTHEST = 0.22;
 const CLOSEST = 1.15;
+const SWING = 12;
+const YIELD = 1.3;
 
 const BODY_POINTS: Point[] = [-1, 1].flatMap((x) =>
 	[-1, 1].flatMap((z): Point[] => [
@@ -44,9 +46,13 @@ export class Silhouette {
 
 	frame(spin: number, aspect: number): Framing {
 		const { left, right, low, high } = this.#seen(spin);
-		const half = Math.max((high - low) / 2, (right - left) / 2 / Math.max(0.2, aspect)) * AIR;
+		const wide = Math.max(0.2, aspect);
+		const needed = Math.max((high - low) / 2, (right - left) / 2 / wide);
+		const centred = Math.max(SWING, -left, right) / wide;
+		const half = Math.max(needed, Math.min(centred, needed * YIELD)) * AIR;
+		const reach = (half / AIR) * wide;
 		const zoom = 16.5 / HALF / Math.max(1, half / HALF - 4.5);
-		return { zoom: Math.max(FURTHEST, Math.min(CLOSEST, zoom)), lift: -(high + low) / 2, shift: -(left + right) / 2 };
+		return { zoom: Math.max(FURTHEST, Math.min(CLOSEST, zoom)), lift: -(high + low) / 2, shift: Math.min(reach - right, Math.max(-reach - left, 0)) || 0 };
 	}
 
 	#seen(spin: number): Edges {

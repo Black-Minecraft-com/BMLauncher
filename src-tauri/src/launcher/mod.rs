@@ -55,6 +55,7 @@ mod forge_runtime_classpath;
 mod home;
 mod net;
 mod backdrop;
+mod songs;
 mod shortcuts;
 mod deep_link;
 pub(crate) mod friends;
@@ -106,6 +107,7 @@ mod pictures;
 mod server_list;
 pub mod recent_joins;
 mod bosses;
+mod note_blocks;
 mod datapack;
 mod recipes;
 pub mod controls_profile;
@@ -250,6 +252,8 @@ pub fn start_shortcut_listener(app: tauri::AppHandle) {
 }
 
 pub use backdrop::{backdrop_add, backdrop_list, backdrop_remove};
+pub use note_blocks::{songs_file, songs_kit, songs_sounds, songs_world, songs_world_put};
+pub use songs::{songs_add, songs_list, songs_read, songs_remove};
 pub use claws::{app_icon_choose, app_icon_state, set_default as set_window_icon};
 pub use window_keeper::WindowKeeper;
 pub use window_rest::look as window_look;

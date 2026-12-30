@@ -6,6 +6,7 @@
 	import type { AccountsStore } from './accountsStore.svelte.ts';
 	import CodeCard from './CodeCard.svelte';
 	import WideButton from './WideButton.svelte';
+	import { tip } from '../tooltip.ts';
 
 	let { store }: { store: AccountsStore } = $props();
 
@@ -25,7 +26,7 @@
 		<WideButton onclick={() => void store.login()}><Globe size={17} /> {t('accounts.code.byBrowser')}</WideButton>
 	</div>
 {/if}
-<button type="button" class="buy-link" onclick={() => openExternal(BUY_URL)}><ShoppingCart size={14} /> {t('accounts.noGame')}</button>
+<button type="button" class="buy-link" use:tip={{ text: t('accounts.buyTip'), side: 'bottom' }} onclick={() => openExternal(BUY_URL)}><ShoppingCart size={14} /> {t('accounts.noGame')}</button>
 
 <style>
 	.hint {

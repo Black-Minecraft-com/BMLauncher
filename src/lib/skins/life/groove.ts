@@ -4,15 +4,21 @@ import { groovePose, type GroovePose } from './groovePose.ts';
 
 const IN = 2.5;
 const OUT = 5;
+const FRESH = 1200;
+
+let last = { power: 0, at: -FRESH };
 
 export class Groove {
-	#power = 0;
+	#power: number | null = null;
 	#pose: GroovePose = groovePose(0);
 
 	apply(player: PlayerObject, delta: number, free = true): GroovePose | null {
 		const beat = beatNow();
 		const want = beat !== null && free ? 1 : 0;
-		this.#power += (want - this.#power) * (1 - Math.exp(-delta * (want ? IN : OUT)));
+		const now = performance.now();
+		const was = this.#power ?? (now - last.at < FRESH ? last.power : 0);
+		this.#power = was + (want - was) * (1 - Math.exp(-delta * (want ? IN : OUT)));
+		last = { power: this.#power, at: now };
 		if (this.#power < 0.004) return null;
 		if (beat !== null) this.#pose = groovePose(beat);
 		const p = this.#pose;

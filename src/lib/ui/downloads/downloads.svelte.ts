@@ -1,5 +1,6 @@
 import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 import type { InstanceListRowDto } from '#lib/packages/instances/index.ts';
+import { cheer } from '#lib/music/beat.ts';
 import { invalidateContentUpdates } from '../instance/contentUpdates.svelte.ts';
 import { iconFor, iconForVersion } from '../library/spareIcon.svelte.ts';
 import { library } from '../library.svelte.ts';
@@ -189,6 +190,7 @@ export class Downloads {
 		if (job.state === 'cancelled' || job.kind === 'launch') return;
 		this.#finished(job.state === 'failed');
 		if (job.state !== 'done') return;
+		cheer();
 		clearTimeout(this.#refresh);
 		this.#refresh = setTimeout(() => void library.refreshInstances().catch(() => undefined), REFRESH_MS);
 		if (this.#retried.delete(this.#key(job)) && job.rowId) invalidateContentUpdates(job.rowId);

@@ -46,8 +46,9 @@ export class GestureDirector {
 		return this.#options.idle === false ? Infinity : this.#next - time;
 	}
 
-	frame(time: number, blocked: boolean): Frame {
+	frame(time: number, blocked: boolean, dancing = false): Frame {
 		if (blocked) this.#clear(time);
+		if (dancing && !this.#partying) this.#next = Math.max(this.#next, time + 2);
 		this.#begin(time);
 		const current = this.#current;
 		if (current) {

@@ -1,7 +1,11 @@
+import { DAY, type Mood } from './mood.ts';
+import type { Struck } from './noteBlocks.ts';
 import type { Section, Tune } from './tunes.ts';
 
-export type Voice = 'lead' | 'echo' | 'arp' | 'bass' | 'kick' | 'snare' | 'hat';
-export type Note = { voice: Voice; midi: number; steps: number; level: number };
+export type Voice = 'lead' | 'echo' | 'arp' | 'bass' | 'kick' | 'snare' | 'hat' | 'bells';
+export type Note = { voice: Voice; midi: number; steps: number; level: number; struck?: Struck };
+
+export type Score = { name: string; bpm: number; swing: number; duty: number; bars: number; night: boolean; notes: (bar: number, step: number) => Note[] };
 
 export const STEPS = 16;
 const SECTION = 8;
@@ -26,7 +30,7 @@ function leadAt(section: Section, bar: number, step: number): { degree: number; 
 	return { degree, steps: (end - at) * 2 };
 }
 
-export function notesAt(tune: Tune, bar: number, step: number): Note[] {
+export function notesAt(tune: Tune, bar: number, step: number, mood: Mood = DAY): Note[] {
 	const pass = Math.floor(bar / (SECTION * FORM.length));
 	const part = Math.floor(bar / SECTION) % FORM.length;
 	const local = bar % SECTION;
@@ -57,11 +61,18 @@ export function notesAt(tune: Tune, bar: number, step: number): Note[] {
 	}
 
 	if (!quiet && !closing) {
-		if (step === 0 || step === 8 || (step === 10 && local % 2 === 1)) add('kick', 0, 2, step === 10 ? 0.6 : 1);
-		if (step === 4 || step === 12) add('snare', 0, 2, 1);
-		if (step % 4 === 2) add('hat', 0, 1, 1);
-		else if (step % 2 === 0 && part === 2) add('hat', 0, 1, 0.5);
-		if (local === SECTION - 1 && step >= 13) add('snare', 0, 1, 0.35 + (step - 13) * 0.2);
+		if (step === 0 || step === 8 || (step === 10 && local % 2 === 1)) add('kick', 0, 2, (step === 10 ? 0.6 : 1) * (mood.night ? 0.5 : 1));
+		if (!mood.night) {
+			if (step === 4 || step === 12) add('snare', 0, 2, 1);
+			if (step % 4 === 2) add('hat', 0, 1, 1);
+			else if (step % 2 === 0 && part === 2) add('hat', 0, 1, 0.5);
+			if (local === SECTION - 1 && step >= 13) add('snare', 0, 1, 0.35 + (step - 13) * 0.2);
+		}
 	}
+	if (mood.feast && step % 4 === 0) add('bells', 0, 1, step % 8 ? 0.6 : 1);
 	return out;
+}
+
+export function scoreOf(tune: Tune, mood: Mood): Score {
+	return { name: tune.id, bpm: tune.bpm * (mood.night ? 0.9 : 1), swing: tune.swing, duty: tune.duty, bars: BARS, night: mood.night, notes: (bar, step) => notesAt(tune, bar, step, mood) };
 }

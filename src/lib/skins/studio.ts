@@ -23,6 +23,7 @@ import {
 	Texture,
 	UnsignedByteType,
 	Vector2,
+	Vector3,
 	Vector4,
 	WebGLRenderTarget,
 	type Material,
@@ -32,6 +33,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { SkinViewer } from 'skinview3d';
 import { easeStudio, studioTier } from './studioPrefs.svelte';
 import { setApart } from './joints';
+import { moteGlow } from './moteGlow';
 
 const rigged = new WeakSet<SkinViewer>();
 
@@ -202,6 +204,7 @@ type Swapped = { mesh: Mesh; was: Material | Material[] };
 
 const LEVELS = 4;
 const MOTES = 26;
+const MOTE_SIZE = 1.5;
 
 export class Studio {
 	private readonly base: () => void;
@@ -239,6 +242,7 @@ export class Studio {
 	private mask: WebGLRenderTarget | null = null;
 	private chain: [WebGLRenderTarget, WebGLRenderTarget][] = [];
 	private size = new Vector2();
+	private readonly spot = new Vector3();
 	private last = 0;
 	private clock = 0;
 	private average = 16;
@@ -270,6 +274,7 @@ export class Studio {
 		}
 		const geometry = new BufferGeometry();
 		geometry.setAttribute('position', new Float32BufferAttribute(place, 3));
+		geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(MOTES * 3), 3));
 		const canvas = document.createElement('canvas');
 		canvas.width = canvas.height = 32;
 		const pen = canvas.getContext('2d')!;
@@ -283,7 +288,7 @@ export class Studio {
 		texture.magFilter = LinearFilter;
 		const points = new Points(
 			geometry,
-			new PointsMaterial({ map: texture, size: 1.5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55 })
+			new PointsMaterial({ map: texture, size: MOTE_SIZE, vertexColors: true, sizeAttenuation: true, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55 })
 		);
 		points.userData.bloom = true;
 		points.frustumCulled = false;
@@ -297,15 +302,25 @@ export class Studio {
 		const { motes, moteSeeds } = this;
 		if (!motes) return;
 		const at = motes.geometry.getAttribute('position');
+		const glow = motes.geometry.getAttribute('color');
+		const { camera } = this.viewer;
+		camera.updateMatrixWorld();
+		const tall = MOTE_SIZE * camera.projectionMatrix.elements[5];
 		for (let i = 0; i < MOTES; i++) {
 			const x = moteSeeds[i * 4];
 			const y = moteSeeds[i * 4 + 1];
 			const z = moteSeeds[i * 4 + 2];
 			const speed = moteSeeds[i * 4 + 3];
 			const rise = (y + this.clock * 0.012 * speed) % 1;
-			at.setXYZ(i, (x - 0.5) * 64 + Math.sin(this.clock * 0.4 * speed + z * 20) * 2.5, (rise - 0.5) * 56, (z - 0.5) * 34 - 4);
+			this.spot.set((x - 0.5) * 64 + Math.sin(this.clock * 0.4 * speed + z * 20) * 2.5, (rise - 0.5) * 56, (z - 0.5) * 34 - 4);
+			at.setXYZ(i, this.spot.x, this.spot.y, this.spot.z);
+			const far = -this.spot.applyMatrix4(camera.matrixWorldInverse).z;
+			this.spot.applyMatrix4(camera.projectionMatrix);
+			const shine = moteGlow(this.spot.x, this.spot.y, tall / 2 / Math.max(1, far), camera.aspect) * Math.min(1, rise * 12, (1 - rise) * 12);
+			glow.setXYZ(i, shine, shine, shine);
 		}
 		at.needsUpdate = true;
+		glow.needsUpdate = true;
 	}
 
 	private watch(now: number): number {
@@ -352,7 +367,7 @@ export class Studio {
 		crisp(viewer);
 		const wanted = studioTier();
 		if (wanted !== this.tier) this.tier = wanted;
-		const ratio = this.tier === 3 ? sharpRatio(viewer, 1.5, 3.2) : this.tier === 2 ? sharpRatio(viewer, 1.25, 2.2) : Math.max(1, window.devicePixelRatio || 1);
+		const ratio = this.tier === 3 ? sharpRatio(viewer, 2, 3.2) : this.tier === 2 ? sharpRatio(viewer, 1.25, 2.2) : Math.max(1, window.devicePixelRatio || 1);
 		if (Math.abs(viewer.renderer.getPixelRatio() - ratio) > 0.01) viewer.pixelRatio = ratio;
 		if (this.motes) this.motes.visible = this.tier === 3;
 		if (this.tier === 1 || !viewer.renderer.capabilities.isWebGL2) {

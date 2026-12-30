@@ -9,6 +9,7 @@ import { Gaze } from './life/gaze';
 import { Groove } from './life/groove';
 import { HurtReaction, type HitPart } from './life/hurt';
 import { PoseRig } from './life/rig';
+import { beatNow } from '../music/beat';
 import { Softener } from './life/softener';
 
 export type { Activity } from './life/activity';
@@ -102,7 +103,7 @@ export class Life {
 		this.#time += Math.min(delta, 0.1) * this.#speed;
 		const t = this.#time;
 		const held = !!this.#cloth.tug;
-		const frame = this.#director.frame(t, held || !!this.#activity.kind);
+		const frame = this.#director.frame(t, held || !!this.#activity.kind, beatNow() !== null);
 		this.#soft.advance(delta);
 		this.#gaze.advance(delta, held || this.#director.busy, this.#director.untilNext(t));
 		this.#rig.apply(player, frame, this.#gaze, t);

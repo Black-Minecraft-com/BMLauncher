@@ -1,6 +1,6 @@
 export type PixelArt = { rows: readonly string[]; colors: Record<string, string> };
 
-export const ART: Record<'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fireworks' | 'bosses' | 'rounds' | 'capes' | 'skins', PixelArt> = {
+export const ART: Record<'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fireworks' | 'bosses' | 'rounds' | 'capes' | 'songs' | 'skins', PixelArt> = {
 	banners: {
 		colors: { a: '#1c1d27', b: '#f7d25a', c: '#a87650', d: '#8a5f43', e: '#6b4630', f: '#e0b23c', g: '#d9628f', h: '#7db4ea', i: '#3b7fc4', j: '#2f689f', k: '#ffb3d1', l: '#ec7fab', m: '#ffeaa0', n: '#fff3f8', o: '#234f7c', p: '#3a2230' },
 		rows: [
@@ -354,6 +354,33 @@ export const ART: Record<'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fi
 			'...adddddddddddddddddddda..ajjjjjjjjjjjjjjjjjjjja...',
 			'...adddddddddddddddddddda..ajjjjjjjjjjjjjjjjjjjja...',
 			'....aaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaa....',
+			'....................................................'
+		]
+	},
+	songs: {
+		colors: { a: '#1c1d27', b: '#8a5f43', c: '#a87650', d: '#6b4630', e: '#f7d25a', f: '#d9628f', g: '#ffb3d1', h: '#7ed47f', i: '#b4f0b0', j: '#6fb8ee', k: '#b5dcfa', l: '#f7a35c', m: '#ffd2a3', n: '#f486b4', o: '#ffc4dc' },
+		rows: [
+			'....................................................',
+			'..........jkkkkkj...................................',
+			'..........jkkkkkj.....................lmmmmml.......',
+			'..........j.....j.....................lmmmmml.......',
+			'..........j.....j.....aaaaaaaa........l.....l.......',
+			'..........j.....j.....agggggga........l.....l.......',
+			'..........j.....j.....affeeffa........l.....l.......',
+			'........jjj...jjj.....affeeffa........l.....l.......',
+			'........jjj...jjjaaaaaaffffffaaaaaa.lll...lll.......',
+			'......hi.........acccccccccccccccca.lll...lll.......',
+			'......hi.........acccccccccccccccca.................',
+			'......h..........abbbbbbbbbbbbbbbba..........no.....',
+			'......h..........abdbaaaaaaaaaabdba..........no.....',
+			'......h..........abdbadedededeabdba..........n......',
+			'......h..........abdbadedededeabdba..........n......',
+			'....hhh..........abdbadedededeabdba..........n......',
+			'....hhh..........abdbaaaaaaaaaabdba..........n......',
+			'.................abbbbbbbbbbbbbbbba........nnn......',
+			'.................adddddddddddddddda........nnn......',
+			'.................adddddddddddddddda.................',
+			'.................aaaaaaaaaaaaaaaaaa.................',
 			'....................................................'
 		]
 	},

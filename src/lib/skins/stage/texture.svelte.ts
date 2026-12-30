@@ -7,13 +7,15 @@ export type Look = { readonly skin: string | null; readonly variant: Variant; re
 export class TextureLoader {
 	ready = $state(false);
 	#look: Look;
+	#onready: () => void;
 	#skin = '';
 	#variant = '';
 	#cape: string | null | undefined = undefined;
 	#queue: Promise<void> = Promise.resolve();
 
-	constructor(look: Look) {
+	constructor(look: Look, onready: () => void = () => {}) {
 		this.#look = look;
+		this.#onready = onready;
 	}
 
 	sync(viewer: () => SkinViewer | null, life: () => Life | null): Promise<void> {
@@ -38,6 +40,7 @@ export class TextureLoader {
 		this.#skin = skin;
 		this.#variant = variant;
 		await viewer.loadSkin(skin, { model: variant === 'slim' ? 'slim' : 'default' }).catch(() => undefined);
+		if (!this.ready) this.#onready();
 		this.ready = true;
 		if (!first) life?.play('hop');
 	}

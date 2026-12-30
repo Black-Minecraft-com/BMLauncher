@@ -1,23 +1,28 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import { SkipForward } from '@lucide/svelte';
+	import { ListMusic, SkipForward } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { mine } from '#lib/music/mine.svelte.ts';
 	import { music } from '#lib/music/music.svelte.ts';
+	import Segments from './Segments.svelte';
 	import Slider from './Slider.svelte';
 	import Switch from './Switch.svelte';
 
-	let { anchor, onenter, onleave }: { anchor: HTMLElement; onenter: () => void; onleave: () => void } = $props();
+	let { anchor, onenter, onleave, onmine }: { anchor: HTMLElement; onenter: () => void; onleave: () => void; onmine: () => void } = $props();
 
 	const GAP = 10;
+	const NEAR = 4;
 	let card: HTMLDivElement;
 	let height = $state(0);
 	let left = $state(0);
 	let bottom = $state(0);
 
+	const playing = $derived(music.now && (music.now.tune ? t(`music.tune.${music.now.tune}`) : music.now.title));
+
 	function place() {
 		const r = anchor.getBoundingClientRect();
-		left = (anchor.closest('nav')?.getBoundingClientRect().right ?? r.right) + GAP;
+		left = r.right + NEAR;
 		bottom = Math.max(GAP, Math.min(innerHeight - r.bottom, innerHeight - height - GAP));
 	}
 
@@ -31,7 +36,10 @@
 		if (!card.contains(at) && !anchor.contains(at)) onleave();
 	}
 
-	onMount(place);
+	onMount(() => {
+		place();
+		void mine.load();
+	});
 </script>
 
 <svelte:window onresize={place} onpointerup={released} />
@@ -63,9 +71,18 @@
 			oninput={(v) => (music.volume = v)}
 			onchange={(v) => music.setVolume(v)}
 		/>
-		{#if music.playing && music.tune}<div class="now">{t('settings.music.now', { name: t(`music.tune.${music.tune}`) })}</div>{/if}
-		<button type="button" class="ui-btn" onclick={() => music.skip()}><SkipForward size={15} /> {t('settings.music.next')}</button>
+		{#if mine.pieces.length}
+			<Segments
+				items={[{ id: 'ours', label: t('songs.ours') }, { id: 'mine', label: t('songs.mine') }]}
+				value={music.own ? 'mine' : 'ours'}
+				label={t('songs.which')}
+				onpick={(id) => music.choose(id === 'mine')}
+			/>
+		{/if}
+		{#if music.playing && playing}<div class="now">{t('settings.music.now', { name: playing })}</div>{/if}
+		{#if !music.trying}<button type="button" class="ui-btn" onclick={() => music.skip()}><SkipForward size={15} /> {t('settings.music.next')}</button>{/if}
 	{/if}
+	<button type="button" class="ui-btn" onclick={onmine}><ListMusic size={15} /> {t('songs.title')}</button>
 </div>
 
 <style>
@@ -94,7 +111,10 @@
 	}
 
 	.now {
+		overflow: hidden;
 		color: var(--ui-text-muted);
 		font-size: 12px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 </style>

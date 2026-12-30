@@ -22,13 +22,14 @@
 		lively = true,
 		rare = false,
 		calm = false,
+		roams = false,
 		snug = false,
 		zoomable = false,
 		remember,
 		onshy,
 		ontap,
 		hint = ''
-	}: { skin: string | null; variant: Variant; cape?: string | null; wings?: boolean; pullable?: boolean; outfit?: Outfit; paused?: boolean; lively?: boolean; rare?: boolean; calm?: boolean; snug?: boolean; zoomable?: boolean; remember?: StageView; onshy?: () => void; ontap?: () => void; hint?: string } =
+	}: { skin: string | null; variant: Variant; cape?: string | null; wings?: boolean; pullable?: boolean; outfit?: Outfit; paused?: boolean; lively?: boolean; rare?: boolean; calm?: boolean; roams?: boolean; snug?: boolean; zoomable?: boolean; remember?: StageView; onshy?: () => void; ontap?: () => void; hint?: string } =
 		$props();
 
 	const scene = new StageScene({
@@ -58,6 +59,9 @@
 		},
 		get calm() {
 			return calm;
+		},
+		get roams() {
+			return roams;
 		},
 		get snug() {
 			return snug;
@@ -152,7 +156,7 @@
 	onblur={() => scene.forget()}
 />
 
-<div class="stage" class:stage--ready={textures.ready} class:stage--dark={dark && zoomable && studioPrefs.backdrop} bind:this={box}>
+<div class="stage" class:stage--ready={textures.ready} class:stage--flown={scene.flown} class:stage--dark={dark && zoomable && studioPrefs.backdrop} bind:this={box}>
 	<div class="stage__shadow" aria-hidden="true" bind:this={shadow}></div>
 	<canvas
 		bind:this={canvas}
@@ -187,6 +191,18 @@
 	.stage--ready {
 		opacity: 1;
 		transform: none;
+	}
+
+	:global(.flyway) {
+		overflow: visible !important;
+	}
+
+	:global(.flyway-top) {
+		z-index: 2 !important;
+	}
+
+	.stage--flown {
+		transition: none;
 	}
 
 	.stage--dark {

@@ -1,8 +1,12 @@
 import { Fade } from './fade.ts';
-import { BARS, notesAt, STEPS, type Note } from './score.ts';
-import type { Tune } from './tunes.ts';
+import { pitchAt, type Struck } from './noteBlocks.ts';
+import { STEPS, type Note, type Score } from './score.ts';
 
-const LEVEL = { lead: 0.15, echo: 0.055, arp: 0.045, bass: 0.24, kick: 0.42, snare: 0.13, hat: 0.045 };
+const LEVEL = { lead: 0.15, echo: 0.055, arp: 0.045, bass: 0.24, kick: 0.42, snare: 0.13, hat: 0.045, bells: 0.05 };
+const BLOCK = 0.3;
+const DARK = 2600;
+const OPEN = 18000;
+const CHEER = [0, 4, 7, 12, 16, 19];
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 export class Synth {
@@ -12,6 +16,7 @@ export class Synth {
 	readonly #room: GainNode;
 	readonly #noise: AudioBuffer;
 	readonly #waves = new Map<number, PeriodicWave>();
+	readonly #blocks = new Map<string, AudioBuffer>();
 
 	constructor(ctx: BaseAudioContext) {
 		this.#ctx = ctx;
@@ -33,9 +38,21 @@ export class Synth {
 		for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 	}
 
-	begin(tune: Tune): Player {
+	async learn(sounds: Record<string, ArrayBuffer>) {
+		await Promise.all(
+			Object.entries(sounds).map(async ([id, bytes]) => {
+				const sound = await this.#ctx.decodeAudioData(bytes).catch(() => null);
+				if (sound) this.#blocks.set(id, sound);
+			})
+		);
+	}
+
+	begin(tune: Score): Player {
 		const ctx = this.#ctx;
 		const bus = ctx.createGain();
+		const shade = ctx.createBiquadFilter();
+		shade.type = 'lowpass';
+		shade.frequency.value = tune.night ? DARK : OPEN;
 		const echo = ctx.createDelay(1);
 		echo.delayTime.value = (60 / tune.bpm) * 0.75;
 		const feedback = ctx.createGain();
@@ -47,7 +64,7 @@ export class Synth {
 		send.gain.value = 0.3;
 		send.connect(echo).connect(damp).connect(bus);
 		damp.connect(feedback).connect(echo);
-		bus.connect(this.#room);
+		bus.connect(shade).connect(this.#room);
 		return new Player(tune, (note, at, length) => this.#play(tune, note, at, length, bus, send), (after) => {
 			const now = ctx.currentTime;
 			bus.gain.setValueAtTime(1, now);
@@ -56,11 +73,33 @@ export class Synth {
 		});
 	}
 
-	#play(tune: Tune, note: Note, at: number, length: number, bus: GainNode, send: GainNode) {
+	tap(note: Note, tune: Score, volume: number) {
+		const bus = this.#ctx.createGain();
+		bus.gain.value = volume;
+		bus.connect(this.#ctx.destination);
+		this.#play(tune, note, this.#ctx.currentTime + 0.02, 0.28, bus, bus);
+		setTimeout(() => bus.disconnect(), 1400);
+	}
+
+	cheer(root: number) {
+		const now = this.#ctx.currentTime + 0.05;
+		const bus = this.#ctx.createGain();
+		bus.connect(this.#room);
+		CHEER.forEach((up, i) => this.#ring(root + up, now + i * 0.085, i === CHEER.length - 1 ? 0.9 : 0.25, 0.16, bus));
+		setTimeout(() => bus.disconnect(), 2500);
+	}
+
+	#play(tune: Score, note: Note, at: number, length: number, bus: GainNode, send: GainNode) {
+		if (note.struck && this.#strike(note.struck, at, note.level, bus)) return;
 		const level = LEVEL[note.voice] * note.level;
 		if (note.voice === 'kick') return this.#kick(at, level, bus);
 		if (note.voice === 'snare') return this.#hiss(at, level, 0.13, 1900, 'bandpass', bus);
 		if (note.voice === 'hat') return this.#hiss(at, level, 0.045, 6500, 'highpass', bus);
+		if (note.voice === 'bells') {
+			this.#hiss(at, level, 0.09, 8200, 'bandpass', bus);
+			return this.#hiss(at + 0.035, level * 0.6, 0.12, 9400, 'bandpass', bus);
+		}
+		if (note.struck?.sound.voice === 'ring') return this.#ring(note.midi, at, 0.55, level * 1.25, bus);
 		const osc = this.#ctx.createOscillator();
 		if (note.voice === 'bass') osc.type = 'triangle';
 		else osc.setPeriodicWave(this.#pulse(note.voice === 'arp' ? 0.5 : tune.duty));
@@ -79,6 +118,34 @@ export class Synth {
 		}
 		osc.start(at);
 		osc.stop(end + 0.2);
+	}
+
+	#strike({ sound, click }: Struck, at: number, level: number, bus: GainNode): boolean {
+		const buffer = this.#blocks.get(sound.id);
+		if (!buffer) return false;
+		const source = this.#ctx.createBufferSource();
+		source.buffer = buffer;
+		source.playbackRate.value = pitchAt(click);
+		const gain = this.#ctx.createGain();
+		gain.gain.value = BLOCK * level;
+		source.connect(gain).connect(bus);
+		source.start(at);
+		return true;
+	}
+
+	#ring(midi: number, at: number, length: number, level: number, bus: GainNode) {
+		for (const [times, part] of [[1, 1], [3, 0.22]]) {
+			const osc = this.#ctx.createOscillator();
+			osc.type = times === 1 ? 'triangle' : 'sine';
+			osc.frequency.value = hz(midi) * times;
+			const gain = this.#ctx.createGain();
+			gain.gain.setValueAtTime(0, at);
+			gain.gain.linearRampToValueAtTime(level * part, at + 0.004);
+			gain.gain.exponentialRampToValueAtTime(0.0008, at + length / Math.sqrt(times));
+			osc.connect(gain).connect(bus);
+			osc.start(at);
+			osc.stop(at + length + 0.05);
+		}
 	}
 
 	#wobble(osc: OscillatorNode, at: number, end: number) {
@@ -133,14 +200,16 @@ export class Synth {
 
 type Play = (note: Note, at: number, length: number) => void;
 
+const PAUSE = 2;
+
 export class Player {
-	readonly tune: Tune;
+	readonly tune: Score;
 	readonly #play: Play;
 	readonly #drop: (after: number) => void;
 	#start = 0;
 	#step = 0;
 
-	constructor(tune: Tune, play: Play, drop: (after: number) => void) {
+	constructor(tune: Score, play: Play, drop: (after: number) => void) {
 		this.tune = tune;
 		this.#play = play;
 		this.#drop = drop;
@@ -151,11 +220,11 @@ export class Player {
 	}
 
 	get over(): boolean {
-		return this.#step >= BARS * STEPS;
+		return this.#step >= this.tune.bars * STEPS;
 	}
 
 	get endsAt(): number {
-		return this.#start + BARS * STEPS * this.stepTime;
+		return this.#start + this.tune.bars * STEPS * this.stepTime;
 	}
 
 	start(at: number) {
@@ -165,14 +234,30 @@ export class Player {
 	fill(now: number, until: number) {
 		const size = this.stepTime;
 		const late = Math.floor((now - this.#start) / size);
-		if (late > this.#step) this.#step = Math.min(late, BARS * STEPS);
+		if (late > this.#step) this.#step = Math.min(late, this.tune.bars * STEPS);
 		while (!this.over && this.#start + this.#step * size < until) {
 			const step = this.#step % STEPS;
 			const swing = step % 4 === 2 ? this.tune.swing * size : 0;
 			const at = Math.max(now, this.#start + this.#step * size + swing);
-			for (const note of notesAt(this.tune, Math.floor(this.#step / STEPS), step)) this.#play(note, at, note.steps * size);
+			for (const note of this.tune.notes(Math.floor(this.#step / STEPS), step)) this.#play(note, at, note.steps * size);
 			this.#step++;
 		}
+	}
+
+	finished(now: number): boolean {
+		return now > this.endsAt + PAUSE;
+	}
+
+	stepAt(now: number): number {
+		return Math.max(0, (now - this.#start) / this.stepTime);
+	}
+
+	hold() {
+		return;
+	}
+
+	go() {
+		return;
 	}
 
 	beat(now: number): number | null {

@@ -53,7 +53,7 @@ use launcher::{
     instance_backup_reveal, instance_backups,
     import_cancel, import_offer, import_offer_dismiss, import_run, import_scan, import_scan_folder, transfer_cancel,
     transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_launcher_lang, transfer_set_new_look,
-    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, sandbox_change, sandbox_folder_add, sandbox_state, space_clean, space_report, sync_apart, sync_prefs, sync_set, proxy_state, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
+    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, songs_add, songs_file, songs_kit, songs_list, songs_read, songs_remove, songs_sounds, songs_world, songs_world_put, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, sandbox_change, sandbox_folder_add, sandbox_state, space_clean, space_report, sync_apart, sync_prefs, sync_set, proxy_state, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
 };
 
 fn main() {
@@ -359,6 +359,15 @@ fn main() {
             backdrop_add,
             backdrop_list,
             backdrop_remove,
+            songs_add,
+            songs_list,
+            songs_read,
+            songs_remove,
+            songs_file,
+            songs_kit,
+            songs_sounds,
+            songs_world,
+            songs_world_put,
             shortcut_create,
             shortcut_pick_folder,
             shortcut_take_launch,
