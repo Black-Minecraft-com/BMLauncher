@@ -1,4 +1,4 @@
-**English** · [Русский](../ru/help.md) · [Back to the main page](../../README.md)
+**English** · [Русский](../ru/help.md) · [Back to the main page](../../README.en.md)
 
 # Questions and problems
 

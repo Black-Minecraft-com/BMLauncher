@@ -1,4 +1,4 @@
-[English](../en/features.md) · **Русский** · [На главную](../../README.ru.md)
+[English](../en/features.md) · **Русский** · [На главную](../../README.md)
 
 # Возможности
 

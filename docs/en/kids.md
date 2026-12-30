@@ -1,4 +1,4 @@
-**English** · [Русский](../ru/kids.md) · [Back to the main page](../../README.md)
+**English** · [Русский](../ru/kids.md) · [Back to the main page](../../README.en.md)
 
 # Minecraft for a child: a page for parents
 

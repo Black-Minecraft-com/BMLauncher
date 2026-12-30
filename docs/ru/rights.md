@@ -1,4 +1,4 @@
-[English](../en/rights.md) · **Русский** · [На главную](../../README.ru.md)
+[English](../en/rights.md) · **Русский** · [На главную](../../README.md)
 
 # Права на код и рисунки
 

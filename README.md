@@ -1,121 +1,121 @@
-<p align="center"><img src="static/logo.png" width="128" alt="BM Launcher logo: a grass block with claw marks"></p>
+<p align="center"><img src="static/logo.png" width="128" alt="Логотип BM Launcher: блок травы со следами когтей"></p>
 
-<h1 align="center">BM Launcher: a free Minecraft launcher</h1>
+<h1 align="center">BM Launcher: бесплатный лаунчер Майнкрафт</h1>
 
-<p align="center"><b>Any version, mods, modpacks, skins and cosmetics. All of it is free, and we mean all.</b><br>
-Windows, Linux and macOS. No ads, no subscriptions, no bundled programs.</p>
+<p align="center"><b>Любая версия, моды, модпаки, скины и косметика. Бесплатно всё, буквально всё.</b><br>
+Windows, Linux и macOS. Без рекламы, без подписок, без чужих программ.</p>
 
-<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
+<p align="center"><b>Русский</b> · <a href="README.en.md">English</a></p>
 
-<p align="center"><b>Download for free:</b></p>
+<p align="center"><b>Скачать бесплатно:</b></p>
 
 <p align="center">
-<a href="https://playbm.app/install/windows"><img src="docs/images/windows.svg" height="70" alt="Download for Windows"></a>
-<a href="https://playbm.app/install/linux"><img src="docs/images/linux.svg" height="70" alt="Download for Linux"></a>
-<a href="https://playbm.app/install/mac"><img src="docs/images/mac.svg" height="70" alt="Download for macOS"></a>
+<a href="https://playbm.app/install/windows"><img src="docs/images/windows.svg" height="70" alt="Скачать для Windows"></a>
+<a href="https://playbm.app/install/linux"><img src="docs/images/linux.svg" height="70" alt="Скачать для Linux"></a>
+<a href="https://playbm.app/install/mac"><img src="docs/images/mac.svg" height="70" alt="Скачать для macOS"></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/Black-Minecraft-com/BMLauncher/releases/latest"><img src="https://img.shields.io/github/v/release/Black-Minecraft-com/BMLauncher?label=version&color=ef7fae" alt="Latest version"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/Black-Minecraft-com/BMLauncher?color=3fb464" alt="Code licence"></a>
+<a href="https://github.com/Black-Minecraft-com/BMLauncher/releases/latest"><img src="https://img.shields.io/github/v/release/Black-Minecraft-com/BMLauncher?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=ef7fae" alt="Последняя версия"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/Black-Minecraft-com/BMLauncher?color=3fb464&label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F" alt="Лицензия кода"></a>
 </p>
 
-<p align="center"><img src="docs/images/en/home.webp" width="900" alt="BM Launcher home screen: recent instances and the Play button"></p>
+<p align="center"><img src="docs/images/ru/home.webp" width="900" alt="Главная BM Launcher: недавние сборки и кнопка «Играть»"></p>
 
-Hi! This is BM Launcher, a launcher for Minecraft: Java Edition made by players for players. Download it, pick a version, press Play. It installs Java, the mod loader and everything else itself. And if something breaks, Pixel the cat reads the log and tells you how to fix it.
+Привет! Это BM Launcher, лаунчер Minecraft: Java Edition, который мы сделали как игроки для игроков. Скачал, выбрал версию, нажал «Играть». Java, загрузчик модов и всё остальное он поставит сам. А если что-то сломалось, котик Пиксель прочитает лог и подскажет, как починить.
 
-## Free. Completely
+## Бесплатно. Совсем
 
-- **No paid features.** Cosmetics, world copies, calls and playing with a friend are all open from the start.
-- **No ads.** Not in the launcher and not in the installer. No bundled programs either.
-- **No surprise servers.** We add nothing to your server list.
+- **Ни одной платной функции.** Косметика, копии миров, звонки, игра с другом: всё открыто сразу.
+- **Ни одной рекламы.** Ни в лаунчере, ни в установщике. Чужих программ в нагрузку тоже нет.
+- **Никаких серверов в подарок.** В твой список серверов мы ничего не подкидываем.
 
-If someone asks for money for BM Launcher, it is not us.
+Если за BM Launcher просят деньги, это не мы.
 
-## Safe for kids
+## Безопасно для детей
 
-Make a desktop shortcut for your child, and you set the rules:
+Сделай ребёнку ярлык на рабочий стол, и правила задаёшь ты:
 
-- **Time.** Choose how many minutes a day they can play. When time is up, the world is saved and the game closes.
-- **No servers.** If they try to join a server, the game closes.
-- **One world only.** The shortcut opens it right away, and other worlds are out of reach.
-- **A world copy before each game.** The house burned down? Bring it back.
-- **A question at the door.** Opening the launcher itself takes solving a multiplication. Seconds for an adult, a wall for a little one.
+- **Время.** Сколько минут в день можно играть. Вышло время, мир сохранился, игра закрылась.
+- **Без серверов.** Попробует зайти на сервер, игра закроется.
+- **Только один мир.** Ярлык открывает его сразу, в другие миры не попасть.
+- **Копия мира перед каждой игрой.** Сгорел дом? Вернёшь.
+- **Пример на входе.** Чтобы открыть сам лаунчер, нужно решить пример. Взрослому секунды, малышу стена.
 
-![A shortcut for a child: time, multiplayer, one world and copies](docs/images/en/kids.webp)
+![Ярлык для ребёнка: время, сеть, один мир и копии](docs/images/ru/kids.webp)
 
-The launcher has no text chat and no purchases. [Page for parents](docs/en/kids.md)
+Текстового чата и покупок в лаунчере нет. [Страница для родителей](docs/ru/kids.md)
 
-## Your worlds will not get lost
+## Твои миры не потеряются
 
-Every instance has its own folder, so versions and mods do not get mixed up. Turn on copies, and after each game your worlds go to your cloud, your server or another drive. A creeper blew up the house? Restore a copy, and you keep the current world too.
+У каждой сборки своя папка, поэтому версии и моды не перемешиваются. Включи копии, и после игры миры сами улетят в твоё облако, на твой сервер или на другой диск. Крипер взорвал дом? Вернёшь из копии, и нынешний мир при этом тоже не пропадёт.
 
-## What is yours stays yours
+## Твоё остаётся твоим
 
-- **The launcher does not see your Microsoft password.** You enter it on Microsoft's site, in your own browser.
-- **Sign-in keys stay on your computer.** They are not sent to us.
-- **Crash logs do not go anywhere by themselves.** Only you can send one.
-- **Statistics are anonymous, and you can turn them off.** What else is sent and how to turn it off is written plainly [on one page](docs/en/privacy.md).
+- **Пароль Microsoft лаунчер не видит.** Ты вводишь его на сайте Microsoft, в своём браузере.
+- **Ключи входа лежат у тебя на компьютере.** К нам они не уходят.
+- **Лог вылета никуда не улетает сам.** Отправить его можешь только ты.
+- **Статистика анонимная и выключается.** Что ещё уходит и где это выключить, честно написано [на одной странице](docs/ru/privacy.md).
 
-## Protected from tampering
+## Защита от подмены
 
-- Every update has a digital signature. The launcher will not install a foreign or changed file.
-- Java and mods from the catalogues are compared with a checksum when the file has one. If it does not match, the file does not get into the game.
-- You can lock a finished instance so that nobody removes its mods by accident.
+- У каждого обновления есть цифровая подпись. Чужой или изменённый файл лаунчер не поставит.
+- Java и моды из каталогов сверяются с контрольной суммой, если она у файла есть. Не совпала, значит файл в игру не попадёт.
+- Готовую сборку можно закрыть на замок, чтобы никто случайно не удалил моды.
 
-## Freedom
+## Свобода
 
-- Sign in with Microsoft or Ely.by, or just play with a nickname.
-- Install mods for Fabric, Forge, NeoForge and Quilt from Modrinth and CurseForge, or add your own files.
-- Bring your instances from another launcher. The originals stay where they are.
-- Change the theme, background, colour and menu, move everything to another drive, or carry the launcher on a USB stick.
+- Входи через Microsoft, Ely.by или играй просто под ником.
+- Ставь моды для Fabric, Forge, NeoForge и Quilt с Modrinth и CurseForge или клади свои файлы.
+- Забери сборки из другого лаунчера: оригиналы останутся на месте.
+- Поменяй тему, фон, цвет и меню, перенеси всё на другой диск или носи лаунчер на флешке.
 
-## What else is inside
+## Что ещё внутри
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/en/cosmetics.webp" alt="Cosmetics editor with wings, hats and tails"><br><b>Cosmetics.</b> Wings, hats, tails, pets and capes. Everyone who also has BM Launcher can see them.</td>
-<td width="50%"><img src="docs/images/en/workshop.webp" alt="Workshop with banners, coloured text, recipes and gear"><br><b>Workshop.</b> Make banners, recipes, gear, paintings and skins with your mouse, with no commands to memorise.</td>
+<td width="50%"><img src="docs/images/ru/cosmetics.webp" alt="Редактор косметики: крылья, шляпы, хвосты"><br><b>Косметика.</b> Крылья, шляпы, хвосты, питомцы и плащи. Их видят все, у кого тоже BM Launcher.</td>
+<td width="50%"><img src="docs/images/ru/workshop.webp" alt="Мастерская: баннеры, цветной текст, рецепты и снаряжение"><br><b>Мастерская.</b> Баннеры, рецепты, снаряжение, картины и скины мышкой, без команд наизусть.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/en/crash.webp" alt="Pixel explains which mod is missing"><br><b>Crash repair.</b> Pixel finds the cause in the log and offers a button to fix it.</td>
-<td width="50%"><img src="docs/images/en/friend.webp" alt="Window for inviting a friend to a world"><br><b>Playing with a friend.</b> Send a link, and your friend is in your world. You do not need a server.</td>
+<td width="50%"><img src="docs/images/ru/crash.webp" alt="Пиксель объясняет, какого мода не хватает"><br><b>Починка вылетов.</b> Пиксель находит причину в логе и предлагает кнопку, чтобы починить.</td>
+<td width="50%"><img src="docs/images/ru/friend.webp" alt="Окно приглашения друга в мир"><br><b>Игра с другом.</b> Кинул ссылку, и друг у тебя в мире. Свой сервер не нужен.</td>
 </tr>
 </table>
 
-[All features](docs/en/features.md)
+[Все возможности](docs/ru/features.md)
 
-## All the code is here
+## Весь код здесь
 
-The launcher works with your worlds and your account, so you can read its code yourself. Here is where to look:
+Лаунчер работает с твоими мирами и аккаунтом, поэтому его код можно прочитать самому. Вот где смотреть:
 
-| What to check | File |
+| Что проверить | Файл |
 |---|---|
-| How it signs in to Microsoft | [msa.rs](src-tauri/src/launcher/msa.rs) |
-| Where account keys are kept | [account_store.rs](src-tauri/src/launcher/account_store.rs) |
-| What is in the anonymous statistics | [pulse.rs](src-tauri/src/launcher/pulse.rs) |
-| What other BM Launcher players can see | [wearer.rs](src-tauri/src/launcher/wearer.rs) |
-| How updates are checked | [self_update.rs](src-tauri/src/launcher/self_update.rs) |
-| How the kids mode works | [kid_guard.rs](src-tauri/src/launcher/kid_guard.rs) |
-| How world copies are made | [world_cloud](src-tauri/src/launcher/world_cloud) |
+| Как входит в Microsoft | [msa.rs](src-tauri/src/launcher/msa.rs) |
+| Где лежат ключи от аккаунтов | [account_store.rs](src-tauri/src/launcher/account_store.rs) |
+| Что в анонимной статистике | [pulse.rs](src-tauri/src/launcher/pulse.rs) |
+| Что видят другие игроки с BM Launcher | [wearer.rs](src-tauri/src/launcher/wearer.rs) |
+| Как проверяются обновления | [self_update.rs](src-tauri/src/launcher/self_update.rs) |
+| Как работает детский режим | [kid_guard.rs](src-tauri/src/launcher/kid_guard.rs) |
+| Как делаются копии миров | [world_cloud](src-tauri/src/launcher/world_cloud) |
 
-The cosmetics mod has its own repository: [BM Cosmetics](https://github.com/Black-Minecraft-com/BM-Cosmetics). GitHub builds the downloads [right from this code](.github/workflows).
+Мод косметики лежит отдельно: [BM Cosmetics](https://github.com/Black-Minecraft-com/BM-Cosmetics). Файлы для скачивания GitHub собирает [прямо из этого кода](.github/workflows).
 
-## Read more
+## Почитать подробнее
 
-- [Features](docs/en/features.md)
-- [For parents](docs/en/kids.md)
-- [Privacy and security](docs/en/privacy.md)
-- [Where files come from](docs/en/files.md)
-- [Questions and problems](docs/en/help.md)
-- [Rights to the code and art](docs/en/rights.md)
+- [Возможности](docs/ru/features.md)
+- [Для родителей](docs/ru/kids.md)
+- [Приватность и безопасность](docs/ru/privacy.md)
+- [Откуда файлы](docs/ru/files.md)
+- [Вопросы и ошибки](docs/ru/help.md)
+- [Права на код и рисунки](docs/ru/rights.md)
 
-## Found a bug or have an idea?
+## Нашёл баг или есть идея?
 
-[Write to us](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose): choose a topic and fill in a few fields. News and chat are on [Telegram](https://t.me/blackmcom), mostly in Russian.
+[Напиши нам](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose): выбери тему и заполни пару полей. Новости и общение в [Telegram](https://t.me/blackmcom).
 
-## Rights
+## Права
 
-The code is under [GPL-3.0](LICENSE). It does not cover the BM Launcher name, the logo, Pixel or our art: you may not sell them or take them for yourself without permission. [More about rights](docs/en/rights.md).
+Код открыт под [GPL-3.0](LICENSE). Название BM Launcher, логотип, Пиксель и наши рисунки в неё не входят: без разрешения их нельзя продавать и брать себе. [Подробнее](docs/ru/rights.md).
 
-BM Launcher is not an official Minecraft product and is not affiliated with Mojang or Microsoft.
+BM Launcher не официальный продукт Minecraft и не связан с Mojang и Microsoft.

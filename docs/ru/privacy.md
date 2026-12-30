@@ -1,4 +1,4 @@
-[English](../en/privacy.md) · **Русский** · [На главную](../../README.ru.md)
+[English](../en/privacy.md) · **Русский** · [На главную](../../README.md)
 
 # Приватность и безопасность
 

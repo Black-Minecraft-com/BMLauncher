@@ -1,4 +1,4 @@
-[English](../en/files.md) · **Русский** · [На главную](../../README.ru.md)
+[English](../en/files.md) · **Русский** · [На главную](../../README.md)
 
 # Откуда файлы
 
