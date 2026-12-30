@@ -13,7 +13,7 @@
 	const mob = $derived(studio.mob.id);
 	const skin = $derived(studio.kit?.mobs[mob]);
 
-	export function home() {
+	function home() {
 		scene?.home();
 	}
 

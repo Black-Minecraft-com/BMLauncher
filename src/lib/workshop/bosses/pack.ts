@@ -24,6 +24,8 @@ const LETTERS: Record<string, string> = Object.fromEntries(
 	'а:a б:b в:v г:g д:d е:e ё:e ж:zh з:z и:i й:y к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:h ц:c ч:ch ш:sh щ:sch ъ: ы:y ь: э:e ю:yu я:ya і:i ї:yi є:ye ґ:g ў:u'.split(' ').map((pair) => pair.split(':'))
 );
 
+export type Words = { about: string; peaceful: string; offer: (boss: string, thing: string, block: string) => string };
+
 export const canGrow = (kit: Pick<BossKit, 'data'>) => (kit.data ?? 0) >= SCALE_SINCE;
 
 export function slugOf(name: string, mob: string): string {
@@ -162,7 +164,20 @@ function functionsOf({ slug, mark, kit, gear, name, boss }: Made): Record<string
 		start,
 		tick,
 		second,
-		altar: ['particle minecraft:soul_fire_flame ~ ~0.5 ~ 0.4 0.6 0.4 0.05 60', 'kill @s', `execute align xyz positioned ~0.5 ~ ~0.5 run function ${own}/summon`],
+		altar: [
+			'tag @s add bm_seen',
+			'execute store result score #hard bm_boss run difficulty',
+			`execute if score #hard bm_boss matches 0 run function ${HOME}:peaceful`,
+			`execute unless score #hard bm_boss matches 0 run function ${own}/come`
+		],
+		come: [
+			'particle minecraft:soul_fire_flame ~ ~0.5 ~ 0.4 0.6 0.4 0.05 60',
+			`execute store result score #left bm_boss run data get entity @s Item.${counted(data)}`,
+			'scoreboard players remove #left bm_boss 1',
+			`execute if score #left bm_boss matches 1.. store result entity @s Item.${counted(data)} ${data >= COMPONENTS_SINCE ? 'int' : 'byte'} 1 run scoreboard players get #left bm_boss`,
+			'execute unless score #left bm_boss matches 1.. run kill @s',
+			`execute align xyz positioned ~0.5 ~ ~0.5 run function ${own}/summon`
+		],
 		remove: [`execute as @e[type=${type},tag=${mark}] run function ${own}/gone`],
 		gone: ['data modify entity @s DeathLootTable set value "minecraft:empty"', `data merge entity @s ${chances(data, false)}`, 'scoreboard players set @s bm_boss_life 0', ...(mob.holds ? [put(PLACES.off, 'minecraft:air')] : []), 'kill @s'],
 		...(boss.lives > 1 ? { again } : {}),
@@ -171,12 +186,20 @@ function functionsOf({ slug, mark, kit, gear, name, boss }: Made): Record<string
 	};
 }
 
+const counted = (data: number) => (data >= COMPONENTS_SINCE ? 'count' : 'Count');
+
+function printed(text: string): number {
+	let sum = 7;
+	for (const c of text) sum = (Math.imul(sum, 31) + c.codePointAt(0)!) & 0x3fffffff;
+	return sum + 1;
+}
+
 const lootOf = (boss: Boss) => ({
 	type: 'minecraft:entity',
 	pools: boss.drops.map(({ id, count }) => ({ rolls: 1, entries: [{ type: 'minecraft:item', name: `minecraft:${id}`, functions: [{ function: 'minecraft:set_count', count }] }] }))
 });
 
-export function pagesOf(kit: BossKit, gear: GearKit, entries: readonly Entry[], about: string): Pages {
+export function pagesOf(kit: BossKit, gear: GearKit, entries: readonly Entry[], words: Words): Pages {
 	const alive = entries.filter((e) => kit.mobs[e.boss.mob]);
 	if (!alive.length) return {};
 	const data = kit.data ?? 0;
@@ -197,6 +220,7 @@ export function pagesOf(kit: BossKit, gear: GearKit, entries: readonly Entry[], 
 	];
 	const tick = ['scoreboard players add #clock bm_boss 1', `execute if score #clock bm_boss matches 20.. run function ${HOME}:second`];
 	const second = ['scoreboard players set #clock bm_boss 0'];
+	const offers: string[] = [];
 	for (const { id, name, boss } of alive) {
 		const slug = slugs.get(id)!;
 		const mark = markOf(id);
@@ -206,22 +230,33 @@ export function pagesOf(kit: BossKit, gear: GearKit, entries: readonly Entry[], 
 		const who = `@e[type=minecraft:${boss.mob},tag=${mark}]`;
 		load.push(`bossbar add ${bar} ${title}`, `bossbar set ${bar} name ${title}`, `bossbar set ${bar} color ${boss.bar}`, `bossbar set ${bar} style notched_10`, `bossbar set ${bar} max ${boss.health}`);
 		tick.push(`execute as ${who} at @s run function ${HOME}:${slug}/tick`);
-		const offer = data >= COMPONENTS_SINCE ? 'count:1' : 'Count:1b';
+		const thing = kit.loot.find((x) => x.id === boss.altar)?.name ?? boss.altar;
+		offers.push(words.offer(called, thing, kit.altar?.name ?? ALTAR));
 		second.push(
 			`execute unless entity ${who} run bossbar set ${bar} players`,
 			`execute as ${who} at @s run function ${HOME}:${slug}/second`,
-			`execute as @e[type=minecraft:item,nbt={Item:{id:"minecraft:${boss.altar}",${offer}}}] at @s if block ~ ~-0.5 ~ minecraft:${ALTAR} run function ${HOME}:${slug}/altar`
+			`execute as @e[type=minecraft:item,tag=!bm_seen,nbt={Item:{id:"minecraft:${boss.altar}"}}] at @s if block ~ ~-0.5 ~ minecraft:${ALTAR} run function ${HOME}:${slug}/altar`
 		);
 		for (const [page, lines] of Object.entries(functionsOf({ slug, mark, kit, gear, name: called, boss }))) write(`${slug}/${page}`, lines);
 		pages[`${root}/${HOME}/${kit.folders.loot}/${slug}.json`] = lootOf(boss);
 	}
+	const told = offers.map((text) => `tellraw @s ${JSON.stringify({ text, color: 'gold' })}`);
+	const near = (text: string, color: string) => `tellraw @a[distance=..16] ${JSON.stringify({ text, color })}`;
+	load.push('scoreboard objectives add bm_boss_told dummy', `scoreboard players set #told bm_boss ${printed(offers.join('\n'))}`);
+	second.push(
+		`execute as @e[type=minecraft:item,tag=!bm_seen] at @s if block ~ ~-0.5 ~ minecraft:${ALTAR} run function ${HOME}:wrong`,
+		`execute as @a unless score @s bm_boss_told = #told bm_boss run function ${HOME}:hello`
+	);
+	write('wrong', ['tag @s add bm_seen', ...offers.map((text) => near(text, 'gold'))]);
+	write('peaceful', [near(words.peaceful, 'red')]);
+	write('hello', ['scoreboard players operation @s bm_boss_told = #told bm_boss', ...told]);
 	write('load', load);
 	write('tick', tick);
 	write('second', second);
 	for (const when of ['load', 'tick']) pages[`${root}/minecraft/tags/${kit.folders.function}/${when}.json`] = { values: [`${HOME}:${when}`] };
 	const [major, minor] = kit.pack;
 	const formats = layered ? { min_format: [major, minor], max_format: major } : { pack_format: major };
-	pages['pack.mcmeta'] = { pack: { description: about, ...formats }, ...(layered ? { overlays: { entries: [{ directory: LAYER, ...formats }] } } : {}) };
+	pages['pack.mcmeta'] = { pack: { description: words.about, ...formats }, ...(layered ? { overlays: { entries: [{ directory: LAYER, ...formats }] } } : {}) };
 	pages[BOOK] = { version: kit.version, entries };
 	return { ...texts, ...Object.fromEntries(Object.entries(pages).map(([path, page]) => [path, JSON.stringify(page, null, '\t')])) };
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import { ArrowLeft, Gift, Maximize, Redo2, Save, Undo2 } from '@lucide/svelte';
+	import { ArrowLeft, Gift, Maximize2, Minimize2, Redo2, Save, Undo2 } from '@lucide/svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.ts';
 	import { navigateApp } from '#lib/navigateApp.ts';
 	import Pixel from '#lib/ui/about/Pixel.svelte';
@@ -23,11 +23,15 @@
 	const RIGHT: Block[] = [{ high: 37 }, { high: 46, count: 6, across: 6 }, { high: 46, count: 18, across: 6, gap: 6 }];
 
 	let taking = $state(false);
-	let stage = $state<BossStage | null>(null);
+	let big = $state(false);
 
 	const tall = $derived((studio.mob.tall * studio.size).toLocaleString(i18n.locale, { maximumFractionDigits: 1 }));
 
 	function onKey(e: KeyboardEvent) {
+		if (big && e.key === 'Escape' && !taking && !settingsDialog.open) {
+			big = false;
+			return;
+		}
 		if (taking || settingsDialog.open || !(e.ctrlKey || e.metaKey) || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea')) return;
 		const back = e.code === 'KeyZ' && !e.shiftKey;
 		if (!back && e.code !== 'KeyY' && e.code !== 'KeyZ') return;
@@ -62,11 +66,11 @@
 	{#if studio.error}<div class="ui-error" role="alert" in:fly={{ y: 4, duration: 160 }}>{studio.error}</div>{/if}
 
 	{#if studio.kit || studio.loading}
-		<div class="main">
+		<div class="main" class:main--big={big}>
 			{#if studio.kit}<BossMobs {studio} />{:else}<Bones blocks={LEFT} />{/if}
 			<div class="stage">
 				{#if studio.kit}
-					<BossStage bind:this={stage} {studio} />
+					<BossStage {studio} />
 					<div class="life" style:--bar={BARS[studio.boss.bar]}>
 						<b style:color={studio.boss.ink}>{studio.title}</b>
 						<span class="life__bar"></span>
@@ -81,7 +85,7 @@
 						<Pixel size={62} pet />
 						{#key studio.says}<p aria-live="polite" in:fly={{ y: 6, duration: 160 }}>{t(`bosses.say.${studio.says}`)}</p>{/key}
 					</div>
-					<button type="button" class="ui-btn square whole" aria-label={t('bosses.whole')} use:tip={{ text: t('bosses.whole'), side: 'left' }} onclick={() => stage?.home()}><Maximize size={18} /></button>
+					<button type="button" class="ui-btn square whole" aria-label={t(big ? 'window.restore' : 'window.maximize')} use:tip={{ text: t(big ? 'window.restore' : 'window.maximize'), side: 'left' }} onclick={() => (big = !big)}>{#if big}<Minimize2 size={18} />{:else}<Maximize2 size={18} />{/if}</button>
 				{/if}
 			</div>
 			{#if studio.kit}<BossPanel {studio} />{:else}<Bones blocks={RIGHT} />{/if}
@@ -164,6 +168,14 @@
 		grid-template-rows: minmax(0, 1fr);
 		gap: 13px;
 		min-height: 0;
+	}
+
+	.main.main--big {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.main--big > :global(:not(.stage)) {
+		display: none;
 	}
 
 	.main > :global(:is(:first-child, :last-child)) {

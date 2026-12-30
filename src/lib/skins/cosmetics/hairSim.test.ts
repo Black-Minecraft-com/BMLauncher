@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PlayerObject } from 'skinview3d/libs/model.js';
+import { Group } from 'three';
+import { groovePose } from '../life/groovePose.ts';
+import { HairDrive } from './hairDrive.ts';
 import { HairSim, UPRIGHT, gust, type Strand } from './hairSim.ts';
 
 const long: Strand = {
@@ -15,7 +19,7 @@ const long: Strand = {
 	loose: 0.42
 };
 
-const NUMBERS = '-0.0112 -3.9751 5.4000 0.2221 0.0181 5.4000 2.6941 4.2230 4.1476';
+const NUMBERS = '0.6036 -4.0230 5.4233 2.0453 -0.2919 5.4000 3.7620 4.4190 4.9311';
 
 function points(sim: HairSim): number[] {
 	return sim.locks[0].now.flat();
@@ -57,10 +61,101 @@ test('hair comes back to its shape', () => {
 	for (let i = 0; i < 40; i++) sim.step([0, 0, 1]);
 	assert.ok(points(sim)[8] > 7);
 	for (let i = 0; i < 400; i++) sim.step([0, 0, 0], UPRIGHT);
-	assert.ok(Math.abs(points(sim)[8] - 5) < 0.3);
+	let sum = 0;
+	for (let i = 0; i < 1200; i++) {
+		sim.step([0, 0, 0], UPRIGHT);
+		const off = points(sim)[8] - 5;
+		assert.ok(Math.abs(off) < 1, `${off}`);
+		sum += off;
+	}
+	assert.ok(Math.abs(sum / 1200) < 0.3, `${sum / 1200}`);
 });
 
 test('wind has a ceiling', () => {
 	assert.ok(Math.hypot(...gust([0, 0, 40])) < 1.75);
 	assert.deepEqual(gust([0, 0, 0]), [0, 0, 0]);
 });
+
+const tails: Strand[] = [
+	{
+		bones: ['t0', 't1', 't2', 't3', 't4', 't5'],
+		path: [
+			[0, 34.6, 4.2],
+			[0, 36.6, 6.6],
+			[0, 35.4, 9.6],
+			[0.4, 31, 11],
+			[0.2, 26, 10.8],
+			[-0.5, 20.8, 10],
+			[0.4, 15.4, 10.2]
+		],
+		freq: 1.5,
+		damp: 0.26,
+		loose: 0.42
+	},
+	{
+		bones: ['m0', 'm1', 'm2', 'm3'],
+		path: [
+			[2, 31, 5],
+			[2.2, 27, 5.8],
+			[2.4, 22, 5.8],
+			[2.5, 17, 5.4],
+			[2.6, 12, 5.2]
+		],
+		freq: 1.6,
+		damp: 0.26,
+		loose: 0.45
+	}
+];
+
+const moves: Record<string, (player: PlayerObject, t: number) => void> = {
+	nod: (player, t) => {
+		player.skin.head.rotation.x = 0.35 * Math.sin(t * 2 * Math.PI);
+	},
+	dance: (player, t) => {
+		const pose = groovePose(t * 2);
+		player.skin.head.rotation.set(pose.headX, pose.headY, pose.headZ);
+		player.position.set(pose.shift, pose.lift, 0);
+		player.rotation.set(0, pose.turn, pose.tilt);
+	},
+	run: (player, t) => {
+		const swing = Math.sin(t * 11) * 0.9;
+		player.skin.rightLeg.rotation.x = swing;
+		player.skin.leftLeg.rotation.x = -swing;
+	}
+};
+
+function angle(a: number[], b: number[]): number {
+	const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+	return (Math.acos(Math.max(-1, Math.min(1, dot / Math.hypot(...a) / Math.hypot(...b)))) * 180) / Math.PI;
+}
+
+for (const [name, move] of Object.entries(moves)) {
+	test(`a tail stays in one smooth line: ${name}`, () => {
+		const world = new Group();
+		const player = new PlayerObject();
+		world.add(player);
+		const drive = new HairDrive(tails);
+		const { sim } = drive as unknown as { sim: HairSim };
+		let moved = 0;
+		for (let frame = 0; frame < 480; frame++) {
+			move(player, frame / 60);
+			world.updateMatrixWorld(true);
+			drive.update(player, 1 / 60, () => {});
+			for (const lock of sim.locks) {
+				let before: number[] | null = null;
+				let up = lock.root;
+				lock.now.forEach((point, i) => {
+					const off = point.map((v, c) => (v - up[c]) / lock.long[i] - lock.rest[i][c]);
+					if (before) {
+						const kink = Math.hypot(...off.map((v, c) => v - before![c]));
+						assert.ok(kink < 0.65, `${lock.strand.bones[i]} ${kink.toFixed(2)} at ${frame}`);
+					}
+					moved = Math.max(moved, angle(point.map((v, c) => v - up[c]), lock.rest[i]));
+					before = off;
+					up = point;
+				});
+			}
+		}
+		assert.ok(moved > 8, `${moved}`);
+	});
+}

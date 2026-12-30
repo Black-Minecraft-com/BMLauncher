@@ -12,7 +12,7 @@
 	import CopyLine from '../CopyLine.svelte';
 	import { bossesApi, type Entry, type World } from './api.ts';
 	import MobFace from './MobFace.svelte';
-	import { pagesOf, slugsOf, summonOf } from './pack.ts';
+	import { pagesOf, slugsOf, summonOf, type Words } from './pack.ts';
 	import { readEntries, type BossStudio } from './studio.svelte.ts';
 
 	let { studio, onclose }: { studio: BossStudio; onclose: () => void } = $props();
@@ -40,7 +40,16 @@
 		{ id: 'world' as Way, label: t('recipes.way.world') },
 		{ id: 'file' as Way, label: t('recipes.way.file') }
 	]);
-	const pages = (entries: readonly Entry[]) => pagesOf(kit, studio.gear!, entries.map((e) => studio.ready(e)), t('bosses.packAbout'));
+	const words: Words = {
+		get about() {
+			return t('bosses.packAbout');
+		},
+		get peaceful() {
+			return t('bosses.fact.peaceful');
+		},
+		offer: (boss, thing, where) => `${boss}: ${t('bosses.callAltar', { block: where, offer: thing })}`
+	};
+	const pages = (entries: readonly Entry[]) => pagesOf(kit, studio.gear!, entries.map((e) => studio.ready(e)), words);
 
 	onMount(async () => {
 		const rows = library.rows.filter((row) => splitVersionId(row.sourceVersionId).game === kit.version);

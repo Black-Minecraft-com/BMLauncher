@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { BossKit } from './api.ts';
 import { LEAST_SIZE, MOST_HEALTH, MOST_LIVES, MOST_SIZE, plainBoss, POWERS, readBoss, sameBoss } from './design.ts';
 import { isMob, mobOf, MOBS } from './mobs.ts';
-import { BOOK, canGrow, HOME, pagesOf, slugsOf } from './pack.ts';
+import { BOOK, canGrow, HOME, pagesOf, slugsOf, type Words } from './pack.ts';
 import { PRESETS } from './presets.ts';
 import { shapeOf, type Part } from './shapes.ts';
 
@@ -40,6 +40,8 @@ test('a ready boss survives being saved', () => {
 	}
 });
 
+const WORDS: Words = { about: 'about', peaceful: 'peaceful', offer: (boss, thing, block) => `${boss}: ${thing} > ${block}` };
+
 test('two bosses with one name live in one world', () => {
 	const slugs = [...slugsOf([entry('a'), { ...entry('b'), name: 'a' }, { ...entry('c'), name: 'Босс' }]).values()];
 	assert.equal(new Set(slugs).size, 3);
@@ -49,7 +51,7 @@ test('two bosses with one name live in one world', () => {
 test('old versions get no size, new ones do', () => {
 	for (const [data, major, grows] of [[3465, 15, false], [5141, 129, true]] as const) {
 		const kit = kitOf(data, major);
-		const pages = pagesOf(kit, gearOf(data), [entry('Big', { size: 12, powers: [...POWERS], lives: 3 })], 'about');
+		const pages = pagesOf(kit, gearOf(data), [entry('Big', { size: 12, powers: [...POWERS], lives: 3 })], WORDS);
 		assert.equal(canGrow(kit), grows);
 		assert.equal(Object.values(pages).some((page) => page.includes('scale')), grows);
 		assert.ok(Object.keys(pages).some((path) => path.includes(HOME)));
@@ -58,9 +60,20 @@ test('old versions get no size, new ones do', () => {
 });
 
 test('a name with quotes breaks no command', () => {
-	const pages = pagesOf(kitOf(5141, 129), gearOf(5141), [entry('"Злой" \\ \n босс')], 'about');
+	const pages = pagesOf(kitOf(5141, 129), gearOf(5141), [entry('"Злой" \\ \n босс')], WORDS);
 	const lines = Object.entries(pages).flatMap(([path, page]) => (path.endsWith('.mcfunction') ? page.split('\n') : []));
 	assert.ok(lines.filter((line) => line.trim()).every((line) => /^[a-z$]/.test(line)));
+});
+
+test('any stack calls a boss, a wrong thing gets an answer', () => {
+	for (const [data, major] of [[2586, 6], [5141, 129]] as const) {
+		const pages = pagesOf(kitOf(data, major), gearOf(data), [entry('Big'), { ...entry('Bad'), name: 'Bad' }], WORDS);
+		const find = (name: string) => Object.entries(pages).find(([path]) => path.endsWith(`/${name}.mcfunction`))![1];
+		assert.doesNotMatch(pages[Object.keys(pages).find((path) => path.endsWith('function/second.mcfunction') || path.endsWith('functions/second.mcfunction'))!], /count:1|Count:1b/);
+		assert.match(find('come'), data > 3000 ? /Item\.count int/ : /Item\.Count byte/);
+		assert.equal(find('wrong').match(/tellraw/g)!.length, 2);
+		assert.match(find('altar'), /difficulty/);
+	}
 });
 
 test('every mob has a body', () => {
