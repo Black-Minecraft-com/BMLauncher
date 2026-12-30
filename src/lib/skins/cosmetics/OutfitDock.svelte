@@ -198,7 +198,7 @@
 	}
 
 	.dye:hover {
-		transform: scale(1.18);
+		filter: brightness(1.12);
 	}
 
 	.dye--none {
@@ -220,9 +220,4 @@
 	}
 
 
-	@media (prefers-reduced-motion: reduce) {
-		.dye:hover {
-			transform: none;
-		}
-	}
 </style>

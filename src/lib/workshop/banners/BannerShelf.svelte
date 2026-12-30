@@ -184,7 +184,6 @@
 
 	.tile:hover {
 		color: var(--ui-text-strong);
-		transform: translateY(-3px) rotate(-1.5deg);
 	}
 
 	.tile:hover :global(canvas) {

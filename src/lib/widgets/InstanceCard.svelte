@@ -197,7 +197,6 @@
 	.inst-card__play--busy {
 		opacity: 1;
 		pointer-events: auto;
-		transform: scale(1);
 		box-shadow:
 			0 0 1px 0 rgba(58, 235, 120, 0.7),
 			0 0 3px 1px rgba(46, 224, 106, 0.28),
@@ -205,7 +204,6 @@
 	}
 
 	.inst-card__play:hover {
-		transform: scale(1.06);
 		box-shadow:
 			0 0 1px 0 rgba(78, 255, 140, 0.82),
 			0 0 4px 1.5px rgba(46, 224, 106, 0.34),

@@ -81,6 +81,6 @@
 	}
 
 	.nick-field__dice--roll:hover {
-		transform: translateY(-50%) rotate(90deg);
+		filter: brightness(1.12);
 	}
 </style>

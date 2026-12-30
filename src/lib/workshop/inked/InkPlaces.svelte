@@ -77,7 +77,7 @@
 	}
 
 	.place:hover {
-		transform: translateX(3px);
+		filter: brightness(1.12);
 	}
 
 	.place--on {

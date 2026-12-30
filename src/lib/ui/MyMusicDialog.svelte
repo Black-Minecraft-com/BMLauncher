@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { AudioLines, Music, Pencil, Play, Plus, Trash2 } from '@lucide/svelte';
+	import { AudioLines, Heart, Music, Pencil, Play, Plus, Trash2 } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { mine, type Piece } from '#lib/music/mine.svelte.ts';
 	import { music } from '#lib/music/music.svelte.ts';
@@ -28,6 +28,8 @@
 		}
 	}
 
+	const titleOf = (piece: Piece) => (piece.liked ? t('music.live.name', { no: piece.liked.no }) : piece.title);
+
 	function remove(piece: Piece) {
 		void guarded(async () => {
 			await mine.remove(piece);
@@ -50,16 +52,17 @@
 		{#if mine.pieces.length}
 			<ul>
 				{#each mine.pieces as piece (piece.id)}
-					{@const Icon = piece.song ? Music : AudioLines}
+					{@const Icon = piece.liked ? Heart : piece.song ? Music : AudioLines}
+					{@const title = titleOf(piece)}
 					{@const here = music.playing && music.now?.id === piece.id}
 					<li class:here>
 						<Icon size={17} />
-						<span class="name">{piece.title}</span>
-						<button type="button" class="ui-btn act" aria-label={t('songs.play', { name: piece.title })} use:tip={t('songs.playTip')} onclick={() => music.play(piece.id)}><Play size={15} /></button>
+						<span class="name">{title}</span>
+						<button type="button" class="ui-btn act" aria-label={t('songs.play', { name: title })} use:tip={t('songs.playTip')} onclick={() => music.play(piece.id)}><Play size={15} /></button>
 						{#if piece.song}
-							<button type="button" class="ui-btn act" aria-label={t('songs.edit', { name: piece.title })} use:tip={t('songs.editTip')} onclick={() => compose(piece)}><Pencil size={15} /></button>
+							<button type="button" class="ui-btn act" aria-label={t('songs.edit', { name: title })} use:tip={t('songs.editTip')} onclick={() => compose(piece)}><Pencil size={15} /></button>
 						{/if}
-						<button type="button" class="ui-btn act" disabled={busy} aria-label={t('songs.remove', { name: piece.title })} use:tip={t('songs.removeTip')} onclick={() => (piece.song ? (doomed = piece) : remove(piece))}><Trash2 size={15} /></button>
+						<button type="button" class="ui-btn act" disabled={busy} aria-label={t('songs.remove', { name: title })} use:tip={t('songs.removeTip')} onclick={() => (piece.song || piece.liked ? (doomed = piece) : remove(piece))}><Trash2 size={15} /></button>
 					</li>
 				{/each}
 			</ul>
@@ -73,7 +76,7 @@
 
 {#if doomed}
 	{@const piece = doomed}
-	<ConfirmDelete above title={t('songs.sure', { name: piece.title })} text={t('songs.sureText')} onconfirm={() => remove(piece)} onclose={() => (doomed = null)} />
+	<ConfirmDelete above title={t('songs.sure', { name: titleOf(piece) })} text={t('songs.sureText')} onconfirm={() => remove(piece)} onclose={() => (doomed = null)} />
 {/if}
 
 <style>

@@ -83,7 +83,7 @@
 	}
 
 	.item:hover {
-		transform: translateY(-2px);
+		filter: brightness(1.12);
 	}
 
 	.item--on {

@@ -1,85 +1,85 @@
 import ru from './messages/ru.json';
-import orv from './messages/orv.json';
 import en from './messages/en.json';
-import de from './messages/de.json';
-import it from './messages/it.json';
-import fr from './messages/fr.json';
-import es from './messages/es.json';
-import pt from './messages/pt.json';
-import pl from './messages/pl.json';
-import uk from './messages/uk.json';
-import be from './messages/be.json';
-import lv from './messages/lv.json';
-import sv from './messages/sv.json';
-import zh from './messages/zh.json';
-import ja from './messages/ja.json';
-import vi from './messages/vi.json';
 
-export type Locale = 'ru' | 'orv' | 'en' | 'de' | 'it' | 'fr' | 'es' | 'pt' | 'pl' | 'uk' | 'be' | 'lv' | 'sv' | 'zh' | 'ja' | 'vi';
+import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
+import { australian, british } from './british.ts';
+import { LOCALES, readLocale, type Locale, type LocaleId, type LocaleInfo } from './locales.ts';
+import { pickLocale } from './systemLocale.ts';
 
-export type LocaleChoice = Locale | 'auto';
+export { LOCALES, type Locale } from './locales.ts';
+
+export type LocaleChoice = LocaleId | 'auto';
 
 type Dict = Record<string, string>;
 
-export const LOCALES: readonly { id: Locale; name: string; intl: string }[] = [
-	{ id: 'ru', name: 'Русский', intl: 'ru-RU' },
-	{ id: 'orv', name: 'Русь', intl: 'ru-RU' },
-	{ id: 'en', name: 'English', intl: 'en-US' },
-	{ id: 'de', name: 'Deutsch', intl: 'de-DE' },
-	{ id: 'it', name: 'Italiano', intl: 'it-IT' },
-	{ id: 'fr', name: 'Français', intl: 'fr-FR' },
-	{ id: 'es', name: 'Español', intl: 'es-ES' },
-	{ id: 'pt', name: 'Português', intl: 'pt-BR' },
-	{ id: 'pl', name: 'Polski', intl: 'pl-PL' },
-	{ id: 'uk', name: 'Українська', intl: 'uk-UA' },
-	{ id: 'be', name: 'Беларуская', intl: 'be-BY' },
-	{ id: 'lv', name: 'Latviešu', intl: 'lv-LV' },
-	{ id: 'sv', name: 'Svenska', intl: 'sv-SE' },
-	{ id: 'zh', name: '简体中文', intl: 'zh-CN' },
-	{ id: 'ja', name: '日本語', intl: 'ja-JP' },
-	{ id: 'vi', name: 'Tiếng Việt', intl: 'vi-VN' }
-];
+const FILES = import.meta.glob(['./messages/*.json', '!./messages/ru.json', '!./messages/en.json'], { import: 'default' }) as Record<string, () => Promise<Dict>>;
 
-const DICTS: Record<Locale, Dict> = { ru, orv, en, de, it, fr, es, pt, pl, uk, be, lv, sv, zh, ja, vi };
+const DICTS: Partial<Record<Locale, Dict>> & { ru: Dict; en: Dict } = { ru, en };
+
+async function loadDict(locale: Locale): Promise<boolean> {
+	if (DICTS[locale]) return true;
+	try {
+		DICTS[locale] = await FILES[`./messages/${locale}.json`]();
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 const STORAGE_KEY = 'ui-locale';
+const SYSTEM_ANSWERS = 1500;
 
-function isLocale(v: string | null | undefined): v is Locale {
-	return !!v && v in DICTS;
-}
+const infoOf = (id: string | null | undefined): LocaleInfo | undefined => LOCALES.find((l) => l.id === id);
 
-function systemLocale(): Locale {
-	try {
-		for (const tag of navigator.languages ?? [navigator.language]) {
-			const base = tag.toLowerCase().split('-')[0];
-			if (isLocale(base)) return base;
-		}
-	} catch {
-		return 'ru';
-	}
-	return 'ru';
-}
+const RUSSIAN = LOCALES.find((l) => l.id === 'ru')!;
+let asked: string[] = [];
+
+export const systemTags = (): string[] => [...asked, ...(globalThis.navigator?.languages ?? [])];
+
+const systemLocale = (): LocaleId => pickLocale(systemTags());
 
 function readChoice(): LocaleChoice {
 	try {
-		const saved = localStorage.getItem(STORAGE_KEY);
-		return isLocale(saved) ? saved : 'auto';
+		return readLocale(localStorage.getItem(STORAGE_KEY)) ?? 'auto';
 	} catch {
 		return 'auto';
 	}
 }
 
+const baseOf = (id: LocaleId): Locale => infoOf(id)?.base ?? 'ru';
 const initialChoice = typeof window === 'undefined' ? 'auto' : readChoice();
+const initialId = initialChoice === 'auto' ? (typeof window === 'undefined' ? 'ru' : systemLocale()) : initialChoice;
 
-export const i18n = $state<{ choice: LocaleChoice; locale: Locale }>({
+export const i18n = $state<{ choice: LocaleChoice; shown: LocaleId; locale: Locale }>({
 	choice: initialChoice,
-	locale: initialChoice === 'auto' ? (typeof window === 'undefined' ? 'ru' : systemLocale()) : initialChoice
+	shown: initialId,
+	locale: baseOf(initialId)
 });
+
+async function askSystem() {
+	if (!isTauriAvailable()) return;
+	const slow = new Promise<string[]>((done) => setTimeout(done, SYSTEM_ANSWERS, []));
+	asked = await Promise.race([invoke<string[]>('system_languages').catch(() => []), slow]);
+	if (i18n.choice === 'auto') show(systemLocale());
+}
+
+export const languageReady: Promise<boolean> = askSystem().then(() => loadDict(i18n.locale));
+
+export const systemLanguage = (): LocaleInfo => infoOf(systemLocale()) ?? RUSSIAN;
+
+export const shownLocale = (): LocaleInfo => infoOf(i18n.shown) ?? RUSSIAN;
+
+function show(id: LocaleId) {
+	i18n.shown = id;
+	i18n.locale = baseOf(id);
+	if (typeof document !== 'undefined') document.documentElement.lang = intlTag();
+}
 
 export function setLocale(choice: LocaleChoice) {
 	i18n.choice = choice;
-	i18n.locale = choice === 'auto' ? systemLocale() : choice;
-	if (typeof document !== 'undefined') document.documentElement.lang = intlTag();
+	const next = choice === 'auto' ? systemLocale() : choice;
+	if (DICTS[baseOf(next)]) show(next);
+	else void loadDict(baseOf(next)).then(() => i18n.choice === choice && show(next));
 	try {
 		if (choice === 'auto') localStorage.removeItem(STORAGE_KEY);
 		else localStorage.setItem(STORAGE_KEY, choice);
@@ -89,7 +89,7 @@ export function setLocale(choice: LocaleChoice) {
 }
 
 export function intlTag(): string {
-	return LOCALES.find((l) => l.id === i18n.locale)?.intl ?? 'ru-RU';
+	return shownLocale().intl;
 }
 
 const pluralCache = new Map<string, Intl.PluralRules>();
@@ -105,7 +105,20 @@ function pluralForm(n: number): string {
 }
 
 function lookup(key: string): string | undefined {
-	return DICTS[i18n.locale][key] ?? DICTS.en[key] ?? DICTS.ru[key];
+	return DICTS[i18n.locale]?.[key] ?? DICTS.en[key] ?? DICTS.ru[key];
+}
+
+const spoken = new Map<string, string>();
+
+function accented(text: string): string {
+	if (i18n.shown !== 'en-gb' && i18n.shown !== 'en-au') return text;
+	const key = `${i18n.shown}${text}`;
+	let said = spoken.get(key);
+	if (said === undefined) {
+		said = i18n.shown === 'en-gb' ? british(text) : australian(text);
+		spoken.set(key, said);
+	}
+	return said;
 }
 
 export type Params = Record<string, string | number>;
@@ -114,10 +127,11 @@ export function t(key: string, params?: Params): string {
 	let text: string | undefined;
 	if (params && typeof params.n === 'number') {
 		const form = pluralForm(params.n);
-		text = DICTS[i18n.locale][`${key}_${form}`] ?? DICTS[i18n.locale][`${key}_other`];
+		text = DICTS[i18n.locale]?.[`${key}_${form}`] ?? DICTS[i18n.locale]?.[`${key}_other`];
 	}
 	text ??= lookup(key);
 	if (text === undefined) return key;
+	text = accented(text);
 	if (!params) return text;
 	return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
 }

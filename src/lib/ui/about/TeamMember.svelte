@@ -162,6 +162,7 @@
 	}
 
 	.member__face .member__tile img {
+		pointer-events: none;
 		width: 66px;
 		height: 66px;
 		border-radius: 0;
@@ -177,6 +178,7 @@
 	}
 
 	.member__gear {
+		pointer-events: none;
 		--spin: 0.5s;
 		position: absolute;
 		right: -20px;

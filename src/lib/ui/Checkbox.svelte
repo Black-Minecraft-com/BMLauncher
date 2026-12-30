@@ -78,7 +78,6 @@
 
 	.check:hover:not(.check--disabled) .check__box {
 		background: var(--ui-surface-hover);
-		transform: rotate(calc(var(--box-tilt) * -1)) scale(1.06);
 	}
 
 	.check--on .check__box,

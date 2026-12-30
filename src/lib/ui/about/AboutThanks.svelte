@@ -70,7 +70,6 @@
 	.thx__card:hover {
 		background: var(--ui-surface-hover);
 		box-shadow: 4px 4px 0 var(--ui-ink);
-		transform: rotate(calc(var(--tilt) * -1)) translate(-1px, -1px);
 	}
 
 	.thx__card:active {

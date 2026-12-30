@@ -253,7 +253,6 @@
 	}
 
 	.pick:hover {
-		transform: translateY(-2px);
 		box-shadow: 0 4px 14px -4px var(--tint);
 	}
 
@@ -309,9 +308,4 @@
 		color: var(--ui-accent);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.pick:hover {
-			transform: none;
-		}
-	}
 </style>

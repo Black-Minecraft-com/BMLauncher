@@ -2,8 +2,9 @@ const FILES = import.meta.glob('./flags/*.svg', { eager: true, query: '?url', im
 
 const COUNTRY: Record<string, string> = {
 	ru: 'ru',
-	orv: 'orv',
 	en: 'us',
+	'en-gb': 'gb',
+	'en-au': 'au',
 	de: 'de',
 	it: 'it',
 	fr: 'fr',
@@ -16,7 +17,15 @@ const COUNTRY: Record<string, string> = {
 	zh: 'cn',
 	ja: 'jp',
 	vi: 'vn',
-	be: 'by'
+	be: 'by',
+	kk: 'kz',
+	tr: 'tr',
+	ko: 'kr',
+	cs: 'cz',
+	'zh-tw': 'tw',
+	hu: 'hu',
+	nl: 'nl',
+	tt: 'tt'
 };
 
 export function flagSrc(locale: string): string | undefined {

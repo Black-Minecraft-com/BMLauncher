@@ -58,7 +58,7 @@ class MacMenu {
 
 	sync() {
 		if (!MAC || !isTauriAvailable()) return;
-		const locale = i18n.locale;
+		const locale = i18n.shown;
 		if (locale === this.lastLocale || this.building) return;
 		this.lastLocale = locale;
 		this.building = true;
@@ -66,7 +66,7 @@ class MacMenu {
 			.catch(() => (this.lastLocale = ''))
 			.finally(() => {
 				this.building = false;
-				if (i18n.locale !== this.lastLocale) this.sync();
+				if (i18n.shown !== this.lastLocale) this.sync();
 			});
 	}
 

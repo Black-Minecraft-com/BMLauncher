@@ -116,7 +116,6 @@
 	.slot:hover {
 		background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 52%, var(--ui-surface)), color-mix(in srgb, var(--tint) 24%, var(--ui-surface)));
 		color: var(--ui-text-strong);
-		transform: translateY(-2px);
 	}
 
 	.slot:focus-visible {
@@ -182,9 +181,4 @@
 		white-space: nowrap;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.slot:hover {
-			transform: none;
-		}
-	}
 </style>

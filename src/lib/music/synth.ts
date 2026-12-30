@@ -1,6 +1,7 @@
 import { Fade } from './fade.ts';
 import { pitchAt, type Struck } from './noteBlocks.ts';
-import { STEPS, type Note, type Score } from './score.ts';
+import { Player } from './player.ts';
+import { type Note, type Score } from './score.ts';
 
 const LEVEL = { lead: 0.15, echo: 0.055, arp: 0.045, bass: 0.24, kick: 0.42, snare: 0.13, hat: 0.045, bells: 0.05 };
 const BLOCK = 0.3;
@@ -47,14 +48,15 @@ export class Synth {
 		);
 	}
 
-	begin(tune: Score): Player {
+	begin(tune: Score, speed = 1): Player {
 		const ctx = this.#ctx;
 		const bus = ctx.createGain();
 		const shade = ctx.createBiquadFilter();
 		shade.type = 'lowpass';
 		shade.frequency.value = tune.night ? DARK : OPEN;
-		const echo = ctx.createDelay(1);
-		echo.delayTime.value = (60 / tune.bpm) * 0.75;
+		const echo = ctx.createDelay(4);
+		const lag = (at: number) => (60 / tune.bpm / at) * 0.75;
+		echo.delayTime.value = lag(speed);
 		const feedback = ctx.createGain();
 		feedback.gain.value = 0.32;
 		const damp = ctx.createBiquadFilter();
@@ -65,7 +67,7 @@ export class Synth {
 		send.connect(echo).connect(damp).connect(bus);
 		damp.connect(feedback).connect(echo);
 		bus.connect(shade).connect(this.#room);
-		return new Player(tune, (note, at, length) => this.#play(tune, note, at, length, bus, send), (after) => {
+		return new Player(tune, speed, (at) => echo.delayTime.setTargetAtTime(lag(at), ctx.currentTime, 0.1), (note, at, length) => this.#play(tune, note, at, length, bus, send), (after) => {
 			const now = ctx.currentTime;
 			bus.gain.setValueAtTime(1, now);
 			bus.gain.linearRampToValueAtTime(0, now + after);
@@ -195,77 +197,5 @@ export class Synth {
 			this.#waves.set(duty, wave);
 		}
 		return wave;
-	}
-}
-
-type Play = (note: Note, at: number, length: number) => void;
-
-const PAUSE = 2;
-
-export class Player {
-	readonly tune: Score;
-	readonly #play: Play;
-	readonly #drop: (after: number) => void;
-	#start = 0;
-	#step = 0;
-
-	constructor(tune: Score, play: Play, drop: (after: number) => void) {
-		this.tune = tune;
-		this.#play = play;
-		this.#drop = drop;
-	}
-
-	get stepTime(): number {
-		return 60 / this.tune.bpm / 4;
-	}
-
-	get over(): boolean {
-		return this.#step >= this.tune.bars * STEPS;
-	}
-
-	get endsAt(): number {
-		return this.#start + this.tune.bars * STEPS * this.stepTime;
-	}
-
-	start(at: number) {
-		this.#start = at;
-	}
-
-	fill(now: number, until: number) {
-		const size = this.stepTime;
-		const late = Math.floor((now - this.#start) / size);
-		if (late > this.#step) this.#step = Math.min(late, this.tune.bars * STEPS);
-		while (!this.over && this.#start + this.#step * size < until) {
-			const step = this.#step % STEPS;
-			const swing = step % 4 === 2 ? this.tune.swing * size : 0;
-			const at = Math.max(now, this.#start + this.#step * size + swing);
-			for (const note of this.tune.notes(Math.floor(this.#step / STEPS), step)) this.#play(note, at, note.steps * size);
-			this.#step++;
-		}
-	}
-
-	finished(now: number): boolean {
-		return now > this.endsAt + PAUSE;
-	}
-
-	stepAt(now: number): number {
-		return Math.max(0, (now - this.#start) / this.stepTime);
-	}
-
-	hold() {
-		return;
-	}
-
-	go() {
-		return;
-	}
-
-	beat(now: number): number | null {
-		const beat = (now - this.#start) / (this.stepTime * 4);
-		return beat >= 0 && now < this.endsAt ? beat : null;
-	}
-
-	drop(after = 0) {
-		this.#drop(after);
 	}
 }

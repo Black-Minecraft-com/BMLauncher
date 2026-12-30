@@ -56,6 +56,7 @@ mod home;
 mod net;
 mod backdrop;
 mod songs;
+mod system_language;
 mod shortcuts;
 mod deep_link;
 pub(crate) mod friends;
@@ -285,7 +286,7 @@ pub use commands::{
     launcher_open_log_folder, launcher_open_minecraft_game_folder, launcher_open_version_folder,
     launcher_version_installed, minecraft_apply_official_version_update,
     minecraft_decline_official_version_update, minecraft_fetch_versions, minecraft_install_vanilla,
-    minecraft_launch_vanilla, system_gpus, system_memory,
+    minecraft_launch_vanilla, system_gpus, system_languages, system_memory,
     accounts_list, accounts_login, accounts_login_cancel, accounts_login_code, accounts_remove, accounts_ely_login,
     boost_install, boost_plan, boost_remove, content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
     modpack_install, modpack_install_file, modpack_versions, datapack_plan, datapack_install, content_categories,

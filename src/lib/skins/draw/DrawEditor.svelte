@@ -510,7 +510,7 @@
 	}
 
 	.pixel__cat:hover {
-		transform: scale(1.08) rotate(-3deg);
+		filter: brightness(1.12);
 	}
 
 	.pixel__cat:active {

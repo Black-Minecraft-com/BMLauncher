@@ -55,7 +55,6 @@ export const SERVER_SORTS: readonly { id: string; label: string }[] = [
 
 const LOCALE_LANGUAGE: Record<Locale, string> = {
 	ru: 'ru',
-	orv: 'ru',
 	uk: 'uk',
 	be: 'ru',
 	en: 'en',
@@ -69,7 +68,15 @@ const LOCALE_LANGUAGE: Record<Locale, string> = {
 	sv: 'sv',
 	zh: 'zh',
 	ja: 'ja',
-	vi: 'vi'
+	vi: 'vi',
+	kk: 'kk',
+	tr: 'tr',
+	ko: 'ko',
+	cs: 'cs',
+	'zh-Hant': 'zh',
+	hu: 'hu',
+	nl: 'nl',
+	tt: 'ru'
 };
 
 export function languageForLocale(locale: Locale): string {

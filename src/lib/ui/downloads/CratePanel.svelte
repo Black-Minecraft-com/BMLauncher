@@ -13,15 +13,6 @@
 
 	const has = $derived(downloads.finished.length + downloads.notes.length > 0);
 	const empty = $derived(!has && !downloads.active);
-	const failed = $derived(downloads.failed.length > 0 || downloads.notes.some((n) => n.bad));
-	const phrase = $derived.by(() => {
-		if (downloads.fighting) return t('crate.pixel.fight');
-		if (downloads.busy === 'paused') return t('crate.pixel.paused');
-		if (downloads.running.length) return t('crate.pixel.carry');
-		if (downloads.queued.length) return t('crate.pixel.line');
-		if (failed) return t('crate.pixel.failed');
-		return t(downloads.brought.length + downloads.notes.length ? 'crate.pixel.done' : 'crate.pixel.idle');
-	});
 	const speed = $derived(speedText(downloads.speed));
 	const hint = $derived(downloads.running.map((j) => downloads.hintOf(j)).find(Boolean) ?? null);
 </script>
@@ -43,14 +34,22 @@
 	</ul>
 {/snippet}
 
-<header class="top" class:top--alone={empty}>
-	<Pixel size={58} />
-	<div class="top__say">
-		<span class="top__phrase">{phrase}</span>
-		{#if speed}<span class="top__speed">{speed}</span>{/if}
-	</div>
+{#snippet hide()}
 	<button type="button" class="ui-btn top__hide" onclick={() => downloads.show(false)}><ChevronDown size={15} />{t('import.hide')}</button>
-</header>
+{/snippet}
+
+{#if empty}
+	<header class="top top--alone">
+		<Pixel size={58} />
+		<span class="top__phrase">{t('crate.pixel.idle')}</span>
+		{@render hide()}
+	</header>
+{:else}
+	<header class="top">
+		<span class="top__speed">{speed || t('crate.nav')}</span>
+		{@render hide()}
+	</header>
+{/if}
 
 {#if !empty}
 	<div class="body">
@@ -83,25 +82,17 @@
 		align-items: center;
 		gap: 12px;
 		flex-shrink: 0;
-		padding: 12px 12px 10px 14px;
-		border-bottom: 2px solid var(--ui-ink);
-		background: var(--ui-pixel-card);
+		padding: 10px 12px 0;
 	}
 
 	.top--alone {
-		padding-bottom: 12px;
-		border-bottom: none;
-	}
-
-	.top__say {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		gap: 2px;
-		min-width: 0;
+		padding: 12px 12px 12px 14px;
+		background: var(--ui-pixel-card);
 	}
 
 	.top__phrase {
+		flex: 1;
+		min-width: 0;
 		color: var(--ui-text-strong);
 		font-family: var(--ui-head);
 		font-size: 17px;
@@ -118,6 +109,8 @@
 	}
 
 	.top__speed {
+		flex: 1;
+		min-width: 0;
 		color: var(--ui-text-soft);
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;

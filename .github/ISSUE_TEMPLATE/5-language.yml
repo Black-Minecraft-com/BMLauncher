@@ -1,0 +1,30 @@
+name: 'New language'
+description: 'Your language is missing in the launcher. / В лаунчере нет твоего языка.'
+title: 'New language: '
+labels: ['Улучшение']
+body:
+  - type: input
+    id: language
+    attributes:
+      label: 'Which language is missing?'
+      placeholder: 'Türkçe (Turkish)'
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: 'Can you check our translation?'
+      description: 'We translate it ourselves. A few minutes from someone who speaks it every day helps a lot.'
+      options:
+        - 'Yes, I speak it every day'
+        - 'A little'
+        - 'No, I just want it in the launcher'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 'Anything else?'
+      description: 'Dialect, alphabet, words players really use.'
+    validations:
+      required: false

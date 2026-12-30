@@ -148,6 +148,11 @@ h3,
 	--ui-sticker-small: 0 0 0 2px var(--ui-ink), -2px 2px 0 2px var(--ui-ink);
 }
 
+:root:lang(ko) {
+	word-break: keep-all;
+	overflow-wrap: break-word;
+}
+
 .ui-pic {
 	box-shadow:
 		0 0 0 2px var(--ui-ink),
@@ -164,7 +169,7 @@ h3,
 
 :hover > * > .ui-pic,
 :hover > .ui-pic {
-	transform: rotate(0deg) translate(-1px, -1px);
+	transform: rotate(0deg);
 }
 
 :root.ui-straight * {
@@ -198,7 +203,6 @@ h3,
 }
 
 .ui-btn:hover:not(:disabled) {
-	transform: rotate(calc(var(--tilt, 0deg) * -0.6)) translate(-1px, -1px);
 	box-shadow:
 		var(--ui-btn-glass),
 		0 0 0 2px var(--ui-ink),
@@ -262,7 +266,6 @@ h3,
 
 .ui-btn--accent:hover:not(:disabled),
 .ui-btn--danger:hover:not(:disabled) {
-	transform: rotate(calc(var(--tilt, 0deg) * -0.6)) translate(-1px, -1px);
 	box-shadow:
 		0 0 0 2px var(--ui-ink),
 		3px 3px 0 2px var(--ui-ink);

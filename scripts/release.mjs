@@ -915,7 +915,7 @@ step('Отдаю установщик на проверку VirusTotal');
 const vt = await virustotal(exe);
 await virustotal(soloExe);
 writeScan(o.www, version, vt);
-const entry = { version, date: changelogDate(), at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), changes: { ...changes } };
+const entry = { version, date: changelogDate(), at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), changes: { ...changes, orv: changes.ru } };
 changelog = [entry, ...changelog.filter((r) => r.version !== version)].sort((a, b) => cmp(b.version, a.version));
 writeKeepingEol(changelogPath, JSON.stringify(changelog, null, '\t') + '\n');
 mkdirSync(siteDir, { recursive: true });
@@ -934,7 +934,7 @@ const manifest = {
 	minimum,
 	pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
 	notes: changes.ru.join('\n'),
-	changes,
+	changes: { ...changes, orv: changes.ru },
 	platforms: {
 		'windows-x86_64': { url: fileUrl(version, file), signature },
 		[SOLO.target]: { url: fileUrl(version, SOLO.file), signature: soloSignature }

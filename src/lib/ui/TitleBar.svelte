@@ -226,7 +226,6 @@
 		background: var(--ui-chip);
 		box-shadow: 3px 3px 0 var(--ui-ink);
 		color: var(--ui-text-strong);
-		transform: rotate(calc(var(--tilt) * -1)) translate(-1px, -1px);
 	}
 
 	.titlebar__btn:active {

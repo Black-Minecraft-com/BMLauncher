@@ -4,15 +4,12 @@
 	let { mood, fill, mark }: { mood: Mood; fill: number | null; mark: Mark } = $props();
 
 	const EYES = [2, 6];
-	const part = $derived(mood === 'work' ? Math.max(fill ?? 0, 0.05) : mood === 'wait' ? (fill ?? 0) : mood === 'done' ? 1 : 0);
+	const part = $derived(mood === 'work' ? Math.max(fill ?? 0, 0.05) : mood === 'wait' ? (fill ?? 0) : 0);
 </script>
 
-<span class="crate" class:crate--quiet={mood === 'sleep'} aria-hidden="true">
+<span class="crate" aria-hidden="true">
 	<svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges">
-		<path class="wood" d="M0 0h1v1h1v1h6V1h1V0h1v10H0z" />
-		<path class="wood-light" d="M0 0h1v1H0zM9 0h1v1H9zM1 2h8v1H1z" />
-		<path class="wood-dark" d="M0 9h10v1H0zM0 6h1v1H0zM9 5h1v1H9z" />
-		<rect class="hole" x="1" y="3" width="8" height="6" />
+		<path class="body" fill-rule="evenodd" d="M0 0h1v1h1v1h6V1h1V0h1v10H0zM1 3h8v6H1z" />
 		{#each cubes(part) as c (`${c.x}:${c.y}`)}
 			<rect class="cube cube--{c.shade}" x={1 + c.x} y={3 + c.y} width="1" height="1" />
 		{/each}
@@ -20,12 +17,11 @@
 			{#if mood === 'sleep'}
 				<rect class="lid" {x} y="6" width="2" height="1" />
 			{:else if mood === 'done'}
-				<path class="pupil" d="M{x === 2 ? 2 : 7} 5h1v1h-1zM{x === 2 ? 1 : 6} 6h1v1h-1zM{x === 2 ? 3 : 8} 6h1v1h-1z" />
+				<path class="eye" d="M{x === 2 ? 2 : 7} 5h1v1h-1zM{x === 2 ? 1 : 6} 6h1v1h-1zM{x === 2 ? 3 : 8} 6h1v1h-1z" />
 			{:else if mood === 'failed'}
 				<path class="bad" d="M{x === 2 ? 1 : 6} 4h1v1h1V4h1v1h-1v1h1v1h-1V6h-1v1h-1V6h1V5h-1z" />
 			{:else}
-				<rect class="eye" {x} y="4" width="2" height="3" />
-				<rect class="pupil" x={x === 2 ? 3 : 6} y={mood === 'wait' ? 6 : 5} width="1" height="1" />
+				<path class="eye" fill-rule="evenodd" d="M{x} 4h2v3h-2zM{x === 2 ? 3 : 6} {mood === 'wait' ? 6 : 5}h1v1h-1z" />
 			{/if}
 		{/each}
 	</svg>
@@ -53,52 +49,24 @@
 		display: block;
 	}
 
-	.crate--quiet {
-		opacity: 0.8;
+	.body,
+	.lid,
+	.eye,
+	.bad {
+		fill: currentColor;
 	}
 
-	.wood {
-		fill: #a8703f;
-	}
-
-	.wood-light {
-		fill: #cf9558;
-	}
-
-	.wood-dark {
-		fill: #7a4c29;
-	}
-
-	.hole {
-		fill: #26161f;
-	}
-
-	.cube--0 {
-		fill: var(--ui-accent);
+	.cube {
+		fill: currentColor;
+		opacity: 0.3;
 	}
 
 	.cube--1 {
-		fill: color-mix(in srgb, var(--ui-accent) 78%, #fff);
+		opacity: 0.42;
 	}
 
 	.cube--2 {
-		fill: color-mix(in srgb, var(--ui-accent) 76%, #2a0d1b);
-	}
-
-	.lid {
-		fill: #cdb9a4;
-	}
-
-	.eye {
-		fill: #fff4e2;
-	}
-
-	.pupil {
-		fill: #26161f;
-	}
-
-	.bad {
-		fill: #ff6b6b;
+		opacity: 0.22;
 	}
 
 	.mark {

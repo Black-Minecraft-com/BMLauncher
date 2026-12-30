@@ -69,7 +69,6 @@
 	}
 
 	.wow:hover:not(:disabled) {
-		transform: translateY(-2px) scale(1.04);
 		box-shadow:
 			0 10px 24px rgb(var(--ui-accent-rgb) / 0.55),
 			inset 0 1px 0 rgb(255 255 255 / 0.35);

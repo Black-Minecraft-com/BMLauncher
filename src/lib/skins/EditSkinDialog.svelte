@@ -264,7 +264,6 @@
 
 	.cape:hover {
 		color: var(--ui-text-strong);
-		transform: translateY(-1px);
 	}
 
 	.cape--on,

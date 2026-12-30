@@ -76,7 +76,6 @@
 	.play:hover:not(:disabled) {
 		background-color: var(--ui-accent-hover);
 		color: var(--ui-on-accent-hover);
-		transform: rotate(calc(var(--tilt) * -1)) scale(1.04);
 	}
 
 	.play:active:not(:disabled) {

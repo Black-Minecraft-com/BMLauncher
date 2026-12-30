@@ -584,7 +584,7 @@
 	}
 
 	.nav__play:hover {
-		transform: translateY(-50%) rotate(0deg) scale(1.12);
+		filter: brightness(1.12);
 	}
 
 	.nav__play:active {
@@ -794,7 +794,7 @@
 	}
 
 	.side--narrow .nav__play:hover {
-		transform: scale(1.15);
+		filter: brightness(1.12);
 	}
 
 	.side--narrow .nav__play:active {

@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import { ListMusic, SkipForward } from '@lucide/svelte';
+	import { Heart, ListMusic, Repeat, SkipBack, SkipForward, WandSparkles } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { MOST_FAVOURITES } from '#lib/music/favourites.ts';
+	import { FASTEST, SLOWEST, USUAL } from '#lib/music/speed.ts';
 	import { mine } from '#lib/music/mine.svelte.ts';
 	import { music } from '#lib/music/music.svelte.ts';
 	import Segments from './Segments.svelte';
 	import Slider from './Slider.svelte';
 	import Switch from './Switch.svelte';
+	import { tip } from './tooltip.ts';
 
 	let { anchor, onenter, onleave, onmine }: { anchor: HTMLElement; onenter: () => void; onleave: () => void; onmine: () => void } = $props();
 
@@ -18,7 +21,19 @@
 	let left = $state(0);
 	let bottom = $state(0);
 
-	const playing = $derived(music.now && (music.now.tune ? t(`music.tune.${music.now.tune}`) : music.now.title));
+	const tune = $derived(music.now?.live);
+	const liked = $derived(tune ? mine.liked(tune) : null);
+	const playing = $derived(liked ? t('music.live.name', { no: liked.no }) : music.now && (music.now.tune ? t(`music.tune.${music.now.tune}`) : music.now.title));
+	let full = $state(false);
+
+	function like() {
+		if (!tune) return;
+		full = false;
+		if (liked) mine.unlike(tune);
+		else full = !mine.like(tune);
+	}
+
+	const live = $derived(music.source === 'live');
 
 	function place() {
 		const r = anchor.getBoundingClientRect();
@@ -71,16 +86,44 @@
 			oninput={(v) => (music.volume = v)}
 			onchange={(v) => music.setVolume(v)}
 		/>
+		{#if !music.trying}
+			<div class="line"><span>{t('music.speed')}</span><b>{music.speed}%</b></div>
+			<Slider
+				slim
+				value={music.speed}
+				min={SLOWEST}
+				max={FASTEST}
+				step={5}
+				label={t('music.speed')}
+				valueText={`${music.speed}%`}
+				tone="var(--ui-accent)"
+				ticks={[{ at: USUAL }]}
+				oninput={(v) => (music.speed = v)}
+				onchange={(v) => music.setSpeed(v)}
+			/>
+		{/if}
 		{#if mine.pieces.length}
 			<Segments
 				items={[{ id: 'ours', label: t('songs.ours') }, { id: 'mine', label: t('songs.mine') }]}
-				value={music.own ? 'mine' : 'ours'}
+				value={music.source === 'mine' ? 'mine' : 'ours'}
 				label={t('songs.which')}
-				onpick={(id) => music.choose(id === 'mine')}
+				onpick={(id) => music.choose(id === 'mine' ? 'mine' : 'ours')}
 			/>
 		{/if}
 		{#if music.playing && playing}<div class="now">{t('settings.music.now', { name: playing })}</div>{/if}
-		{#if !music.trying}<button type="button" class="ui-btn" onclick={() => music.skip()}><SkipForward size={15} /> {t('settings.music.next')}</button>{/if}
+		{#if !music.trying}
+			<div class="keys">
+				{#if live}<button type="button" class="ui-btn" disabled={!music.earlier} aria-label={t('music.live.prev')} use:tip={t('music.live.prev')} onclick={() => music.back()}><SkipBack size={15} /></button>{/if}
+				<button type="button" class="ui-btn" class:ui-btn--accent={music.loop} aria-pressed={music.loop} aria-label={t('music.loop')} use:tip={t('music.loop')} onclick={() => music.setLoop(!music.loop)}><Repeat size={15} /></button>
+				{#if tune}<button type="button" class="ui-btn" class:ui-btn--accent={liked} aria-pressed={!!liked} aria-label={t('music.live.like')} use:tip={t(liked ? 'music.live.unlike' : 'music.live.like')} onclick={like}><Heart size={15} fill={liked ? 'currentColor' : 'none'} /></button>{/if}
+			</div>
+		{/if}
+		{#if full}<div class="hint">{t('music.live.full', { most: MOST_FAVOURITES })}</div>{/if}
+		{#if live && !music.trying}<div class="hint">{t('music.live.hint')}</div>{/if}
+		{#if !music.trying}
+			<button type="button" class="ui-btn" class:ui-btn--accent={live} onclick={() => music.invent()}><WandSparkles size={15} /> {t(live ? 'music.live.again' : 'music.live.make')}</button>
+			<button type="button" class="ui-btn" onclick={() => music.next()}><SkipForward size={15} /> {t(live ? 'music.live.back' : 'settings.music.next')}</button>
+		{/if}
 	{/if}
 	<button type="button" class="ui-btn" onclick={onmine}><ListMusic size={15} /> {t('songs.title')}</button>
 </div>
@@ -108,6 +151,20 @@
 
 	.line b {
 		color: var(--ui-text-strong);
+	}
+
+	.keys {
+		display: flex;
+		gap: 8px;
+	}
+
+	.keys button {
+		flex: 1;
+	}
+
+	.hint {
+		font-size: 12px;
+		line-height: 1.4;
 	}
 
 	.now {

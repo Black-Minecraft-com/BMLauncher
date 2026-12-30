@@ -136,7 +136,6 @@
 
 	.strip:hover {
 		box-shadow: 0 0 0 2px var(--ui-accent);
-		transform: translateY(-2px) rotate(-0.6deg);
 	}
 
 	.strip:active {

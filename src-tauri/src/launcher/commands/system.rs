@@ -14,6 +14,11 @@ pub async fn system_gpus() -> Vec<crate::launcher::gpu_preference::GpuInfo> {
 }
 
 #[tauri::command]
+pub fn system_languages() -> Vec<String> {
+    crate::launcher::system_language::wanted()
+}
+
+#[tauri::command]
 pub fn system_memory() -> SystemMemory {
     match sysinfo::System::new() {
         Ok(mut sys) => {

@@ -267,7 +267,6 @@
 
 	.tile:hover {
 		color: var(--ui-text-strong);
-		transform: translateY(-2px) rotate(-1deg);
 	}
 
 	.tile:active {

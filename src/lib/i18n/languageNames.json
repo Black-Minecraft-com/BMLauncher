@@ -1,0 +1,2552 @@
+{
+	"ru": {
+		"ru": [
+			"русский",
+			"Россия"
+		],
+		"uk": [
+			"украинский",
+			"Украина"
+		],
+		"be": [
+			"белорусский",
+			"Беларусь"
+		],
+		"en": [
+			"американский английский",
+			"Соединенные Штаты"
+		],
+		"en-gb": [
+			"британский английский",
+			"Великобритания"
+		],
+		"en-au": [
+			"австралийский английский",
+			"Австралия"
+		],
+		"kk": [
+			"казахский",
+			"Казахстан"
+		],
+		"tr": [
+			"турецкий",
+			"Турция"
+		],
+		"de": [
+			"немецкий",
+			"Германия"
+		],
+		"nl": [
+			"нидерландский",
+			"Нидерланды"
+		],
+		"tt": [
+			"татарский",
+			"Россия"
+		],
+		"it": [
+			"итальянский",
+			"Италия"
+		],
+		"fr": [
+			"французский",
+			"Франция"
+		],
+		"es": [
+			"испанский",
+			"Испания"
+		],
+		"pt": [
+			"бразильский португальский",
+			"Бразилия"
+		],
+		"pl": [
+			"польский",
+			"Польша"
+		],
+		"cs": [
+			"чешский",
+			"Чехия"
+		],
+		"hu": [
+			"венгерский",
+			"Венгрия"
+		],
+		"lv": [
+			"латышский",
+			"Латвия"
+		],
+		"sv": [
+			"шведский",
+			"Швеция"
+		],
+		"zh": [
+			"китайский, упрощенное письмо",
+			"Китай"
+		],
+		"zh-tw": [
+			"китайский, традиционное письмо",
+			"Тайвань"
+		],
+		"ja": [
+			"японский",
+			"Япония"
+		],
+		"ko": [
+			"корейский",
+			"Республика Корея"
+		],
+		"vi": [
+			"вьетнамский",
+			"Вьетнам"
+		]
+	},
+	"uk": {
+		"ru": [
+			"російська",
+			"Росія"
+		],
+		"uk": [
+			"українська",
+			"Україна"
+		],
+		"be": [
+			"білоруська",
+			"Білорусь"
+		],
+		"en": [
+			"англійська (Сполучені Штати)",
+			"Сполучені Штати"
+		],
+		"en-gb": [
+			"англійська (Велика Британія)",
+			"Велика Британія"
+		],
+		"en-au": [
+			"англійська (Австралія)",
+			"Австралія"
+		],
+		"kk": [
+			"казахська",
+			"Казахстан"
+		],
+		"tr": [
+			"турецька",
+			"Туреччина"
+		],
+		"de": [
+			"німецька",
+			"Німеччина"
+		],
+		"nl": [
+			"нідерландська",
+			"Нідерланди"
+		],
+		"tt": [
+			"татарська",
+			"Росія"
+		],
+		"it": [
+			"італійська",
+			"Італія"
+		],
+		"fr": [
+			"французька",
+			"Франція"
+		],
+		"es": [
+			"іспанська",
+			"Іспанія"
+		],
+		"pt": [
+			"португальська (Бразилія)",
+			"Бразилія"
+		],
+		"pl": [
+			"польська",
+			"Польща"
+		],
+		"cs": [
+			"чеська",
+			"Чехія"
+		],
+		"hu": [
+			"угорська",
+			"Угорщина"
+		],
+		"lv": [
+			"латиська",
+			"Латвія"
+		],
+		"sv": [
+			"шведська",
+			"Швеція"
+		],
+		"zh": [
+			"китайська (спрощене письмо)",
+			"Китай"
+		],
+		"zh-tw": [
+			"китайська (традиційне письмо)",
+			"Тайвань"
+		],
+		"ja": [
+			"японська",
+			"Японія"
+		],
+		"ko": [
+			"корейська",
+			"Південна Корея"
+		],
+		"vi": [
+			"вʼєтнамська",
+			"Вʼєтнам"
+		]
+	},
+	"be": {
+		"ru": [
+			"руская",
+			"Расія"
+		],
+		"uk": [
+			"украінская",
+			"Украіна"
+		],
+		"be": [
+			"беларуская",
+			"Беларусь"
+		],
+		"en": [
+			"амерыканская англійская",
+			"Злучаныя Штаты Амерыкі"
+		],
+		"en-gb": [
+			"брытанская англійская",
+			"Вялікабрытанія"
+		],
+		"en-au": [
+			"аўстралійская англійская",
+			"Аўстралія"
+		],
+		"kk": [
+			"казахская",
+			"Казахстан"
+		],
+		"tr": [
+			"турэцкая",
+			"Турцыя"
+		],
+		"de": [
+			"нямецкая",
+			"Германія"
+		],
+		"nl": [
+			"нідэрландская",
+			"Нідэрланды"
+		],
+		"tt": [
+			"татарская",
+			"Расія"
+		],
+		"it": [
+			"італьянская",
+			"Італія"
+		],
+		"fr": [
+			"французская",
+			"Францыя"
+		],
+		"es": [
+			"іспанская",
+			"Іспанія"
+		],
+		"pt": [
+			"бразільская партугальская",
+			"Бразілія"
+		],
+		"pl": [
+			"польская",
+			"Польшча"
+		],
+		"cs": [
+			"чэшская",
+			"Чэхія"
+		],
+		"hu": [
+			"венгерская",
+			"Венгрыя"
+		],
+		"lv": [
+			"латышская",
+			"Латвія"
+		],
+		"sv": [
+			"шведская",
+			"Швецыя"
+		],
+		"zh": [
+			"кітайская (спрошчаныя іерогліфы)",
+			"Кітай"
+		],
+		"zh-tw": [
+			"кітайская (традыцыйныя іерогліфы)",
+			"Тайвань"
+		],
+		"ja": [
+			"японская",
+			"Японія"
+		],
+		"ko": [
+			"карэйская",
+			"Паўднёвая Карэя"
+		],
+		"vi": [
+			"в’етнамская",
+			"В’етнам"
+		]
+	},
+	"en": {
+		"ru": [
+			"Russian",
+			"Russia"
+		],
+		"uk": [
+			"Ukrainian",
+			"Ukraine"
+		],
+		"be": [
+			"Belarusian",
+			"Belarus"
+		],
+		"en": [
+			"American English",
+			"United States"
+		],
+		"en-gb": [
+			"British English",
+			"United Kingdom"
+		],
+		"en-au": [
+			"Australian English",
+			"Australia"
+		],
+		"kk": [
+			"Kazakh",
+			"Kazakhstan"
+		],
+		"tr": [
+			"Turkish",
+			"Türkiye"
+		],
+		"de": [
+			"German",
+			"Germany"
+		],
+		"nl": [
+			"Dutch",
+			"Netherlands"
+		],
+		"tt": [
+			"Tatar",
+			"Russia"
+		],
+		"it": [
+			"Italian",
+			"Italy"
+		],
+		"fr": [
+			"French",
+			"France"
+		],
+		"es": [
+			"Spanish",
+			"Spain"
+		],
+		"pt": [
+			"Brazilian Portuguese",
+			"Brazil"
+		],
+		"pl": [
+			"Polish",
+			"Poland"
+		],
+		"cs": [
+			"Czech",
+			"Czechia"
+		],
+		"hu": [
+			"Hungarian",
+			"Hungary"
+		],
+		"lv": [
+			"Latvian",
+			"Latvia"
+		],
+		"sv": [
+			"Swedish",
+			"Sweden"
+		],
+		"zh": [
+			"Simplified Chinese",
+			"China"
+		],
+		"zh-tw": [
+			"Traditional Chinese",
+			"Taiwan"
+		],
+		"ja": [
+			"Japanese",
+			"Japan"
+		],
+		"ko": [
+			"Korean",
+			"South Korea"
+		],
+		"vi": [
+			"Vietnamese",
+			"Vietnam"
+		]
+	},
+	"en-gb": {
+		"ru": [
+			"Russian",
+			"Russia"
+		],
+		"uk": [
+			"Ukrainian",
+			"Ukraine"
+		],
+		"be": [
+			"Belarusian",
+			"Belarus"
+		],
+		"en": [
+			"American English",
+			"United States"
+		],
+		"en-gb": [
+			"British English",
+			"United Kingdom"
+		],
+		"en-au": [
+			"Australian English",
+			"Australia"
+		],
+		"kk": [
+			"Kazakh",
+			"Kazakhstan"
+		],
+		"tr": [
+			"Turkish",
+			"Türkiye"
+		],
+		"de": [
+			"German",
+			"Germany"
+		],
+		"nl": [
+			"Dutch",
+			"Netherlands"
+		],
+		"tt": [
+			"Tatar",
+			"Russia"
+		],
+		"it": [
+			"Italian",
+			"Italy"
+		],
+		"fr": [
+			"French",
+			"France"
+		],
+		"es": [
+			"Spanish",
+			"Spain"
+		],
+		"pt": [
+			"Brazilian Portuguese",
+			"Brazil"
+		],
+		"pl": [
+			"Polish",
+			"Poland"
+		],
+		"cs": [
+			"Czech",
+			"Czechia"
+		],
+		"hu": [
+			"Hungarian",
+			"Hungary"
+		],
+		"lv": [
+			"Latvian",
+			"Latvia"
+		],
+		"sv": [
+			"Swedish",
+			"Sweden"
+		],
+		"zh": [
+			"Simplified Chinese",
+			"China"
+		],
+		"zh-tw": [
+			"Traditional Chinese",
+			"Taiwan"
+		],
+		"ja": [
+			"Japanese",
+			"Japan"
+		],
+		"ko": [
+			"Korean",
+			"South Korea"
+		],
+		"vi": [
+			"Vietnamese",
+			"Vietnam"
+		]
+	},
+	"en-au": {
+		"ru": [
+			"Russian",
+			"Russia"
+		],
+		"uk": [
+			"Ukrainian",
+			"Ukraine"
+		],
+		"be": [
+			"Belarusian",
+			"Belarus"
+		],
+		"en": [
+			"United States English",
+			"United States"
+		],
+		"en-gb": [
+			"British English",
+			"United Kingdom"
+		],
+		"en-au": [
+			"Australian English",
+			"Australia"
+		],
+		"kk": [
+			"Kazakh",
+			"Kazakhstan"
+		],
+		"tr": [
+			"Turkish",
+			"Türkiye"
+		],
+		"de": [
+			"German",
+			"Germany"
+		],
+		"nl": [
+			"Dutch",
+			"Netherlands"
+		],
+		"tt": [
+			"Tatar",
+			"Russia"
+		],
+		"it": [
+			"Italian",
+			"Italy"
+		],
+		"fr": [
+			"French",
+			"France"
+		],
+		"es": [
+			"Spanish",
+			"Spain"
+		],
+		"pt": [
+			"Brazilian Portuguese",
+			"Brazil"
+		],
+		"pl": [
+			"Polish",
+			"Poland"
+		],
+		"cs": [
+			"Czech",
+			"Czechia"
+		],
+		"hu": [
+			"Hungarian",
+			"Hungary"
+		],
+		"lv": [
+			"Latvian",
+			"Latvia"
+		],
+		"sv": [
+			"Swedish",
+			"Sweden"
+		],
+		"zh": [
+			"Simplified Chinese",
+			"China"
+		],
+		"zh-tw": [
+			"Traditional Chinese",
+			"Taiwan"
+		],
+		"ja": [
+			"Japanese",
+			"Japan"
+		],
+		"ko": [
+			"Korean",
+			"South Korea"
+		],
+		"vi": [
+			"Vietnamese",
+			"Vietnam"
+		]
+	},
+	"kk": {
+		"ru": [
+			"орыс тілі",
+			"Ресей"
+		],
+		"uk": [
+			"украин тілі",
+			"Украина"
+		],
+		"be": [
+			"беларусь тілі",
+			"Беларусь"
+		],
+		"en": [
+			"ағылшын тілі (Америка Құрама Штаттары)",
+			"Америка Құрама Штаттары"
+		],
+		"en-gb": [
+			"ағылшын тілі (Ұлыбритания)",
+			"Ұлыбритания"
+		],
+		"en-au": [
+			"ағылшын тілі (Аустралия)",
+			"Аустралия"
+		],
+		"kk": [
+			"қазақ тілі",
+			"Қазақстан"
+		],
+		"tr": [
+			"түрік тілі",
+			"Түркия"
+		],
+		"de": [
+			"неміс тілі",
+			"Германия"
+		],
+		"nl": [
+			"нидерланд тілі",
+			"Нидерланд"
+		],
+		"tt": [
+			"татар тілі",
+			"Ресей"
+		],
+		"it": [
+			"итальян тілі",
+			"Италия"
+		],
+		"fr": [
+			"француз тілі",
+			"Франция"
+		],
+		"es": [
+			"испан тілі",
+			"Испания"
+		],
+		"pt": [
+			"бразилиялық португал тілі",
+			"Бразилия"
+		],
+		"pl": [
+			"поляк тілі",
+			"Польша"
+		],
+		"cs": [
+			"чех тілі",
+			"Чехия"
+		],
+		"hu": [
+			"венгр тілі",
+			"Венгрия"
+		],
+		"lv": [
+			"латыш тілі",
+			"Латвия"
+		],
+		"sv": [
+			"швед тілі",
+			"Швеция"
+		],
+		"zh": [
+			"жеңілдетілген қытай тілі",
+			"Қытай"
+		],
+		"zh-tw": [
+			"дәстүрлі қытай тілі",
+			"Тайвань"
+		],
+		"ja": [
+			"жапон тілі",
+			"Жапония"
+		],
+		"ko": [
+			"корей тілі",
+			"Оңтүстік Корея"
+		],
+		"vi": [
+			"вьетнам тілі",
+			"Вьетнам"
+		]
+	},
+	"tr": {
+		"ru": [
+			"Rusça",
+			"Rusya"
+		],
+		"uk": [
+			"Ukraynaca",
+			"Ukrayna"
+		],
+		"be": [
+			"Belarusça",
+			"Belarus"
+		],
+		"en": [
+			"Amerikan İngilizcesi",
+			"Amerika Birleşik Devletleri"
+		],
+		"en-gb": [
+			"İngiliz İngilizcesi",
+			"Birleşik Krallık"
+		],
+		"en-au": [
+			"Avustralya İngilizcesi",
+			"Avustralya"
+		],
+		"kk": [
+			"Kazakça",
+			"Kazakistan"
+		],
+		"tr": [
+			"Türkçe",
+			"Türkiye"
+		],
+		"de": [
+			"Almanca",
+			"Almanya"
+		],
+		"nl": [
+			"Felemenkçe",
+			"Hollanda"
+		],
+		"tt": [
+			"Tatarca",
+			"Rusya"
+		],
+		"it": [
+			"İtalyanca",
+			"İtalya"
+		],
+		"fr": [
+			"Fransızca",
+			"Fransa"
+		],
+		"es": [
+			"İspanyolca",
+			"İspanya"
+		],
+		"pt": [
+			"Brezilya Portekizcesi",
+			"Brezilya"
+		],
+		"pl": [
+			"Lehçe",
+			"Polonya"
+		],
+		"cs": [
+			"Çekçe",
+			"Çekya"
+		],
+		"hu": [
+			"Macarca",
+			"Macaristan"
+		],
+		"lv": [
+			"Letonca",
+			"Letonya"
+		],
+		"sv": [
+			"İsveççe",
+			"İsveç"
+		],
+		"zh": [
+			"Basitleştirilmiş Çince",
+			"Çin"
+		],
+		"zh-tw": [
+			"Geleneksel Çince",
+			"Tayvan"
+		],
+		"ja": [
+			"Japonca",
+			"Japonya"
+		],
+		"ko": [
+			"Korece",
+			"Güney Kore"
+		],
+		"vi": [
+			"Vietnamca",
+			"Vietnam"
+		]
+	},
+	"de": {
+		"ru": [
+			"Russisch",
+			"Russland"
+		],
+		"uk": [
+			"Ukrainisch",
+			"Ukraine"
+		],
+		"be": [
+			"Belarussisch",
+			"Belarus"
+		],
+		"en": [
+			"Englisch (Vereinigte Staaten)",
+			"Vereinigte Staaten"
+		],
+		"en-gb": [
+			"Englisch (Vereinigtes Königreich)",
+			"Vereinigtes Königreich"
+		],
+		"en-au": [
+			"Englisch (Australien)",
+			"Australien"
+		],
+		"kk": [
+			"Kasachisch",
+			"Kasachstan"
+		],
+		"tr": [
+			"Türkisch",
+			"Türkei"
+		],
+		"de": [
+			"Deutsch",
+			"Deutschland"
+		],
+		"nl": [
+			"Niederländisch",
+			"Niederlande"
+		],
+		"tt": [
+			"Tatarisch",
+			"Russland"
+		],
+		"it": [
+			"Italienisch",
+			"Italien"
+		],
+		"fr": [
+			"Französisch",
+			"Frankreich"
+		],
+		"es": [
+			"Spanisch",
+			"Spanien"
+		],
+		"pt": [
+			"Portugiesisch (Brasilien)",
+			"Brasilien"
+		],
+		"pl": [
+			"Polnisch",
+			"Polen"
+		],
+		"cs": [
+			"Tschechisch",
+			"Tschechien"
+		],
+		"hu": [
+			"Ungarisch",
+			"Ungarn"
+		],
+		"lv": [
+			"Lettisch",
+			"Lettland"
+		],
+		"sv": [
+			"Schwedisch",
+			"Schweden"
+		],
+		"zh": [
+			"Chinesisch (vereinfacht)",
+			"China"
+		],
+		"zh-tw": [
+			"Chinesisch (traditionell)",
+			"Taiwan"
+		],
+		"ja": [
+			"Japanisch",
+			"Japan"
+		],
+		"ko": [
+			"Koreanisch",
+			"Südkorea"
+		],
+		"vi": [
+			"Vietnamesisch",
+			"Vietnam"
+		]
+	},
+	"nl": {
+		"ru": [
+			"Russisch",
+			"Rusland"
+		],
+		"uk": [
+			"Oekraïens",
+			"Oekraïne"
+		],
+		"be": [
+			"Belarussisch",
+			"Belarus"
+		],
+		"en": [
+			"Engels (Verenigde Staten)",
+			"Verenigde Staten"
+		],
+		"en-gb": [
+			"Engels (Verenigd Koninkrijk)",
+			"Verenigd Koninkrijk"
+		],
+		"en-au": [
+			"Engels (Australië)",
+			"Australië"
+		],
+		"kk": [
+			"Kazachs",
+			"Kazachstan"
+		],
+		"tr": [
+			"Turks",
+			"Turkije"
+		],
+		"de": [
+			"Duits",
+			"Duitsland"
+		],
+		"nl": [
+			"Nederlands",
+			"Nederland"
+		],
+		"tt": [
+			"Tataars",
+			"Rusland"
+		],
+		"it": [
+			"Italiaans",
+			"Italië"
+		],
+		"fr": [
+			"Frans",
+			"Frankrijk"
+		],
+		"es": [
+			"Spaans",
+			"Spanje"
+		],
+		"pt": [
+			"Portugees (Brazilië)",
+			"Brazilië"
+		],
+		"pl": [
+			"Pools",
+			"Polen"
+		],
+		"cs": [
+			"Tsjechisch",
+			"Tsjechië"
+		],
+		"hu": [
+			"Hongaars",
+			"Hongarije"
+		],
+		"lv": [
+			"Lets",
+			"Letland"
+		],
+		"sv": [
+			"Zweeds",
+			"Zweden"
+		],
+		"zh": [
+			"Chinees (vereenvoudigd)",
+			"China"
+		],
+		"zh-tw": [
+			"Chinees (traditioneel)",
+			"Taiwan"
+		],
+		"ja": [
+			"Japans",
+			"Japan"
+		],
+		"ko": [
+			"Koreaans",
+			"Zuid-Korea"
+		],
+		"vi": [
+			"Vietnamees",
+			"Vietnam"
+		]
+	},
+	"tt": {
+		"ru": [
+			"рус",
+			"Россия"
+		],
+		"uk": [
+			"украин",
+			"Украина"
+		],
+		"be": [
+			"белорус",
+			"Беларусь"
+		],
+		"en": [
+			"Америка инглизчәсе",
+			"АКШ"
+		],
+		"en-gb": [
+			"Британия инглизчәсе",
+			"Берләшкән Корольлек"
+		],
+		"en-au": [
+			"инглиз (Австралия)",
+			"Австралия"
+		],
+		"kk": [
+			"казакъ",
+			"Казахстан"
+		],
+		"tr": [
+			"төрек",
+			"Төркия"
+		],
+		"de": [
+			"алман",
+			"Германия"
+		],
+		"nl": [
+			"голланд",
+			"Нидерланд"
+		],
+		"tt": [
+			"татар",
+			"Россия"
+		],
+		"it": [
+			"итальян",
+			"Италия"
+		],
+		"fr": [
+			"француз",
+			"Франция"
+		],
+		"es": [
+			"испан",
+			"Испания"
+		],
+		"pt": [
+			"португал (Бразилия)",
+			"Бразилия"
+		],
+		"pl": [
+			"поляк",
+			"Польша"
+		],
+		"cs": [
+			"чех",
+			"Чехия Республикасы"
+		],
+		"hu": [
+			"венгр",
+			"Венгрия"
+		],
+		"lv": [
+			"латыш",
+			"Латвия"
+		],
+		"sv": [
+			"швед",
+			"Швеция"
+		],
+		"zh": [
+			"гадиләштерелгән кытай",
+			"Кытай"
+		],
+		"zh-tw": [
+			"традицион кытай",
+			"Тайвань"
+		],
+		"ja": [
+			"япон",
+			"Япония"
+		],
+		"ko": [
+			"корея",
+			"Көньяк Корея"
+		],
+		"vi": [
+			"вьетнам",
+			"Вьетнам"
+		]
+	},
+	"it": {
+		"ru": [
+			"russo",
+			"Russia"
+		],
+		"uk": [
+			"ucraino",
+			"Ucraina"
+		],
+		"be": [
+			"bielorusso",
+			"Bielorussia"
+		],
+		"en": [
+			"inglese americano",
+			"Stati Uniti"
+		],
+		"en-gb": [
+			"inglese britannico",
+			"Regno Unito"
+		],
+		"en-au": [
+			"inglese australiano",
+			"Australia"
+		],
+		"kk": [
+			"kazako",
+			"Kazakistan"
+		],
+		"tr": [
+			"turco",
+			"Turchia"
+		],
+		"de": [
+			"tedesco",
+			"Germania"
+		],
+		"nl": [
+			"olandese",
+			"Paesi Bassi"
+		],
+		"tt": [
+			"tataro",
+			"Russia"
+		],
+		"it": [
+			"italiano",
+			"Italia"
+		],
+		"fr": [
+			"francese",
+			"Francia"
+		],
+		"es": [
+			"spagnolo",
+			"Spagna"
+		],
+		"pt": [
+			"portoghese brasiliano",
+			"Brasile"
+		],
+		"pl": [
+			"polacco",
+			"Polonia"
+		],
+		"cs": [
+			"ceco",
+			"Cechia"
+		],
+		"hu": [
+			"ungherese",
+			"Ungheria"
+		],
+		"lv": [
+			"lettone",
+			"Lettonia"
+		],
+		"sv": [
+			"svedese",
+			"Svezia"
+		],
+		"zh": [
+			"cinese semplificato",
+			"Cina"
+		],
+		"zh-tw": [
+			"cinese tradizionale",
+			"Taiwan"
+		],
+		"ja": [
+			"giapponese",
+			"Giappone"
+		],
+		"ko": [
+			"coreano",
+			"Corea del Sud"
+		],
+		"vi": [
+			"vietnamita",
+			"Vietnam"
+		]
+	},
+	"fr": {
+		"ru": [
+			"russe",
+			"Russie"
+		],
+		"uk": [
+			"ukrainien",
+			"Ukraine"
+		],
+		"be": [
+			"biélorusse",
+			"Biélorussie"
+		],
+		"en": [
+			"anglais américain",
+			"États-Unis"
+		],
+		"en-gb": [
+			"anglais britannique",
+			"Royaume-Uni"
+		],
+		"en-au": [
+			"anglais australien",
+			"Australie"
+		],
+		"kk": [
+			"kazakh",
+			"Kazakhstan"
+		],
+		"tr": [
+			"turc",
+			"Turquie"
+		],
+		"de": [
+			"allemand",
+			"Allemagne"
+		],
+		"nl": [
+			"néerlandais",
+			"Pays-Bas"
+		],
+		"tt": [
+			"tatar",
+			"Russie"
+		],
+		"it": [
+			"italien",
+			"Italie"
+		],
+		"fr": [
+			"français",
+			"France"
+		],
+		"es": [
+			"espagnol",
+			"Espagne"
+		],
+		"pt": [
+			"portugais brésilien",
+			"Brésil"
+		],
+		"pl": [
+			"polonais",
+			"Pologne"
+		],
+		"cs": [
+			"tchèque",
+			"Tchéquie"
+		],
+		"hu": [
+			"hongrois",
+			"Hongrie"
+		],
+		"lv": [
+			"letton",
+			"Lettonie"
+		],
+		"sv": [
+			"suédois",
+			"Suède"
+		],
+		"zh": [
+			"chinois simplifié",
+			"Chine"
+		],
+		"zh-tw": [
+			"chinois traditionnel",
+			"Taïwan"
+		],
+		"ja": [
+			"japonais",
+			"Japon"
+		],
+		"ko": [
+			"coréen",
+			"Corée du Sud"
+		],
+		"vi": [
+			"vietnamien",
+			"Viêt Nam"
+		]
+	},
+	"es": {
+		"ru": [
+			"ruso",
+			"Rusia"
+		],
+		"uk": [
+			"ucraniano",
+			"Ucrania"
+		],
+		"be": [
+			"bielorruso",
+			"Bielorrusia"
+		],
+		"en": [
+			"inglés estadounidense",
+			"Estados Unidos"
+		],
+		"en-gb": [
+			"inglés británico",
+			"Reino Unido"
+		],
+		"en-au": [
+			"inglés australiano",
+			"Australia"
+		],
+		"kk": [
+			"kazajo",
+			"Kazajistán"
+		],
+		"tr": [
+			"turco",
+			"Turquía"
+		],
+		"de": [
+			"alemán",
+			"Alemania"
+		],
+		"nl": [
+			"neerlandés",
+			"Países Bajos"
+		],
+		"tt": [
+			"tártaro",
+			"Rusia"
+		],
+		"it": [
+			"italiano",
+			"Italia"
+		],
+		"fr": [
+			"francés",
+			"Francia"
+		],
+		"es": [
+			"español",
+			"España"
+		],
+		"pt": [
+			"portugués de Brasil",
+			"Brasil"
+		],
+		"pl": [
+			"polaco",
+			"Polonia"
+		],
+		"cs": [
+			"checo",
+			"Chequia"
+		],
+		"hu": [
+			"húngaro",
+			"Hungría"
+		],
+		"lv": [
+			"letón",
+			"Letonia"
+		],
+		"sv": [
+			"sueco",
+			"Suecia"
+		],
+		"zh": [
+			"chino simplificado",
+			"China"
+		],
+		"zh-tw": [
+			"chino tradicional",
+			"Taiwán"
+		],
+		"ja": [
+			"japonés",
+			"Japón"
+		],
+		"ko": [
+			"coreano",
+			"Corea del Sur"
+		],
+		"vi": [
+			"vietnamita",
+			"Vietnam"
+		]
+	},
+	"pt": {
+		"ru": [
+			"russo",
+			"Rússia"
+		],
+		"uk": [
+			"ucraniano",
+			"Ucrânia"
+		],
+		"be": [
+			"bielorrusso",
+			"Bielorrússia"
+		],
+		"en": [
+			"inglês (Estados Unidos)",
+			"Estados Unidos"
+		],
+		"en-gb": [
+			"inglês (Reino Unido)",
+			"Reino Unido"
+		],
+		"en-au": [
+			"inglês (Austrália)",
+			"Austrália"
+		],
+		"kk": [
+			"cazaque",
+			"Cazaquistão"
+		],
+		"tr": [
+			"turco",
+			"Turquia"
+		],
+		"de": [
+			"alemão",
+			"Alemanha"
+		],
+		"nl": [
+			"holandês",
+			"Países Baixos"
+		],
+		"tt": [
+			"tártaro",
+			"Rússia"
+		],
+		"it": [
+			"italiano",
+			"Itália"
+		],
+		"fr": [
+			"francês",
+			"França"
+		],
+		"es": [
+			"espanhol",
+			"Espanha"
+		],
+		"pt": [
+			"português (Brasil)",
+			"Brasil"
+		],
+		"pl": [
+			"polonês",
+			"Polônia"
+		],
+		"cs": [
+			"tcheco",
+			"Tchéquia"
+		],
+		"hu": [
+			"húngaro",
+			"Hungria"
+		],
+		"lv": [
+			"letão",
+			"Letônia"
+		],
+		"sv": [
+			"sueco",
+			"Suécia"
+		],
+		"zh": [
+			"chinês simplificado",
+			"China"
+		],
+		"zh-tw": [
+			"chinês tradicional",
+			"Taiwan"
+		],
+		"ja": [
+			"japonês",
+			"Japão"
+		],
+		"ko": [
+			"coreano",
+			"Coreia do Sul"
+		],
+		"vi": [
+			"vietnamita",
+			"Vietnã"
+		]
+	},
+	"pl": {
+		"ru": [
+			"rosyjski",
+			"Rosja"
+		],
+		"uk": [
+			"ukraiński",
+			"Ukraina"
+		],
+		"be": [
+			"białoruski",
+			"Białoruś"
+		],
+		"en": [
+			"angielski amerykański",
+			"Stany Zjednoczone"
+		],
+		"en-gb": [
+			"angielski brytyjski",
+			"Wielka Brytania"
+		],
+		"en-au": [
+			"angielski australijski",
+			"Australia"
+		],
+		"kk": [
+			"kazachski",
+			"Kazachstan"
+		],
+		"tr": [
+			"turecki",
+			"Turcja"
+		],
+		"de": [
+			"niemiecki",
+			"Niemcy"
+		],
+		"nl": [
+			"niderlandzki",
+			"Holandia"
+		],
+		"tt": [
+			"tatarski",
+			"Rosja"
+		],
+		"it": [
+			"włoski",
+			"Włochy"
+		],
+		"fr": [
+			"francuski",
+			"Francja"
+		],
+		"es": [
+			"hiszpański",
+			"Hiszpania"
+		],
+		"pt": [
+			"brazylijski portugalski",
+			"Brazylia"
+		],
+		"pl": [
+			"polski",
+			"Polska"
+		],
+		"cs": [
+			"czeski",
+			"Czechy"
+		],
+		"hu": [
+			"węgierski",
+			"Węgry"
+		],
+		"lv": [
+			"łotewski",
+			"Łotwa"
+		],
+		"sv": [
+			"szwedzki",
+			"Szwecja"
+		],
+		"zh": [
+			"chiński uproszczony",
+			"Chiny"
+		],
+		"zh-tw": [
+			"chiński tradycyjny",
+			"Tajwan"
+		],
+		"ja": [
+			"japoński",
+			"Japonia"
+		],
+		"ko": [
+			"koreański",
+			"Korea Południowa"
+		],
+		"vi": [
+			"wietnamski",
+			"Wietnam"
+		]
+	},
+	"cs": {
+		"ru": [
+			"ruština",
+			"Rusko"
+		],
+		"uk": [
+			"ukrajinština",
+			"Ukrajina"
+		],
+		"be": [
+			"běloruština",
+			"Bělorusko"
+		],
+		"en": [
+			"angličtina (USA)",
+			"Spojené státy"
+		],
+		"en-gb": [
+			"angličtina (Velká Británie)",
+			"Spojené království"
+		],
+		"en-au": [
+			"angličtina (Austrálie)",
+			"Austrálie"
+		],
+		"kk": [
+			"kazaština",
+			"Kazachstán"
+		],
+		"tr": [
+			"turečtina",
+			"Turecko"
+		],
+		"de": [
+			"němčina",
+			"Německo"
+		],
+		"nl": [
+			"nizozemština",
+			"Nizozemsko"
+		],
+		"tt": [
+			"tatarština",
+			"Rusko"
+		],
+		"it": [
+			"italština",
+			"Itálie"
+		],
+		"fr": [
+			"francouzština",
+			"Francie"
+		],
+		"es": [
+			"španělština",
+			"Španělsko"
+		],
+		"pt": [
+			"portugalština (Brazílie)",
+			"Brazílie"
+		],
+		"pl": [
+			"polština",
+			"Polsko"
+		],
+		"cs": [
+			"čeština",
+			"Česko"
+		],
+		"hu": [
+			"maďarština",
+			"Maďarsko"
+		],
+		"lv": [
+			"lotyština",
+			"Lotyšsko"
+		],
+		"sv": [
+			"švédština",
+			"Švédsko"
+		],
+		"zh": [
+			"čínština (zjednodušená)",
+			"Čína"
+		],
+		"zh-tw": [
+			"čínština (tradiční)",
+			"Tchaj-wan"
+		],
+		"ja": [
+			"japonština",
+			"Japonsko"
+		],
+		"ko": [
+			"korejština",
+			"Jižní Korea"
+		],
+		"vi": [
+			"vietnamština",
+			"Vietnam"
+		]
+	},
+	"hu": {
+		"ru": [
+			"orosz",
+			"Oroszország"
+		],
+		"uk": [
+			"ukrán",
+			"Ukrajna"
+		],
+		"be": [
+			"belarusz",
+			"Belarusz"
+		],
+		"en": [
+			"amerikai angol",
+			"Egyesült Államok"
+		],
+		"en-gb": [
+			"brit angol",
+			"Egyesült Királyság"
+		],
+		"en-au": [
+			"ausztrál angol",
+			"Ausztrália"
+		],
+		"kk": [
+			"kazah",
+			"Kazahsztán"
+		],
+		"tr": [
+			"török",
+			"Törökország"
+		],
+		"de": [
+			"német",
+			"Németország"
+		],
+		"nl": [
+			"holland",
+			"Hollandia"
+		],
+		"tt": [
+			"tatár",
+			"Oroszország"
+		],
+		"it": [
+			"olasz",
+			"Olaszország"
+		],
+		"fr": [
+			"francia",
+			"Franciaország"
+		],
+		"es": [
+			"spanyol",
+			"Spanyolország"
+		],
+		"pt": [
+			"brazíliai portugál",
+			"Brazília"
+		],
+		"pl": [
+			"lengyel",
+			"Lengyelország"
+		],
+		"cs": [
+			"cseh",
+			"Csehország"
+		],
+		"hu": [
+			"magyar",
+			"Magyarország"
+		],
+		"lv": [
+			"lett",
+			"Lettország"
+		],
+		"sv": [
+			"svéd",
+			"Svédország"
+		],
+		"zh": [
+			"egyszerűsített kínai",
+			"Kína"
+		],
+		"zh-tw": [
+			"hagyományos kínai",
+			"Tajvan"
+		],
+		"ja": [
+			"japán",
+			"Japán"
+		],
+		"ko": [
+			"koreai",
+			"Dél-Korea"
+		],
+		"vi": [
+			"vietnámi",
+			"Vietnám"
+		]
+	},
+	"lv": {
+		"ru": [
+			"krievu",
+			"Krievija"
+		],
+		"uk": [
+			"ukraiņu",
+			"Ukraina"
+		],
+		"be": [
+			"baltkrievu",
+			"Baltkrievija"
+		],
+		"en": [
+			"angļu (Amerikas Savienotās Valstis)",
+			"Amerikas Savienotās Valstis"
+		],
+		"en-gb": [
+			"angļu (Lielbritānija)",
+			"Apvienotā Karaliste"
+		],
+		"en-au": [
+			"angļu (Austrālija)",
+			"Austrālija"
+		],
+		"kk": [
+			"kazahu",
+			"Kazahstāna"
+		],
+		"tr": [
+			"turku",
+			"Turcija"
+		],
+		"de": [
+			"vācu",
+			"Vācija"
+		],
+		"nl": [
+			"holandiešu",
+			"Nīderlande"
+		],
+		"tt": [
+			"tatāru",
+			"Krievija"
+		],
+		"it": [
+			"itāļu",
+			"Itālija"
+		],
+		"fr": [
+			"franču",
+			"Francija"
+		],
+		"es": [
+			"spāņu",
+			"Spānija"
+		],
+		"pt": [
+			"portugāļu (Brazīlija)",
+			"Brazīlija"
+		],
+		"pl": [
+			"poļu",
+			"Polija"
+		],
+		"cs": [
+			"čehu",
+			"Čehija"
+		],
+		"hu": [
+			"ungāru",
+			"Ungārija"
+		],
+		"lv": [
+			"latviešu",
+			"Latvija"
+		],
+		"sv": [
+			"zviedru",
+			"Zviedrija"
+		],
+		"zh": [
+			"ķīniešu vienkāršotā",
+			"Ķīna"
+		],
+		"zh-tw": [
+			"ķīniešu tradicionālā",
+			"Taivāna"
+		],
+		"ja": [
+			"japāņu",
+			"Japāna"
+		],
+		"ko": [
+			"korejiešu",
+			"Dienvidkoreja"
+		],
+		"vi": [
+			"vjetnamiešu",
+			"Vjetnama"
+		]
+	},
+	"sv": {
+		"ru": [
+			"ryska",
+			"Ryssland"
+		],
+		"uk": [
+			"ukrainska",
+			"Ukraina"
+		],
+		"be": [
+			"belarusiska",
+			"Belarus"
+		],
+		"en": [
+			"amerikansk engelska",
+			"USA"
+		],
+		"en-gb": [
+			"brittisk engelska",
+			"Storbritannien"
+		],
+		"en-au": [
+			"australisk engelska",
+			"Australien"
+		],
+		"kk": [
+			"kazakiska",
+			"Kazakstan"
+		],
+		"tr": [
+			"turkiska",
+			"Turkiet"
+		],
+		"de": [
+			"tyska",
+			"Tyskland"
+		],
+		"nl": [
+			"nederländska",
+			"Nederländerna"
+		],
+		"tt": [
+			"tatariska",
+			"Ryssland"
+		],
+		"it": [
+			"italienska",
+			"Italien"
+		],
+		"fr": [
+			"franska",
+			"Frankrike"
+		],
+		"es": [
+			"spanska",
+			"Spanien"
+		],
+		"pt": [
+			"brasiliansk portugisiska",
+			"Brasilien"
+		],
+		"pl": [
+			"polska",
+			"Polen"
+		],
+		"cs": [
+			"tjeckiska",
+			"Tjeckien"
+		],
+		"hu": [
+			"ungerska",
+			"Ungern"
+		],
+		"lv": [
+			"lettiska",
+			"Lettland"
+		],
+		"sv": [
+			"svenska",
+			"Sverige"
+		],
+		"zh": [
+			"förenklad kinesiska",
+			"Kina"
+		],
+		"zh-tw": [
+			"traditionell kinesiska",
+			"Taiwan"
+		],
+		"ja": [
+			"japanska",
+			"Japan"
+		],
+		"ko": [
+			"koreanska",
+			"Sydkorea"
+		],
+		"vi": [
+			"vietnamesiska",
+			"Vietnam"
+		]
+	},
+	"zh": {
+		"ru": [
+			"俄语",
+			"俄罗斯"
+		],
+		"uk": [
+			"乌克兰语",
+			"乌克兰"
+		],
+		"be": [
+			"白俄罗斯语",
+			"白俄罗斯"
+		],
+		"en": [
+			"美国英语",
+			"美国"
+		],
+		"en-gb": [
+			"英国英语",
+			"英国"
+		],
+		"en-au": [
+			"澳大利亚英语",
+			"澳大利亚"
+		],
+		"kk": [
+			"哈萨克语",
+			"哈萨克斯坦"
+		],
+		"tr": [
+			"土耳其语",
+			"土耳其"
+		],
+		"de": [
+			"德语",
+			"德国"
+		],
+		"nl": [
+			"荷兰语",
+			"荷兰"
+		],
+		"tt": [
+			"鞑靼语",
+			"俄罗斯"
+		],
+		"it": [
+			"意大利语",
+			"意大利"
+		],
+		"fr": [
+			"法语",
+			"法国"
+		],
+		"es": [
+			"西班牙语",
+			"西班牙"
+		],
+		"pt": [
+			"巴西葡萄牙语",
+			"巴西"
+		],
+		"pl": [
+			"波兰语",
+			"波兰"
+		],
+		"cs": [
+			"捷克语",
+			"捷克"
+		],
+		"hu": [
+			"匈牙利语",
+			"匈牙利"
+		],
+		"lv": [
+			"拉脱维亚语",
+			"拉脱维亚"
+		],
+		"sv": [
+			"瑞典语",
+			"瑞典"
+		],
+		"zh": [
+			"简体中文",
+			"中国"
+		],
+		"zh-tw": [
+			"繁体中文",
+			"台湾"
+		],
+		"ja": [
+			"日语",
+			"日本"
+		],
+		"ko": [
+			"韩语",
+			"韩国"
+		],
+		"vi": [
+			"越南语",
+			"越南"
+		]
+	},
+	"zh-tw": {
+		"ru": [
+			"俄文",
+			"俄羅斯"
+		],
+		"uk": [
+			"烏克蘭文",
+			"烏克蘭"
+		],
+		"be": [
+			"白俄羅斯文",
+			"白俄羅斯"
+		],
+		"en": [
+			"英文（美國）",
+			"美國"
+		],
+		"en-gb": [
+			"英文（英國）",
+			"英國"
+		],
+		"en-au": [
+			"英文（澳洲）",
+			"澳洲"
+		],
+		"kk": [
+			"哈薩克文",
+			"哈薩克"
+		],
+		"tr": [
+			"土耳其文",
+			"土耳其"
+		],
+		"de": [
+			"德文",
+			"德國"
+		],
+		"nl": [
+			"荷蘭文",
+			"荷蘭"
+		],
+		"tt": [
+			"韃靼文",
+			"俄羅斯"
+		],
+		"it": [
+			"義大利文",
+			"義大利"
+		],
+		"fr": [
+			"法文",
+			"法國"
+		],
+		"es": [
+			"西班牙文",
+			"西班牙"
+		],
+		"pt": [
+			"葡萄牙文（巴西）",
+			"巴西"
+		],
+		"pl": [
+			"波蘭文",
+			"波蘭"
+		],
+		"cs": [
+			"捷克文",
+			"捷克"
+		],
+		"hu": [
+			"匈牙利文",
+			"匈牙利"
+		],
+		"lv": [
+			"拉脫維亞文",
+			"拉脫維亞"
+		],
+		"sv": [
+			"瑞典文",
+			"瑞典"
+		],
+		"zh": [
+			"簡體中文",
+			"中國"
+		],
+		"zh-tw": [
+			"繁體中文",
+			"台灣"
+		],
+		"ja": [
+			"日文",
+			"日本"
+		],
+		"ko": [
+			"韓文",
+			"南韓"
+		],
+		"vi": [
+			"越南文",
+			"越南"
+		]
+	},
+	"ja": {
+		"ru": [
+			"ロシア語",
+			"ロシア"
+		],
+		"uk": [
+			"ウクライナ語",
+			"ウクライナ"
+		],
+		"be": [
+			"ベラルーシ語",
+			"ベラルーシ"
+		],
+		"en": [
+			"アメリカ英語",
+			"アメリカ合衆国"
+		],
+		"en-gb": [
+			"イギリス英語",
+			"イギリス"
+		],
+		"en-au": [
+			"オーストラリア英語",
+			"オーストラリア"
+		],
+		"kk": [
+			"カザフ語",
+			"カザフスタン"
+		],
+		"tr": [
+			"トルコ語",
+			"トルコ"
+		],
+		"de": [
+			"ドイツ語",
+			"ドイツ"
+		],
+		"nl": [
+			"オランダ語",
+			"オランダ"
+		],
+		"tt": [
+			"タタール語",
+			"ロシア"
+		],
+		"it": [
+			"イタリア語",
+			"イタリア"
+		],
+		"fr": [
+			"フランス語",
+			"フランス"
+		],
+		"es": [
+			"スペイン語",
+			"スペイン"
+		],
+		"pt": [
+			"ポルトガル語 (ブラジル)",
+			"ブラジル"
+		],
+		"pl": [
+			"ポーランド語",
+			"ポーランド"
+		],
+		"cs": [
+			"チェコ語",
+			"チェコ"
+		],
+		"hu": [
+			"ハンガリー語",
+			"ハンガリー"
+		],
+		"lv": [
+			"ラトビア語",
+			"ラトビア"
+		],
+		"sv": [
+			"スウェーデン語",
+			"スウェーデン"
+		],
+		"zh": [
+			"簡体中国語",
+			"中国"
+		],
+		"zh-tw": [
+			"繁体中国語",
+			"台湾"
+		],
+		"ja": [
+			"日本語",
+			"日本"
+		],
+		"ko": [
+			"韓国語",
+			"韓国"
+		],
+		"vi": [
+			"ベトナム語",
+			"ベトナム"
+		]
+	},
+	"ko": {
+		"ru": [
+			"러시아어",
+			"러시아"
+		],
+		"uk": [
+			"우크라이나어",
+			"우크라이나"
+		],
+		"be": [
+			"벨라루스어",
+			"벨라루스"
+		],
+		"en": [
+			"영어(미국)",
+			"미국"
+		],
+		"en-gb": [
+			"영어(영국)",
+			"영국"
+		],
+		"en-au": [
+			"영어(오스트레일리아)",
+			"오스트레일리아"
+		],
+		"kk": [
+			"카자흐어",
+			"카자흐스탄"
+		],
+		"tr": [
+			"튀르키예어",
+			"튀르키예"
+		],
+		"de": [
+			"독일어",
+			"독일"
+		],
+		"nl": [
+			"네덜란드어",
+			"네덜란드"
+		],
+		"tt": [
+			"타타르어",
+			"러시아"
+		],
+		"it": [
+			"이탈리아어",
+			"이탈리아"
+		],
+		"fr": [
+			"프랑스어",
+			"프랑스"
+		],
+		"es": [
+			"스페인어",
+			"스페인"
+		],
+		"pt": [
+			"포르투갈어(브라질)",
+			"브라질"
+		],
+		"pl": [
+			"폴란드어",
+			"폴란드"
+		],
+		"cs": [
+			"체코어",
+			"체코"
+		],
+		"hu": [
+			"헝가리어",
+			"헝가리"
+		],
+		"lv": [
+			"라트비아어",
+			"라트비아"
+		],
+		"sv": [
+			"스웨덴어",
+			"스웨덴"
+		],
+		"zh": [
+			"중국어(간체)",
+			"중국"
+		],
+		"zh-tw": [
+			"중국어(번체)",
+			"대만"
+		],
+		"ja": [
+			"일본어",
+			"일본"
+		],
+		"ko": [
+			"한국어",
+			"대한민국"
+		],
+		"vi": [
+			"베트남어",
+			"베트남"
+		]
+	},
+	"vi": {
+		"ru": [
+			"Tiếng Nga",
+			"Nga"
+		],
+		"uk": [
+			"Tiếng Ukraina",
+			"Ukraina"
+		],
+		"be": [
+			"Tiếng Belarus",
+			"Belarus"
+		],
+		"en": [
+			"Tiếng Anh (Mỹ)",
+			"Hoa Kỳ"
+		],
+		"en-gb": [
+			"Tiếng Anh (Anh)",
+			"Vương quốc Anh"
+		],
+		"en-au": [
+			"Tiếng Anh (Úc)",
+			"Úc"
+		],
+		"kk": [
+			"Tiếng Kazakh",
+			"Kazakhstan"
+		],
+		"tr": [
+			"Tiếng Thổ Nhĩ Kỳ",
+			"Thổ Nhĩ Kỳ"
+		],
+		"de": [
+			"Tiếng Đức",
+			"Đức"
+		],
+		"nl": [
+			"Tiếng Hà Lan",
+			"Hà Lan"
+		],
+		"tt": [
+			"Tiếng Tatar",
+			"Nga"
+		],
+		"it": [
+			"Tiếng Italy",
+			"Italy"
+		],
+		"fr": [
+			"Tiếng Pháp",
+			"Pháp"
+		],
+		"es": [
+			"Tiếng Tây Ban Nha",
+			"Tây Ban Nha"
+		],
+		"pt": [
+			"Tiếng Bồ Đào Nha (Brazil)",
+			"Brazil"
+		],
+		"pl": [
+			"Tiếng Ba Lan",
+			"Ba Lan"
+		],
+		"cs": [
+			"Tiếng Séc",
+			"Séc"
+		],
+		"hu": [
+			"Tiếng Hungary",
+			"Hungary"
+		],
+		"lv": [
+			"Tiếng Latvia",
+			"Latvia"
+		],
+		"sv": [
+			"Tiếng Thụy Điển",
+			"Thụy Điển"
+		],
+		"zh": [
+			"Tiếng Trung (Giản thể)",
+			"Trung Quốc"
+		],
+		"zh-tw": [
+			"Tiếng Trung (Phồn thể)",
+			"Đài Loan"
+		],
+		"ja": [
+			"Tiếng Nhật",
+			"Nhật Bản"
+		],
+		"ko": [
+			"Tiếng Hàn",
+			"Hàn Quốc"
+		],
+		"vi": [
+			"Tiếng Việt",
+			"Việt Nam"
+		]
+	}
+}

@@ -7,7 +7,7 @@ pub struct Names(HashMap<String, String>);
 
 fn game_language(language: &str) -> &'static str {
     match language {
-        "ru" | "orv" => "ru_ru",
+        "ru" => "ru_ru",
         "de" => "de_de",
         "it" => "it_it",
         "fr" => "fr_fr",
@@ -21,6 +21,14 @@ fn game_language(language: &str) -> &'static str {
         "zh" => "zh_cn",
         "ja" => "ja_jp",
         "vi" => "vi_vn",
+        "kk" => "kk_kz",
+        "tr" => "tr_tr",
+        "ko" => "ko_kr",
+        "cs" => "cs_cz",
+        "hu" => "hu_hu",
+        "nl" => "nl_nl",
+        "tt" => "tt_ru",
+        "zh-Hant" => "zh_tw",
         _ => "en_us",
     }
 }

@@ -452,16 +452,10 @@
 							<WhileGamingPicker
 								value={o.window?.whileGaming ?? (o.window?.hideWhileGaming ? 'tray' : (home?.whileGaming ?? 'tray'))}
 								disabled={!o.window}
+								quits={o.window ? o.window.quitWhenGameClosed : !!home?.quitWhenGameClosed}
 								onchange={(v) => o.window && void override({ window: { ...o.window, whileGaming: v } })}
+								onquits={(v) => o.window && void override({ window: { ...o.window, quitWhenGameClosed: v } })}
 							/>
-							<Switch
-								checked={o.window ? o.window.quitWhenGameClosed : !!home?.quitWhenGameClosed}
-								disabled={!o.window}
-								onchange={(v) => o.window && void override({ window: { ...o.window, quitWhenGameClosed: v } })}
-								hint={t('settings.window.quitWithGameHint')}
-							>
-								{t('settings.window.quitWithGame')}
-							</Switch>
 						</OverrideBlock>
 					{:else if section === 'java'}
 						<section class="group">

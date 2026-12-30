@@ -37,10 +37,6 @@
 		transition: transform 0.25s ease;
 	}
 
-	.shot:hover img {
-		transform: scale(1.03);
-	}
-
 	.shot__title {
 		position: absolute;
 		right: 0;

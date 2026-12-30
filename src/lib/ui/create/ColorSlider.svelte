@@ -134,11 +134,6 @@
 		pointer-events: none;
 	}
 
-	.rail:hover .thumb,
-	.rail--drag .thumb {
-		transform: translate(-50%, -50%) scale(1.2);
-	}
-
 	.rail:focus-visible .thumb {
 		box-shadow:
 			0 0 0 2px #fff,

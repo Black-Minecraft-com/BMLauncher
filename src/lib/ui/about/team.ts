@@ -67,5 +67,6 @@ export const THANKS: readonly Thanks[] = [
 	{ id: 'svelte', name: 'Svelte', url: 'https://svelte.dev', group: 'build' },
 	{ id: 'skinview', name: 'skinview3d', url: 'https://github.com/bs-community/skinview3d', group: 'build' },
 	{ id: 'three', name: 'three.js', url: 'https://threejs.org', group: 'build' },
-	{ id: 'lucide', name: 'Lucide', url: 'https://lucide.dev', group: 'build' }
+	{ id: 'lucide', name: 'Lucide', url: 'https://lucide.dev', group: 'build' },
+	{ id: 'flags', name: 'flag-icons', url: 'https://flagicons.lipis.dev', group: 'build' }
 ];

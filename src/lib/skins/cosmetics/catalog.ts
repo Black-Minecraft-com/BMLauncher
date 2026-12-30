@@ -177,14 +177,22 @@ const MINECRAFT: Record<string, string> = {
 	pt: 'pt_br',
 	ru: 'ru_ru',
 	sv: 'sv_se',
-	vi: 'vi_vn'
+	vi: 'vi_vn',
+	kk: 'kk_kz',
+	tr: 'tr_tr',
+	ko: 'ko_kr',
+	cs: 'cs_cz',
+	'zh-Hant': 'zh_tw',
+	hu: 'hu_hu',
+	nl: 'nl_nl',
+	tt: 'tt_ru'
 };
 
 function named(name: Record<string, string>, key: string, id: string): string {
 	const own = MINECRAFT[i18n.locale];
 	if (own && name[own]) return name[own];
 	if (has(key)) return t(key);
-	return (i18n.locale === 'orv' ? name.ru_ru : undefined) ?? name.en_us ?? id;
+	return name.en_us ?? id;
 }
 
 export function dyeName(dye: Dye): string {

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.svelte.ts';
-	import LanguageChips from '#lib/ui/LanguageChips.svelte';
 	import SettingsGroup from '#lib/ui/settings/tabs/SettingsGroup.svelte';
+	import LanguageCards from './LanguageCards.svelte';
 </script>
 
 <SettingsGroup title={t('settings.languageTitle')}>
-	<div class="room"><LanguageChips /></div>
+	<div class="room"><LanguageCards /></div>
 </SettingsGroup>
 
 <style>

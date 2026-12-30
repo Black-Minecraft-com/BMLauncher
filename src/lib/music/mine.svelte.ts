@@ -1,10 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
+import { readFavourites, sameTune, withTune, type Favourite } from './favourites.ts';
 import { MOST_SONGS, readSong, type Song } from './songs.ts';
+import type { Tune } from './tunes.ts';
 
 const SONGS = 'bm-songs';
+const TUNES = 'bm-tunes';
 
 export type SongFile = { file: string; title: string };
-export type Piece = { id: string; title: string; song: Song | null };
+export type Piece = { id: string; title: string; song: Song | null; liked: Favourite | null };
 
 function saved(): Song[] {
 	try {
@@ -18,11 +21,13 @@ function saved(): Song[] {
 class Mine {
 	songs = $state.raw<readonly Song[]>(saved());
 	files = $state.raw<readonly SongFile[]>([]);
+	tunes = $state.raw<readonly Favourite[]>(readFavourites(globalThis.localStorage?.getItem(TUNES) ?? null));
 	#asked: Promise<void> | null = null;
 
 	readonly pieces = $derived<readonly Piece[]>([
-		...this.songs.map((song) => ({ id: song.id, title: song.name, song })),
-		...this.files.map(({ file, title }) => ({ id: file, title, song: null }))
+		...this.tunes.map((liked) => ({ id: liked.id, title: '', song: null, liked })),
+		...this.songs.map((song) => ({ id: song.id, title: song.name, song, liked: null })),
+		...this.files.map(({ file, title }) => ({ id: file, title, song: null, liked: null }))
 	]);
 
 	load(): Promise<void> {
@@ -49,12 +54,36 @@ class Mine {
 		return this.#write(old ? this.songs.map((s) => (s.id === id ? done : s)) : [...this.songs, done]) ? done : null;
 	}
 
+	liked(tune: Tune): Favourite | null {
+		return this.tunes.find((f) => sameTune(f.tune, tune)) ?? null;
+	}
+
+	like(tune: Tune): boolean {
+		const next = withTune(this.tunes, tune);
+		return !!next && this.#keepTunes(next);
+	}
+
+	unlike(tune: Tune) {
+		this.#keepTunes(this.tunes.filter((f) => !sameTune(f.tune, tune)));
+	}
+
 	async remove(piece: Piece) {
-		if (piece.song) this.#write(this.songs.filter((s) => s.id !== piece.id));
+		if (piece.liked) this.unlike(piece.liked.tune);
+		else if (piece.song) this.#write(this.songs.filter((s) => s.id !== piece.id));
 		else {
 			await invoke('songs_remove', { file: piece.id });
 			this.files = this.files.filter((f) => f.file !== piece.id);
 		}
+	}
+
+	#keepTunes(tunes: readonly Favourite[]): boolean {
+		try {
+			localStorage.setItem(TUNES, JSON.stringify(tunes));
+		} catch {
+			return false;
+		}
+		this.tunes = tunes;
+		return true;
 	}
 
 	#write(songs: readonly Song[]): boolean {

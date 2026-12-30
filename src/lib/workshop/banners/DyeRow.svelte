@@ -35,7 +35,7 @@
 	}
 
 	.dye:hover {
-		transform: translateY(-2px);
+		filter: brightness(1.12);
 	}
 
 	.dye--on {

@@ -1,15 +1,14 @@
-import { i18n, LOCALES, type Locale } from '#lib/i18n/index.svelte.ts';
+import { i18n, LOCALES, shownLocale, systemTags } from '#lib/i18n/index.svelte.ts';
 import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 
 type Prefs = { newGameLang: string | null; newGuiScale: number | null; skipWelcome: boolean };
 
-const gameLang = (l: { id: Locale; intl: string }) => (l.id === 'orv' ? 'rpr' : l.intl.toLowerCase().replace('-', '_'));
+const gameLang = (l: { intl: string }) => l.intl.toLowerCase().replace('-', '_');
 
 export const GAME_LANGS = LOCALES.map((l) => ({ value: gameLang(l), label: l.name }));
 
 export function tellLauncherLang() {
-	const now = LOCALES.find((l) => l.id === i18n.locale);
-	const langs = i18n.choice === 'auto' ? [...navigator.languages] : now ? [gameLang(now)] : [];
+	const langs = i18n.choice === 'auto' ? systemTags() : [gameLang(shownLocale())];
 	if (isTauriAvailable()) void invoke('transfer_set_launcher_lang', { langs }).catch(() => null);
 }
 
@@ -25,9 +24,10 @@ class NewLook {
 		if (!isTauriAvailable()) return;
 		const p = await invoke<Prefs>('transfer_prefs').catch(() => null);
 		if (p) {
-			this.lang = p.newGameLang ?? null;
+			this.lang = p.newGameLang === 'rpr' ? 'ru_ru' : (p.newGameLang ?? null);
 			this.scale = p.newGuiScale ?? null;
 			this.skipWelcome = p.skipWelcome !== false;
+			if (p.newGameLang === 'rpr') void this.save({});
 		}
 		this.ready = true;
 	}

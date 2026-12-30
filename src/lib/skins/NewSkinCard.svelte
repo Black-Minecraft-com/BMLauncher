@@ -132,11 +132,6 @@
 		pointer-events: none;
 	}
 
-	.two:hover,
-	.two--drag {
-		transform: translateY(-2px);
-	}
-
 	.two--draw {
 		--cut: 76%;
 	}

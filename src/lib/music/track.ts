@@ -20,10 +20,11 @@ export class Track {
 	#gone = false;
 	#failed = false;
 
-	constructor(ctx: AudioContext, out: AudioNode, bytes: ArrayBuffer, name: string) {
+	constructor(ctx: AudioContext, out: AudioNode, bytes: ArrayBuffer, name: string, speed = 1) {
 		this.#ctx = ctx;
 		this.#url = URL.createObjectURL(new Blob([bytes]));
 		this.#audio = new Audio(this.#url);
+		this.pace(speed);
 		this.#audio.onerror = () => (this.#failed = true);
 		this.#bus = ctx.createGain();
 		this.#bus.gain.value = LEVEL;
@@ -35,6 +36,12 @@ export class Track {
 
 	get failed(): boolean {
 		return this.#failed;
+	}
+
+	pace(speed: number) {
+		this.#audio.preservesPitch = true;
+		this.#audio.defaultPlaybackRate = speed;
+		this.#audio.playbackRate = speed;
 	}
 
 	fill() {

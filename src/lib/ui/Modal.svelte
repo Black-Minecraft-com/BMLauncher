@@ -239,7 +239,6 @@
 	}
 
 	.dialog__actions :global(.ui-btn:hover:not(:disabled)) {
-		transform: rotate(calc(var(--tilt) * -1)) translate(-1px, -1px);
 		box-shadow:
 			0 0 0 2px var(--ui-ink),
 			3px 3px 0 2px var(--ui-ink);

@@ -201,10 +201,6 @@
 		--icon-x: -2px;
 	}
 
-	.row:hover .row__icon {
-		transform: rotate(calc(var(--icon-tilt) * -1)) scale(1.06);
-	}
-
 	:global(:root.ui-straight) .row__icon {
 		transform: none;
 	}

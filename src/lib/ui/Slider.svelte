@@ -264,12 +264,6 @@
 			transform 0.12s ease;
 	}
 
-	.slider__hit:hover .slider__thumb,
-	.slider__hit:focus-visible .slider__thumb,
-	.slider--dragging .slider__thumb {
-		transform: translate(-50%, -50%) scale(1.15);
-	}
-
 	.slider__hit:focus-visible .slider__thumb {
 		box-shadow: 0 0 0 4px var(--ui-accent-tint);
 	}
@@ -311,11 +305,6 @@
 		width: 16px;
 		height: 16px;
 		border-width: 3px;
-	}
-
-	.slider--slim .slider__hit:is(:hover, :focus-visible) .slider__thumb,
-	.slider--slim.slider--dragging .slider__thumb {
-		transform: translate(-50%, -50%);
 	}
 
 	.slider--free {

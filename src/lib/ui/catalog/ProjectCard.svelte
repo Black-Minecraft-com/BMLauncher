@@ -314,10 +314,6 @@
 		transition: transform 0.3s ease;
 	}
 
-	.tile:hover .tile__preview img {
-		transform: scale(1.03);
-	}
-
 	.tile__preview .tile__preview-icon {
 		width: 72px;
 		height: 72px;

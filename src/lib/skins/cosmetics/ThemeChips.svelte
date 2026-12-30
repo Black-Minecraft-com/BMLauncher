@@ -74,7 +74,6 @@
 	.theme:hover {
 		background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 38%, var(--ui-surface)), color-mix(in srgb, var(--tint) 20%, var(--ui-surface)));
 		color: var(--ui-text-strong);
-		transform: translateY(-1px);
 	}
 
 	.theme--active,

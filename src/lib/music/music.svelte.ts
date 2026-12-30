@@ -4,27 +4,37 @@ import { onPlayStatsChanged } from '#lib/ui/launch.svelte.ts';
 import { windowAway } from '#lib/ui/windowAway.svelte.ts';
 import { voice } from '#lib/ui/worldcall/VoiceCall.svelte.ts';
 import { listenTo, onCheer } from './beat.ts';
+import { compose } from './compose.ts';
+import { Past, readTune } from './favourites.ts';
 import { GameWatch } from './gameWatch.ts';
 import { mine } from './mine.svelte.ts';
 import { moodAt } from './mood.ts';
 import { scoreOf, type Score } from './score.ts';
 import { MELODIC } from './noteBlocks.ts';
 import { drumNote, leadNote, songScore, type Drum, type Song } from './songs.ts';
-import { Synth, type Player } from './synth.ts';
+import type { Player } from './player.ts';
+import { readSpeed, USUAL } from './speed.ts';
+import { Synth } from './synth.ts';
 import { Track } from './track.ts';
-import { TUNES, type TuneId } from './tunes.ts';
+import { TUNES, type Tune, type TuneId } from './tunes.ts';
 
 const ON = 'bm-music';
 const VOLUME = 'bm-music-volume';
+const SPEED = 'bm-music-speed';
 const CHOICE = 'bm-music-mine';
+const LOOP = 'bm-music-loop';
+const LAST = 'bm-music-last';
 const START_VOLUME = 40;
 const AHEAD = 0.45;
+const AHEAD_AWAY = 3;
 const TICK = 120;
 const LOOK = 5000;
 const SKIP = 0.4;
 const CHEER_ROOT = 72;
 
-export type Playing = { id: string; tune: TuneId | null; title: string };
+export type Source = 'ours' | 'live' | 'mine';
+
+export type Playing = { id: string; tune: TuneId | null; title: string; live?: Tune };
 
 function keep(key: string, value: string | null) {
 	try {
@@ -40,10 +50,26 @@ function savedVolume(): number {
 	return saved >= 5 && saved <= 100 ? saved : START_VOLUME;
 }
 
+function savedSource(): Source {
+	const saved = globalThis.localStorage?.getItem(CHOICE);
+	return saved === '1' ? 'mine' : saved === 'live' ? 'live' : 'ours';
+}
+
+function savedLast(): Tune | null {
+	try {
+		return readTune(JSON.parse(globalThis.localStorage?.getItem(LAST) ?? 'null'));
+	} catch {
+		return null;
+	}
+}
+
 class Music {
 	on = $state(globalThis.localStorage?.getItem(ON) === '1');
 	volume = $state(savedVolume());
-	own = $state(globalThis.localStorage?.getItem(CHOICE) === '1');
+	speed = $state(readSpeed(globalThis.localStorage?.getItem(SPEED)));
+	source = $state(savedSource());
+	loop = $state(globalThis.localStorage?.getItem(LOOP) === '1');
+	earlier = $state(0);
 	now = $state.raw<Playing | null>(null);
 	#playing = $state(false);
 	#busy = $state(true);
@@ -59,6 +85,10 @@ class Music {
 	);
 	#next = Math.floor(Math.random() * TUNES.length);
 	#nextOwn = 0;
+	#again: ((after: number) => void) | null = null;
+	readonly #past = new Past();
+	#last: Tune | null = savedLast();
+	#waiting: Tune | null = this.#last?.drive ? this.#last : null;
 	#turn = 0;
 	#loading = false;
 	#learned = false;
@@ -85,24 +115,59 @@ class Music {
 		keep(VOLUME, String(value));
 	}
 
-	choose(own: boolean) {
-		if (this.own === own) return;
-		this.own = own;
-		keep(CHOICE, own ? '1' : null);
+	setSpeed(value: number) {
+		this.speed = value;
+		keep(SPEED, value === USUAL ? null : String(value));
+	}
+
+	#from(source: Source) {
+		this.source = source;
+		keep(CHOICE, source === 'mine' ? '1' : source === 'live' ? 'live' : null);
+	}
+
+	choose(source: Source) {
+		if (this.source === source) return;
+		this.#from(source);
 		this.skip();
+	}
+
+	next() {
+		if (this.source === 'live') this.#from('ours');
+		this.skip();
+	}
+
+	invent() {
+		this.#waiting = null;
+		this.#from('live');
+		this.skip();
+	}
+
+	back() {
+		const tune = this.#past.back(this.#last);
+		if (!tune) return;
+		this.earlier = this.#past.size;
+		this.#waiting = tune;
+		this.#last = null;
+		this.#from('live');
+		this.skip();
+	}
+
+	setLoop(on: boolean) {
+		this.loop = on;
+		keep(LOOP, on ? '1' : null);
 	}
 
 	play(id: string) {
 		const at = mine.pieces.findIndex((p) => p.id === id);
 		if (at < 0) return;
 		this.#nextOwn = at;
-		this.own = true;
-		keep(CHOICE, '1');
+		this.#from('mine');
 		this.set(true);
 		this.skip();
 	}
 
 	skip() {
+		this.#again = null;
 		this.#clear(SKIP);
 		if (this.#playing) this.#fill(SKIP);
 	}
@@ -163,15 +228,20 @@ class Music {
 		});
 		const stopEffects = $effect.root(() => {
 			$effect(() => {
-				const free = !windowAway.on && !this.#busy && !voice.current;
+				const free = !windowAway.hidden && !this.#busy && !voice.current;
 				if ((this.on || this.#trial) && free) this.#play();
 				else this.#stop();
 			});
 			$effect(() => this.#level(this.volume));
+			$effect(() => this.#pace(this.speed / 100));
 			$effect(() => {
-				if (windowAway.on || !(this.on || this.#trial)) return;
-				void this.#games.look();
-				const timer = setInterval(() => void this.#games.look(), LOOK);
+				if (windowAway.hidden || !(this.on || this.#trial)) return;
+				const look = () => {
+					void this.#games.look();
+					void windowAway.look();
+				};
+				look();
+				const timer = setInterval(look, LOOK);
 				return () => clearInterval(timer);
 			});
 		});
@@ -220,6 +290,10 @@ class Music {
 		if (this.#playing && this.#ctx && this.#synth) this.#synth.out.gain.setTargetAtTime((volume / 100) ** 2 * 1.15, this.#ctx.currentTime, 0.2);
 	}
 
+	#pace(speed: number) {
+		if (this.#ctx && !this.#trial) this.#player?.pace(speed, this.#ctx.currentTime);
+	}
+
 	#clear(after = 0) {
 		this.#turn++;
 		this.#loading = false;
@@ -232,25 +306,49 @@ class Music {
 		if (!ctx || !this.#synth) return;
 		if (this.#player?.finished(ctx.currentTime)) this.#clear();
 		if (!this.#player) this.#begin(after);
-		this.#player?.fill(ctx.currentTime, ctx.currentTime + AHEAD);
+		this.#player?.fill(ctx.currentTime, ctx.currentTime + (windowAway.on ? AHEAD_AWAY : AHEAD));
 	}
 
 	#begin(after: number) {
 		if (this.#loading) return;
 		if (this.#trial) return this.#score(this.#trial, { id: '', tune: null, title: this.#trial.name }, after);
-		if (this.own && mine.pieces.length) {
+		if (this.loop && this.#again) return this.#again(after);
+		if (this.source === 'mine' && mine.pieces.length) {
 			const piece = mine.pieces[this.#nextOwn++ % mine.pieces.length];
-			if (piece.song) void this.learn();
-			if (piece.song) return this.#score(songScore(piece.song), { id: piece.id, tune: null, title: piece.title }, after);
-			return void this.#file(piece.id, piece.title);
+			const { song, liked } = piece;
+			if (song) void this.learn();
+			return this.#start((at) => {
+				if (liked) this.#tune(liked.tune, liked.id, at);
+				else if (song) this.#score(songScore(song), { id: piece.id, tune: null, title: piece.title }, at);
+				else void this.#file(piece.id, piece.title);
+			}, after);
 		}
-		if (this.own) void mine.load();
-		const tune = TUNES[this.#next++ % TUNES.length];
-		this.#score(scoreOf(tune, moodAt(new Date())), { id: tune.id, tune: tune.id, title: '' }, after);
+		if (this.source === 'mine') void mine.load();
+		const tune = this.source === 'live' ? this.#invented() : TUNES[this.#next++ % TUNES.length];
+		this.#start((at) => this.#tune(tune, tune.id, at), after);
+	}
+
+	#invented(): Tune {
+		const tune = this.#waiting ?? compose(Math.floor(Math.random() * 2 ** 32));
+		if (this.#last && this.#last !== tune) this.#past.push(this.#last);
+		this.earlier = this.#past.size;
+		this.#waiting = null;
+		this.#last = tune;
+		keep(LAST, JSON.stringify(tune));
+		return tune;
+	}
+
+	#start(piece: (after: number) => void, after: number) {
+		this.#again = piece;
+		piece(after);
+	}
+
+	#tune(tune: Tune, id: string, after: number) {
+		this.#score(scoreOf(tune, moodAt(new Date())), { id, tune: tune.id, title: '', live: tune.id === 'live' ? tune : undefined }, after);
 	}
 
 	#score(score: Score, now: Playing, after: number) {
-		const player = this.#synth!.begin(score);
+		const player = this.#synth!.begin(score, this.#trial ? 1 : this.speed / 100);
 		player.start(this.#ctx!.currentTime + after);
 		this.#player = player;
 		this.now = now;
@@ -264,9 +362,10 @@ class Music {
 		this.#loading = false;
 		if (!bytes) {
 			mine.files = mine.files.filter((f) => f.file !== id);
+			this.#again = null;
 			return;
 		}
-		this.#player = new Track(this.#ctx!, this.#synth!.out, bytes, id);
+		this.#player = new Track(this.#ctx!, this.#synth!.out, bytes, id, this.speed / 100);
 		if (this.#playing) this.#player.go();
 		this.now = { id, tune: null, title };
 	}

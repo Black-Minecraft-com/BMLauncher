@@ -2,8 +2,21 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import type { WhileGaming } from '#lib/packages/home/domain/types.ts';
 	import Select from '#lib/ui/Select.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
 
-	let { value, disabled = false, onchange }: { value: WhileGaming; disabled?: boolean; onchange: (v: WhileGaming) => void } = $props();
+	let {
+		value,
+		quits,
+		disabled = false,
+		onchange,
+		onquits
+	}: { value: WhileGaming; quits: boolean; disabled?: boolean; onchange: (v: WhileGaming) => void; onquits: (v: boolean) => void } = $props();
+
+	const hint = $derived.by(() => {
+		if (value === 'close') return 'settings.window.whileCloseHint';
+		if (value === 'stay') return 'settings.window.whileStayHint';
+		return quits ? 'settings.window.whileQuitHint' : 'settings.window.whileHint';
+	});
 
 	const options = $derived([
 		{ value: 'tray' as const, label: t('settings.window.whileTray') },
@@ -18,8 +31,13 @@
 		{t('settings.window.while')}
 		<Select {value} label={t('settings.window.while')} {disabled} {options} {onchange} />
 	</div>
-	<p class="hint">{t(value === 'close' ? 'settings.window.whileCloseHint' : 'settings.window.whileHint')}</p>
+	<p class="hint">{t(hint)}</p>
 </div>
+{#if value !== 'close'}
+	<Switch checked={quits} {disabled} onchange={onquits} hint={t('settings.window.quitWithGameHint')}>
+		{t('settings.window.quitWithGame')}
+	</Switch>
+{/if}
 
 <style>
 	.while {

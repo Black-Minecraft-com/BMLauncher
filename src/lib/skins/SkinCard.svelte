@@ -139,7 +139,6 @@
 
 	.card:hover {
 		background: var(--ui-surface-hover);
-		transform: translateY(-2px);
 	}
 
 	.card--selected,

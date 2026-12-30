@@ -273,10 +273,6 @@
 		--icon-x: -2px;
 	}
 
-	.item:hover .item__icon {
-		transform: rotate(calc(var(--icon-tilt) * -1)) scale(1.06);
-	}
-
 	:global(:root.ui-straight) .item__icon {
 		transform: none;
 	}

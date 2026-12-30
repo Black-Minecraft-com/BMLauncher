@@ -99,7 +99,6 @@
 
 	.kind:hover {
 		color: var(--ui-text-strong);
-		transform: translateY(-2px);
 	}
 
 	.kind:focus-visible {

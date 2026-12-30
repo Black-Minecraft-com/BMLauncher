@@ -1,6 +1,6 @@
 export type Section = { chords: readonly number[]; lead: readonly string[] };
-export type TuneId = 'meadow' | 'cave' | 'cart' | 'sunset' | 'snow' | 'rain' | 'lava' | 'stars';
-export type Tune = { id: TuneId; bpm: number; root: number; scale: readonly number[]; swing: number; duty: number; a: Section; b: Section };
+export type TuneId = 'meadow' | 'cave' | 'cart' | 'sunset' | 'snow' | 'rain' | 'lava' | 'stars' | 'live';
+export type Tune = { id: TuneId; bpm: number; root: number; scale: readonly number[]; swing: number; duty: number; arp?: readonly number[]; drive?: true; a: Section; b: Section };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MINOR = [0, 2, 3, 5, 7, 8, 10];

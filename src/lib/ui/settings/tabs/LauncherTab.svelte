@@ -12,7 +12,7 @@
 
 {#if sec === 'window'}
 	<WindowSection {settings} {home} />
-	<LogEditorSection />
+	<LogEditorSection {settings} {home} />
 {:else if sec === 'updates'}
 	<UpdateSettings />
 {:else if sec === 'discord'}

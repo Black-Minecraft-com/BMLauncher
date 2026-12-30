@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bugLink, COSMETICS, formLink, FORMS, OUR_GITHUB, SECURITY } from './reportLink.ts';
+import { bugLink, COSMETICS, formLink, FORMS, languageLink, OUR_GITHUB, SECURITY } from './reportLink.ts';
 
 const form = readFileSync(new URL('../../../../.github/ISSUE_TEMPLATE/1-bug.yml', import.meta.url), 'utf8');
 
@@ -18,6 +18,15 @@ test('every card opens a form that exists', () => {
 		const file = new URL(formLink(form)).searchParams.get('template');
 		assert.ok(existsSync(new URL(`../../../../.github/ISSUE_TEMPLATE/${file}`, import.meta.url)), form);
 	}
+});
+
+test('a missing language is named in the form, a known one is not', () => {
+	const form = readFileSync(new URL('../../../../.github/ISSUE_TEMPLATE/5-language.yml', import.meta.url), 'utf8');
+	assert.match(form, /^    id: language$/m);
+	const asked = (tags: string[]) => new URL(languageLink(tags, ['ru', 'en'])).searchParams.get('language');
+	assert.equal(asked(['tr-TR', 'en-US']), 'Turkish');
+	assert.equal(asked(['ru-RU', 'en']), null);
+	assert.equal(asked([]), null);
 });
 
 test('every filled field exists in the form', () => {

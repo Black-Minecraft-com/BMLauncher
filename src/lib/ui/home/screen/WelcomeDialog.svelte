@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { flagSrc } from '#lib/i18n/flags.ts';
-	import { i18n, LOCALES, t } from '#lib/i18n/index.svelte.ts';
+	import { i18n, shownLocale, t } from '#lib/i18n/index.svelte.ts';
 	import LanguageChips from '#lib/ui/LanguageChips.svelte';
 	import Modal from '#lib/ui/Modal.svelte';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
@@ -17,8 +17,8 @@
 	let discord = $state(true);
 	let links = $state(true);
 
-	const language = $derived(LOCALES.find((l) => l.id === i18n.locale));
-	const flag = $derived(flagSrc(i18n.locale));
+	const language = $derived(shownLocale());
+	const flag = $derived(flagSrc(i18n.shown));
 	const asksLinks = $derived(solo.state?.links === 'ask');
 
 	onMount(() => void solo.load());
@@ -35,7 +35,7 @@
 		<div class="language">
 			<span class="language__now">
 				{#if flag}<img src={flag} alt="" aria-hidden="true" />{/if}
-				{language?.name}
+				{language.name}
 			</span>
 			<button type="button" class="ui-btn language__change" aria-expanded={picking} onclick={() => (picking = !picking)}>
 				<Globe size={15} />
