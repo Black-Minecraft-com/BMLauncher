@@ -89,3 +89,8 @@ playwright-report/
 !/static/skins/slim/claw.png
 !/static/skins/slim/scratch.png
 /static/sounds/kitten-purr.mp3
+!/docs/
+/docs/*
+!/docs/ru/
+!/docs/en/
+!/docs/images/
