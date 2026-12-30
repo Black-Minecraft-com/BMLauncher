@@ -1,72 +1,121 @@
-<p align="center"><img src="static/logo.png" width="128" alt="BM Launcher"></p>
+<p align="center"><img src="static/logo.png" width="128" alt="BM Launcher logo: a grass block with claw marks"></p>
 
-# BM Launcher
+<h1 align="center">BM Launcher: a free Minecraft launcher</h1>
 
-Лаунчер Minecraft на Rust для Windows, Linux и macOS. Скачать готовый: [playbm.app](https://playbm.app)
+<p align="center"><b>Any version, mods, modpacks, skins and cosmetics. All of it is free, and we mean all.</b><br>
+Windows, Linux and macOS. No ads, no subscriptions, no bundled programs.</p>
 
-[English below](#english)
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
-## Весь код здесь
+<p align="center"><b>Download for free:</b></p>
 
-Лаунчер работает с твоими мирами и аккаунтом, поэтому его код можно прочитать самому.
+<p align="center">
+<a href="https://playbm.app/install/windows"><img src="docs/images/windows.svg" height="70" alt="Download for Windows"></a>
+<a href="https://playbm.app/install/linux"><img src="docs/images/linux.svg" height="70" alt="Download for Linux"></a>
+<a href="https://playbm.app/install/mac"><img src="docs/images/mac.svg" height="70" alt="Download for macOS"></a>
+</p>
 
-| Вопрос | Ответ | Где смотреть |
-|---|---|---|
-| Как входит в Microsoft | Через страницу Microsoft в браузере, пароль лаунчер не видит | [msa.rs](src-tauri/src/launcher/msa.rs) |
-| Где лежат входы в аккаунты | На твоём компьютере | [account_store.rs](src-tauri/src/launcher/account_store.rs) |
-| Можно ли играть по нику | Да, без входа в Microsoft. На серверы с проверкой лицензии с таким ником не пустит | [accounts.rs](src-tauri/src/launcher/commands/accounts.rs) |
-| Как проверяется мод косметики | По подписи и контрольной сумме перед запуском игры | [cosmetics_mod.rs](src-tauri/src/launcher/cosmetics_mod.rs) |
+<p align="center">
+<a href="https://github.com/Black-Minecraft-com/BMLauncher/releases/latest"><img src="https://img.shields.io/github/v/release/Black-Minecraft-com/BMLauncher?label=version&color=ef7fae" alt="Latest version"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/Black-Minecraft-com/BMLauncher?color=3fb464" alt="Code licence"></a>
+</p>
 
-Мод косметики лежит отдельно: [BM-Cosmetics](https://github.com/Black-Minecraft-com/BM-Cosmetics)
+<p align="center"><img src="docs/images/en/home.webp" width="900" alt="BM Launcher home screen: recent instances and the Play button"></p>
 
-## Вопросы, баги, идеи
+Hi! This is BM Launcher, a launcher for Minecraft: Java Edition made by players for players. Download it, pick a version, press Play. It installs Java, the mod loader and everything else itself. And if something breaks, Pixel the cat reads the log and tells you how to fix it.
 
-[Написать нам](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose): выбери, что у тебя, и заполни пару полей.
+## Free. Completely
 
-## Собрать самому
+- **No paid features.** Cosmetics, world copies, calls and playing with a friend are all open from the start.
+- **No ads.** Not in the launcher and not in the installer. No bundled programs either.
+- **No surprise servers.** We add nothing to your server list.
 
-Нужны Node.js, Rust и [то, что просит Tauri](https://tauri.app/start/prerequisites/).
+If someone asks for money for BM Launcher, it is not us.
 
-| Что | Команда |
+## Safe for kids
+
+Make a desktop shortcut for your child, and you set the rules:
+
+- **Time.** Choose how many minutes a day they can play. When time is up, the world is saved and the game closes.
+- **No servers.** If they try to join a server, the game closes.
+- **One world only.** The shortcut opens it right away, and other worlds are out of reach.
+- **A world copy before each game.** The house burned down? Bring it back.
+- **A question at the door.** Opening the launcher itself takes solving a multiplication. Seconds for an adult, a wall for a little one.
+
+![A shortcut for a child: time, multiplayer, one world and copies](docs/images/en/kids.webp)
+
+The launcher has no text chat and no purchases. [Page for parents](docs/en/kids.md)
+
+## Your worlds will not get lost
+
+Every instance has its own folder, so versions and mods do not get mixed up. Turn on copies, and after each game your worlds go to your cloud, your server or another drive. A creeper blew up the house? Restore a copy, and you keep the current world too.
+
+## What is yours stays yours
+
+- **The launcher does not see your Microsoft password.** You enter it on Microsoft's site, in your own browser.
+- **Sign-in keys stay on your computer.** They are not sent to us.
+- **Crash logs do not go anywhere by themselves.** Only you can send one.
+- **Statistics are anonymous, and you can turn them off.** What else is sent and how to turn it off is written plainly [on one page](docs/en/privacy.md).
+
+## Protected from tampering
+
+- Every update has a digital signature. The launcher will not install a foreign or changed file.
+- Java and mods from the catalogues are compared with a checksum when the file has one. If it does not match, the file does not get into the game.
+- You can lock a finished instance so that nobody removes its mods by accident.
+
+## Freedom
+
+- Sign in with Microsoft or Ely.by, or just play with a nickname.
+- Install mods for Fabric, Forge, NeoForge and Quilt from Modrinth and CurseForge, or add your own files.
+- Bring your instances from another launcher. The originals stay where they are.
+- Change the theme, background, colour and menu, move everything to another drive, or carry the launcher on a USB stick.
+
+## What else is inside
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/en/cosmetics.webp" alt="Cosmetics editor with wings, hats and tails"><br><b>Cosmetics.</b> Wings, hats, tails, pets and capes. Everyone who also has BM Launcher can see them.</td>
+<td width="50%"><img src="docs/images/en/workshop.webp" alt="Workshop with banners, coloured text, recipes and gear"><br><b>Workshop.</b> Make banners, recipes, gear, paintings and skins with your mouse, with no commands to memorise.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/en/crash.webp" alt="Pixel explains which mod is missing"><br><b>Crash repair.</b> Pixel finds the cause in the log and offers a button to fix it.</td>
+<td width="50%"><img src="docs/images/en/friend.webp" alt="Window for inviting a friend to a world"><br><b>Playing with a friend.</b> Send a link, and your friend is in your world. You do not need a server.</td>
+</tr>
+</table>
+
+[All features](docs/en/features.md)
+
+## All the code is here
+
+The launcher works with your worlds and your account, so you can read its code yourself. Here is where to look:
+
+| What to check | File |
 |---|---|
-| Поставить зависимости | `npm ci` |
-| Скачать стандартные скины с сервера Mojang | `node scripts/default-skins.mjs` |
-| Запустить на Windows | `npm run tauri:dev:win` |
-| Запустить на Linux и macOS | `npm run tauri:dev` |
-| Собрать программу без установщика | `npx tauri build --no-bundle` |
-| Проверки интерфейса | `npm run check` и `npm test` |
-| Проверки ядра (без ключа CurseForge одна, `key_is_built_in`, не пройдёт) | `cargo test` в папке `src-tauri` |
+| How it signs in to Microsoft | [msa.rs](src-tauri/src/launcher/msa.rs) |
+| Where account keys are kept | [account_store.rs](src-tauri/src/launcher/account_store.rs) |
+| What is in the anonymous statistics | [pulse.rs](src-tauri/src/launcher/pulse.rs) |
+| What other BM Launcher players can see | [wearer.rs](src-tauri/src/launcher/wearer.rs) |
+| How updates are checked | [self_update.rs](src-tauri/src/launcher/self_update.rs) |
+| How the kids mode works | [kid_guard.rs](src-tauri/src/launcher/kid_guard.rs) |
+| How world copies are made | [world_cloud](src-tauri/src/launcher/world_cloud) |
 
-Чего нет в репозитории: стандартных скинов, они принадлежат Mojang, звука мурчания Пикселя и ключей. Без ключей не работают CurseForge и облачные диски, остальное работает. Свои ключи задаются при сборке: `BM_CURSEFORGE_KEY`, `BM_GOOGLE_CLIENT_ID`, `BM_GOOGLE_CLIENT_SECRET`, `BM_DROPBOX_CLIENT_ID`, `BM_YANDEX_CLIENT_ID`.
+The cosmetics mod has its own repository: [BM Cosmetics](https://github.com/Black-Minecraft-com/BM-Cosmetics). GitHub builds the downloads [right from this code](.github/workflows).
 
-## Права
+## Read more
 
-Код под лицензией [GPL-3.0](LICENSE): его можно брать и менять, но свою версию тоже нужно открыть. Анимации из Modrinth описаны в [NOTICE.md](src/lib/skins/modrinth/NOTICE.md), флаги взяты из [flag-icons](src/lib/i18n/flags/LICENSE-flag-icons).
+- [Features](docs/en/features.md)
+- [For parents](docs/en/kids.md)
+- [Privacy and security](docs/en/privacy.md)
+- [Where files come from](docs/en/files.md)
+- [Questions and problems](docs/en/help.md)
+- [Rights to the code and art](docs/en/rights.md)
 
-Лицензия не распространяется на название BM Launcher, логотип, Пикселя, скины «Коготь» и «Царапка», фотографии команды и рисунки косметики. Для своей версии возьми другое имя, другой логотип и свой ID приложения Microsoft (`BLAU_MSA_CLIENT_ID`).
+## Found a bug or have an idea?
 
-BM Launcher не связан с Mojang и Microsoft. Minecraft принадлежит Mojang.
+[Write to us](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose): choose a topic and fill in a few fields. News and chat are on [Telegram](https://t.me/blackmcom), mostly in Russian.
 
-## Откуда файлы
+## Rights
 
-Файлы для Windows, Linux и macOS собирает GitHub прямо из этого кода, [вот как](.github/workflows). Лежат они в [релизах](https://github.com/Black-Minecraft-com/BMLauncher/releases). Цифровой подписи у установщика для Windows пока нет, поэтому Windows может предупредить при запуске.
+The code is under [GPL-3.0](LICENSE). It does not cover the BM Launcher name, the logo, Pixel or our art: you may not sell them or take them for yourself without permission. [More about rights](docs/en/rights.md).
 
-## English
-
-A Minecraft launcher written in Rust for Windows, Linux and macOS. Get the ready build at [playbm.app](https://playbm.app).
-
-All of the launcher’s code is here. Microsoft sign-in happens on Microsoft’s own page in your browser, so the launcher never sees that password. You can also play with just a nickname, without signing in to Microsoft; servers that check the licence will not let such a player in.
-
-To build it: `npm ci`, then `node scripts/default-skins.mjs` (downloads the default skins from Mojang), then `npx tauri build --no-bundle`. The default skins, Pixel’s purring sound and our service keys are not in the repository. Without the keys, CurseForge and cloud drives do not work.
-
-The code is under [GPL-3.0](LICENSE). The licence does not cover the BM Launcher name, the logo, Pixel, the “Claw” and “Scratch” skins, the team photos or the cosmetics art. A fork needs its own name, logo and Microsoft app ID (`BLAU_MSA_CLIENT_ID`).
-
-BM Launcher is not affiliated with Mojang or Microsoft. Minecraft belongs to Mojang.
-
-**Questions, bugs, ideas:** [write to us](https://github.com/Black-Minecraft-com/BMLauncher/issues/new/choose).
-
-## Where the files come from
-
-Windows, Linux and macOS files are built by GitHub Actions from this repository, see [the workflows](.github/workflows). Files for download are in [Releases](https://github.com/Black-Minecraft-com/BMLauncher/releases). The Windows installer has no digital signature yet, so Windows may show a warning when you start it.
-
-Privacy policy: [playbm.app/privacy](https://playbm.app/privacy)
+BM Launcher is not an official Minecraft product and is not affiliated with Mojang or Microsoft.
