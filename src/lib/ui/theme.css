@@ -1,15 +1,15 @@
 :root,
 :root[data-theme='dark'] {
 	color-scheme: dark;
-	--ui-bg: #121317;
-	--ui-rail: #0d0e11;
-	--ui-surface: #1b1c22;
-	--ui-surface-hover: #23242c;
-	--ui-line: #2a2b34;
+	--ui-bg: #17181a;
+	--ui-rail: #212226;
+	--ui-surface: #2b2c31;
+	--ui-surface-hover: #36373d;
+	--ui-line: #3e4046;
 	--ui-text: #ececf0;
 	--ui-text-strong: #ffffff;
-	--ui-text-soft: #b4b0bb;
-	--ui-text-muted: #7f7b88;
+	--ui-text-soft: #c0c1c6;
+	--ui-text-muted: #989aa2;
 	--ui-accent-rgb: var(--pal-rgb, 236 127 171);
 	--ui-accent: var(--pal-dark, #ec7fab);
 	--ui-accent-hover: var(--pal-dark-hover, #f08fbb);
@@ -19,17 +19,17 @@
 	--ui-danger: #ff6b6b;
 	--ui-pixel-bg: #3a2733;
 	--ui-pixel-fg: #f2c98a;
-	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 15%, #18151c);
+	--ui-pixel-card: color-mix(in srgb, var(--ui-accent) 15%, var(--ui-surface));
 	--ui-head: 'M PLUS Rounded 1c', 'Onest', system-ui, sans-serif;
-	--ui-ink: #07070a;
+	--ui-ink: #0a0a0b;
 	--ui-sticker: 0 0 0 2.5px var(--ui-ink), 4px 4px 0 2.5px var(--ui-ink);
 	--ui-sticker-small: 0 0 0 2px var(--ui-ink), 2px 2px 0 2px var(--ui-ink);
 	--ui-radius: 14px;
 	--ui-radius-lg: 18px;
 	--ui-titlebar: 50px;
 	--ui-sidebar: 184px;
-	--ui-field: #08090b;
-	--ui-chip: #2a2b34;
+	--ui-field: #101113;
+	--ui-chip: #3a3b41;
 	--ui-glass: 0 0 0 0 transparent;
 	--ui-btn-glass: 0 0 0 0 transparent;
 	--ui-icon-glass: 0 0 0 0 transparent;
@@ -37,6 +37,32 @@
 	--ui-field-shadow: 0 0 0 0 transparent;
 	--ui-zone-shadow: 0 0 0 0 transparent;
 	--ui-pop-shadow: 0 0 26px rgb(0 0 0 / 0.6), 6px 6px 0 rgb(10 4 8 / 0.6);
+}
+
+:root[data-fur='obsidian']:not([data-theme='light']) {
+	--ui-bg: #000000;
+	--ui-rail: #0f0f11;
+	--ui-surface: #17171a;
+	--ui-surface-hover: #222226;
+	--ui-line: #2a2a2f;
+	--ui-chip: #29292e;
+	--ui-field: #0c0c0e;
+	--ui-ink: #000000;
+	--ui-text-soft: #b6b6bd;
+	--ui-text-muted: #85858e;
+}
+
+:root[data-fur='sculk']:not([data-theme='light']) {
+	--ui-bg: #0c1719;
+	--ui-rail: #071012;
+	--ui-surface: #15262a;
+	--ui-surface-hover: #1d3338;
+	--ui-line: #264046;
+	--ui-chip: #213a40;
+	--ui-field: #050c0e;
+	--ui-ink: #020708;
+	--ui-text-soft: #adc2c5;
+	--ui-text-muted: #7a9296;
 }
 
 :root[data-theme='light'] {

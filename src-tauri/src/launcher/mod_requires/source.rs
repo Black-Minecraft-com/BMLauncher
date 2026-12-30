@@ -2,10 +2,13 @@ use std::future::Future;
 use std::time::Duration;
 
 use serde_json::Value;
+use sha1::{Digest, Sha1};
 
 use crate::launcher::content::{self, InstanceTarget};
+use crate::launcher::curseforge::lookup::Named;
 
 const ANSWER_LIMIT: Duration = Duration::from_secs(45);
+const PEOPLE: usize = 3;
 const NOT_THERE: &str = "Не найдено на Modrinth";
 
 #[derive(Clone, Debug, Default)]
@@ -39,12 +42,28 @@ impl Release {
     }
 }
 
+pub(crate) struct JarPrint {
+    pub(super) sha1: String,
+    pub(super) bytes: Vec<u8>,
+}
+
+impl JarPrint {
+    pub(super) fn of(bytes: Vec<u8>) -> Self {
+        Self { sha1: content::hex(&Sha1::digest(&bytes)), bytes }
+    }
+}
+
 pub(crate) trait ModSource: Sync {
-    fn project(&self, slug: &str) -> impl Future<Output = Result<Option<String>, String>> + Send;
+    fn projects(&self, slug: &str) -> impl Future<Output = Result<Vec<String>, String>> + Send;
     fn release(&self, version_id: &str) -> impl Future<Output = Result<Option<Release>, String>> + Send;
-    fn release_of_file(&self, sha1: &str) -> impl Future<Output = Result<Option<Release>, String>> + Send;
+    fn releases_of_jar(&self, jar: &JarPrint) -> impl Future<Output = Result<Vec<Release>, String>> + Send;
     fn releases(&self, project: &str, target: Option<&InstanceTarget>) -> impl Future<Output = Result<Vec<Release>, String>> + Send;
+    fn same_author(&self, project: &str) -> impl Future<Output = Result<Vec<Named>, String>> + Send;
     fn download(&self, release: &Release) -> impl Future<Output = Result<Vec<u8>, String>> + Send;
+
+    fn asked_everywhere(&self) -> bool {
+        false
+    }
 }
 
 pub(crate) struct Modrinth {
@@ -67,11 +86,13 @@ impl Modrinth {
 }
 
 impl ModSource for Modrinth {
-    async fn project(&self, slug: &str) -> Result<Option<String>, String> {
+    async fn projects(&self, slug: &str) -> Result<Vec<String>, String> {
         let found = self.get(&format!("/project/{}", content::urlencode(slug))).await?;
         Ok(found
             .filter(|p| p["project_type"].as_str().is_none_or(|t| t == "mod"))
-            .and_then(|p| p["id"].as_str().map(str::to_string)))
+            .and_then(|p| p["id"].as_str().map(str::to_string))
+            .into_iter()
+            .collect())
     }
 
     async fn release(&self, version_id: &str) -> Result<Option<Release>, String> {
@@ -79,9 +100,9 @@ impl ModSource for Modrinth {
         Ok(found.as_ref().and_then(Release::parse))
     }
 
-    async fn release_of_file(&self, sha1: &str) -> Result<Option<Release>, String> {
-        let found = self.get(&format!("/version_file/{}?algorithm=sha1", content::urlencode(sha1))).await?;
-        Ok(found.as_ref().and_then(Release::parse))
+    async fn releases_of_jar(&self, jar: &JarPrint) -> Result<Vec<Release>, String> {
+        let found = self.get(&format!("/version_file/{}?algorithm=sha1", content::urlencode(&jar.sha1))).await?;
+        Ok(found.as_ref().and_then(Release::parse).into_iter().collect())
     }
 
     async fn releases(&self, project: &str, target: Option<&InstanceTarget>) -> Result<Vec<Release>, String> {
@@ -95,6 +116,20 @@ impl ModSource for Modrinth {
         }
         let list = self.get(&path).await?.unwrap_or_default();
         Ok(list.as_array().into_iter().flatten().filter_map(Release::parse).collect())
+    }
+
+    async fn same_author(&self, project: &str) -> Result<Vec<Named>, String> {
+        let team = self.get(&format!("/project/{}/members", content::urlencode(project))).await?.unwrap_or_default();
+        let people: Vec<&str> = team.as_array().into_iter().flatten().filter_map(|m| m["user"]["id"].as_str()).collect();
+        let mut out = Vec::new();
+        for person in people.into_iter().take(PEOPLE) {
+            let list = self.get(&format!("/user/{}/projects", content::urlencode(person))).await?.unwrap_or_default();
+            out.extend(list.as_array().into_iter().flatten().filter(|p| p["project_type"].as_str() == Some("mod")).filter_map(|p| {
+                let names = [&p["slug"], &p["title"]].into_iter().filter_map(|v| v.as_str().map(str::to_string)).collect();
+                Some(Named { project: p["id"].as_str()?.to_string(), names })
+            }));
+        }
+        Ok(out)
     }
 
     async fn download(&self, release: &Release) -> Result<Vec<u8>, String> {

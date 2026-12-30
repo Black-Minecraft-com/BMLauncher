@@ -1,5 +1,6 @@
 import { errorText } from '#lib/ui/home/describe.ts';
 import { sameSkin, skinsApi, toBase64, type SkinChoice } from '../api.ts';
+import { wardrobe } from '../cosmetics/wardrobe.svelte.ts';
 import { pseudo } from '../pseudo/pseudo.svelte.ts';
 import type { SkinShelf } from './skinShelf.svelte.ts';
 
@@ -45,6 +46,15 @@ export class SkinTrial {
 		if (now?.choice.savedId === id) this.value = { ...now, choice: { ...now.choice, name } };
 	}
 
+	uncape() {
+		const now = this.value;
+		if (!now?.changeCape || this.applying) return;
+		const { current, currentKey, activeCape } = this.#shelf;
+		const { choice } = now;
+		const same = sameSkin(currentKey, choice.key) && choice.variant === current.variant && choice.url === current.url;
+		this.value = same ? null : { choice, capeId: activeCape?.id ?? null, changeCape: false };
+	}
+
 	drop() {
 		this.value = null;
 	}
@@ -65,6 +75,7 @@ export class SkinTrial {
 		await this.#send(async (uuid) => {
 			const { choice, capeId, changeCape } = trial;
 			this.#shelf.accept(uuid, await skinsApi.apply(uuid, choice.key, await toBase64(choice.url), choice.variant, capeId, changeCape));
+			if (changeCape) wardrobe.hang(null);
 			if (this.value === trial) this.value = null;
 		});
 	}

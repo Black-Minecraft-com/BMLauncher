@@ -6,6 +6,8 @@ use super::model::{DepNeed, JarInfo};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Refusal {
     NotFound,
+    Nowhere,
+    ByHand(String),
     NoVersion,
     Offline(String),
     Locked,
@@ -29,6 +31,8 @@ pub(super) fn explain(n: &DepNeed, target: &InstanceTarget, refusal: &Refusal) -
     let why = match refusal {
         Refusal::Locked => return LOCKED.into(),
         Refusal::NotFound => format!("Не нашёл мод «{name}» на Modrinth"),
+        Refusal::Nowhere => format!("Не нашёл мод «{name}» на Modrinth и CurseForge"),
+        Refusal::ByHand(_) => format!("Автор разрешил скачивать мод «{name}» только с сайта CurseForge"),
         Refusal::NoVersion => match n.min.as_deref() {
             Some(min) => format!("У мода «{name}» нет версии {min} или новее под Minecraft {}", target.label()),
             None => format!("У мода «{name}» нет версии под Minecraft {}", target.label()),

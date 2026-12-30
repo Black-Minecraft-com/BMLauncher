@@ -50,7 +50,7 @@ use crate::launcher::instance_prefs::InstancePrefsStore;
 use crate::launcher::instances;
 use crate::launcher::launcher_log;
 use crate::launcher::minecraft_log_hints;
-use crate::launcher::mod_requires::Modrinth;
+use crate::launcher::mod_requires::Stores;
 
 pub use actions::{doctor_checkup, doctor_history, doctor_take_step, doctor_troubles};
 pub(crate) use mods::jar_mod_ids;
@@ -132,6 +132,7 @@ pub fn inspect(app: &AppHandle, watch: CrashWatch, code: Option<i32>, shared_dir
         quick: played < QUICK,
         tweaked,
         locked: instance_lock::is_locked(&row_id),
+        boxed: crate::launcher::sandbox::wanted(&row_id),
         memory: memory_of(&row_id, &game_dir),
         java_source,
         java_path: &java_path,
@@ -156,7 +157,7 @@ pub fn inspect(app: &AppHandle, watch: CrashWatch, code: Option<i32>, shared_dir
         j.crashed(&diag, chrono::Utc::now().timestamp_millis());
         j.drop_failed(&mut diag);
     });
-    if let (Some(target), Ok(net)) = (&target, Modrinth::new()) {
+    if let (Some(target), Ok(net)) = (&target, Stores::new()) {
         tauri::async_runtime::block_on(offers::check(&net, &game_dir, target, &mut diag));
     }
     if shared_dir || !second_chance::start(app, &diag, played) {

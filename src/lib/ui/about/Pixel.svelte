@@ -12,16 +12,15 @@
 		size = 120,
 		follow = false,
 		pet = false,
-		kind = 'pixel',
 		onpet
-	}: { size?: number; follow?: boolean; pet?: boolean; kind?: 'pixel' | 'musya'; onpet?: (count: number) => void } = $props();
+	}: { size?: number; follow?: boolean; pet?: boolean; onpet?: (count: number) => void } = $props();
 
 	let el = $state<SVGSVGElement>();
 	let host = $state<HTMLSpanElement>();
 	let cat = $state.raw<PixelCat | null>(null);
 	let failed = $state(false);
 	let coat = $state(0);
-	const solid = $derived(kind === 'pixel' && !failed);
+	const solid = $derived(!failed);
 
 	$effect(() => {
 		if (!solid) return;
@@ -61,16 +60,16 @@
 			cat = null;
 		};
 	});
-	const wary = $derived(kind === 'pixel' && closeHover.on);
+	const wary = $derived(closeHover.on);
 	$effect(() => cat?.wary(wary));
 
 	const LEAP_MS = 900;
-	const eager = $derived(kind === 'pixel' && playHover.on);
+	const eager = $derived(playHover.on);
 	let leaping = $state(false);
 	let leapsSeen = playHover.leaps;
 	$effect(() => cat?.eager(eager));
 	$effect(() => {
-		if (kind !== 'pixel' || playHover.leaps === leapsSeen) return;
+		if (playHover.leaps === leapsSeen) return;
 		leapsSeen = playHover.leaps;
 		leaping = true;
 		untrack(() => cat)?.cheer();
@@ -181,7 +180,6 @@
 		class:pixel--eager={eager}
 		class:pixel--hold={holding}
 		class:pixel--wary={wary}
-		class:pixel--musya={kind === 'musya'}
 		width={size}
 		height={size}
 		viewBox="0 0 200 200"
@@ -195,7 +193,6 @@
 			<path class="ear-in" d="M56 66 L53 40 L78 50 Z" />
 			<path class="ear-in" d="M144 66 L147 40 L122 50 Z" />
 			<circle class="skull" cx="100" cy="114" r="70" />
-			{#if kind === 'musya'}<path class="stripes" d="M84 58 q5 12 1 24 M100 50 v28 M116 58 q-5 12 -1 24 M48 92 l14 6 M152 92 l-14 6" />{/if}
 			<g class="face">
 				<ellipse class="cheek" cx="64" cy="134" rx="14" ry="8" />
 				<ellipse class="cheek" cx="136" cy="134" rx="14" ry="8" />
@@ -265,7 +262,7 @@
 		overflow: visible;
 	}
 
-	:global(:root[data-theme='light']) .pixel:not(.pixel--musya) {
+	:global(:root[data-theme='light']) .pixel {
 		--px-fur: color-mix(in srgb, var(--ui-accent) 14%, #fbf4f7);
 		--px-inner: color-mix(in srgb, var(--ui-accent) 50%, #fbf4f7);
 		--px-blush: color-mix(in srgb, var(--ui-accent) 70%, #fbf4f7);
@@ -286,23 +283,6 @@
 		position: relative;
 		display: inline-block;
 		vertical-align: middle;
-	}
-
-	.pixel--musya {
-		--px-line: #3d4046;
-		--px-eye: #c3d66a;
-		--px-nose: #d68b98;
-		--px-fur: #8d9198;
-		--px-inner: #c99ba3;
-		--px-blush: #d9a0aa;
-		--px-dark: #1d1f22;
-	}
-
-	.stripes {
-		fill: none;
-		stroke: #4b4f56;
-		stroke-width: 7;
-		stroke-linecap: round;
 	}
 
 	.head {

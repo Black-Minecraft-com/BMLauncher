@@ -66,6 +66,20 @@ export class InstancesFacade {
 		return invoke('instances_delete', { rowId });
 	}
 
+	worldCounts(rowIds: string[]): Promise<Record<string, number>> {
+		return invoke('instances_world_counts', { rowIds });
+	}
+
+	async deleteRows(rowIds: string[], ondone: (count: number) => void): Promise<{ rowId: string; error: string }[]> {
+		const { listen } = await import('@tauri-apps/api/event');
+		const stop = await listen<number>('instances-deleted', (e) => ondone(e.payload));
+		try {
+			return await invoke('instances_delete_many', { rowIds });
+		} finally {
+			stop();
+		}
+	}
+
 	favoriteAdd(rowId: string): Promise<void> {
 		return invoke('instances_favorite_add', { rowId });
 	}

@@ -13,7 +13,7 @@ use crate::launcher::jobs::{self, Kind, Spec};
 use crate::launcher::launch_tweaks;
 use crate::launcher::launcher_log;
 use crate::launcher::mod_dupes;
-use crate::launcher::mod_requires::{self, Modrinth, Renewal};
+use crate::launcher::mod_requires::{self, Renewal, Stores};
 use crate::launcher::world_backup::WorldBackup;
 use crate::launcher::world_twin;
 
@@ -61,7 +61,7 @@ pub async fn doctor_checkup(row_id: String) -> Result<Checkup, String> {
         return Ok(seen);
     };
     journal::read(|j| j.drop_failed(d));
-    if let Ok(net) = Modrinth::new() {
+    if let Ok(net) = Stores::new() {
         offers::check(&net, &game_dir, &target, d).await;
     }
     keep(d.clone());
@@ -120,7 +120,7 @@ async fn replace_mod(app: &AppHandle, d: &Diagnosis, game_dir: &Path, file: &str
         return curseforge::install_version(app, &d.row_id, &key, "mod", None).await.map(|_| ());
     }
     let target = content::instance_target(&d.row_id)?;
-    let net = Modrinth::new()?;
+    let net = Stores::new()?;
     Renewal { net: &net, game_dir, target: &target, file, wish: wish_for(d.kind) }.run().await.map(|_| ())
 }
 

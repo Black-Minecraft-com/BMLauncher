@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { BUILD_NAME_MAX } from '#lib/packages/instances/domain/emoji.ts';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
+	import ProxyNotice from '#lib/ui/ProxyNotice.svelte';
 	import Segments from '#lib/ui/Segments.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import type { CreateInstanceFlow } from './CreateInstanceFlow.svelte.ts';
@@ -49,7 +50,8 @@
 		{t('newLook.welcome')}
 	</Switch>
 
-	{#if flow.error}<div class="ui-error">{flow.error}<ProxyFix text={flow.error} /></div>{/if}
+	<ProxyNotice />
+	{#if flow.error}<div class="ui-error">{flow.error}<ProxyFix text={flow.error} onretry={flow.versions.length ? undefined : () => void flow.loadVersions()} /></div>{/if}
 </div>
 
 <style>

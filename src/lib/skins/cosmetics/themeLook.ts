@@ -1,4 +1,4 @@
-import { Backpack, Cog, Cpu, Crown, Feather, Flame, Glasses, Leaf, Moon, PartyPopper, PawPrint, Rocket, Shirt, Sword, Tag, TreePine, WandSparkles, Watch } from '@lucide/svelte';
+import { Backpack, Cog, Cpu, Crown, Feather, Flame, Glasses, Leaf, Moon, PartyPopper, PawPrint, Ribbon, Rocket, Shirt, Sword, Tag, TreePine, WandSparkles, Watch, Zap } from '@lucide/svelte';
 
 type Look = { icon: typeof Tag; tint: string };
 
@@ -6,6 +6,8 @@ const LOOKS: Record<string, Look> = {
 	newyear: { icon: TreePine, tint: '#ef4444' },
 	costumes: { icon: Shirt, tint: '#ec4899' },
 	steampunk: { icon: Cog, tint: '#c8964a' },
+	hair_girls: { icon: Ribbon, tint: '#ec4899' },
+	hair_boys: { icon: Zap, tint: '#3b82f6' },
 	watches: { icon: Watch, tint: '#f2b63c' },
 	glasses: { icon: Glasses, tint: '#2dd4bf' },
 	wings: { icon: Feather, tint: '#38bdf8' },

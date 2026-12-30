@@ -20,7 +20,7 @@
 		if (downloads.running.length) return t('crate.pixel.carry');
 		if (downloads.queued.length) return t('crate.pixel.line');
 		if (failed) return t('crate.pixel.failed');
-		return t(has ? 'crate.pixel.done' : 'crate.pixel.idle');
+		return t(downloads.brought.length + downloads.notes.length ? 'crate.pixel.done' : 'crate.pixel.idle');
 	});
 	const speed = $derived(speedText(downloads.speed));
 	const hint = $derived(downloads.running.map((j) => downloads.hintOf(j)).find(Boolean) ?? null);
@@ -72,6 +72,7 @@
 			{@const troubled = downloads.failed.length + bad.length > 0}
 			{#if troubled}{@render shelf(t('crate.mood.failed'), bad, downloads.failed, true)}{/if}
 			{#if downloads.brought.length + good.length > 0}{@render shelf(t('crate.brought'), good, downloads.brought, !troubled)}{/if}
+			{#if downloads.earlier.length}{@render shelf(t('crate.earlier'), [], downloads.earlier, !troubled && downloads.brought.length + good.length === 0)}{/if}
 		{/if}
 	</div>
 {/if}

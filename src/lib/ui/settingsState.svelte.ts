@@ -1,4 +1,4 @@
-export type SettingsTab = 'look' | 'launcher' | 'game' | 'backups' | 'java' | 'launch' | 'network' | 'discord' | 'updates' | 'about';
+export type SettingsTab = 'look' | 'game' | 'sync' | 'resources' | 'backups' | 'java' | 'sandbox' | 'network' | 'launcher' | 'about';
 
 export const settingsDialog = $state<{ open: boolean; tab: SettingsTab; section: Partial<Record<SettingsTab, string>> }>({
 	open: false,

@@ -1,8 +1,9 @@
 import { has, i18n, t } from '#lib/i18n/index.svelte.ts';
 import { baseOf, dyeOf, effectOf, styled, textOf, written, type Dye, type Effect } from './dye';
+import type { Strand } from './hairSim';
 import { Ticker, type Screen, type TickerJson, type Marks } from './ticker';
 
-export const SLOTS = ['hat', 'ears', 'face', 'shoulder', 'back', 'tail', 'wrist', 'aura'] as const;
+export const SLOTS = ['hat', 'hair', 'ears', 'face', 'shoulder', 'back', 'tail', 'wrist', 'aura'] as const;
 
 export type Slot = (typeof SLOTS)[number];
 
@@ -40,6 +41,8 @@ export type Cosmetic = {
 	aura?: { particle: string; shape: AuraShape; rate: number; air?: boolean; stamp?: { art: string[]; colors: Record<string, string> } };
 	model?: { size: [number, number]; bones: BoneJson[] };
 	clips: Record<string, Clip>;
+	strands?: Strand[];
+	long?: boolean;
 	tint?: string[];
 	dye?: Dye;
 	effect?: Effect;
@@ -92,7 +95,8 @@ async function load<T>(from: Source, file: string, wait?: number): Promise<T> {
 	return r.json();
 }
 
-type Files = [Cosmetic[], Dye[], Effect[], TickerJson, Marks, Theme[]];
+type More = { items: Cosmetic[]; themes: (Theme & { place: number })[] };
+type Files = [Cosmetic[], Dye[], Effect[], TickerJson, Marks, Theme[], More];
 
 function loadFiles(from: Source, wait?: number): Promise<Files> {
 	return Promise.all([
@@ -101,11 +105,13 @@ function loadFiles(from: Source, wait?: number): Promise<Files> {
 		load<Effect[]>(from, 'effects.json', wait),
 		load<TickerJson>(from, 'ticker.json', wait),
 		load<Marks>(from, 'marks.json', wait),
-		load<Theme[]>(from, 'themes.json', wait).catch(() => [])
+		load<Theme[]>(from, 'themes.json', wait).catch(() => []),
+		load<More>(from, 'more.json', wait).catch(() => ({ items: [], themes: [] }))
 	]);
 }
 
 async function fetchFiles(): Promise<Files> {
+	if (import.meta.env.DEV) return loadFiles(source);
 	try {
 		const { version } = await load<{ version: string }>({ root: REMOTE, query: '' }, 'index.json', WAIT);
 		if (typeof version !== 'string' || !version) throw new Error('index.json: version');
@@ -121,7 +127,10 @@ async function fetchFiles(): Promise<Files> {
 
 export function loadCatalog(): Promise<Catalog> {
 	catalog ??= fetchFiles()
-		.then(([items, dyes, effects, font, marks, themes]) => {
+		.then(([usual, dyes, effects, font, marks, shelves, more]) => {
+			const items = [...usual, ...more.items.filter((item) => SLOTS.includes(item.slot))];
+			const themes = [...shelves];
+			for (const { place, ...theme } of more.themes) themes.splice(place, 0, theme);
 			const ticker = new Ticker(font, marks);
 			const byId = new Map(items.map((item) => [item.id, item]));
 			const byDye = new Map(dyes.map((dye) => [dye.id, dye]));

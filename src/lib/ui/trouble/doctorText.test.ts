@@ -21,7 +21,7 @@ import {
 const KINDS: CrashKind[] = [
 	'missingDependency', 'outdatedDependency', 'wrongVersion', 'wrongLoader', 'duplicateMod', 'conflict', 'modError',
 	'corruptFile', 'brokenConfig', 'brokenWorld', 'worldPack', 'worldNeeds', 'silentPack', 'resourcePack', 'outOfMemory', 'tooMuchMemory', 'systemMemory', 'java', 'javaTooNew',
-	'badJava', 'launchArgs', 'graphics', 'overlay', 'shaders', 'fileBusy', 'noAccess', 'diskFull', 'antivirus',
+	'badJava', 'launchArgs', 'graphics', 'overlay', 'shaders', 'fileBusy', 'noAccess', 'diskFull', 'antivirus', 'sandbox',
 	'serverVersion', 'serverMods', 'loginStale', 'unknown'
 ];
 const ACTIONS: StepAction[] = [

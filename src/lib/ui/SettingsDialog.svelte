@@ -1,39 +1,56 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { PawPrint } from '@lucide/svelte';
+	import { onMount, setContext } from 'svelte';
+	import { X } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import AboutTab from '#lib/ui/about/AboutTab.svelte';
 	import BackupSettings from '#lib/ui/backups/BackupSettings.svelte';
+	import MacClose from '#lib/ui/MacClose.svelte';
 	import Modal from '#lib/ui/Modal.svelte';
+	import { MAC } from '#lib/ui/platform.ts';
+	import { APP_NAME } from '#lib/ui/nav.ts';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
 	import { JavaRuntimes } from '#lib/ui/settings/javaRuntimes.svelte.ts';
 	import { SettingsHome } from '#lib/ui/settings/settingsHome.svelte.ts';
 	import { settingsNews } from '#lib/ui/settings/SettingsNews.svelte.ts';
-	import DiscordTab from '#lib/ui/settings/tabs/DiscordTab.svelte';
 	import GameTab from '#lib/ui/settings/tabs/GameTab.svelte';
 	import JavaRemoveConfirm from '#lib/ui/settings/tabs/java/JavaRemoveConfirm.svelte';
 	import JavaTab from '#lib/ui/settings/tabs/JavaTab.svelte';
 	import LauncherTab from '#lib/ui/settings/tabs/LauncherTab.svelte';
-	import LaunchTab from '#lib/ui/settings/tabs/LaunchTab.svelte';
 	import LookTab from '#lib/ui/settings/tabs/LookTab.svelte';
+	import ResourcesTab from '#lib/ui/settings/tabs/ResourcesTab.svelte';
+	import SandboxTab from '#lib/ui/settings/tabs/SandboxTab.svelte';
+	import SyncTab from '#lib/ui/settings/tabs/SyncTab.svelte';
 	import NetworkTab from '#lib/ui/settings/tabs/NetworkTab.svelte';
-	import { SECTIONS, TABS } from '#lib/ui/settings/tabs/sections.ts';
-	import UpdateSettings from '#lib/ui/settings/UpdateSettings.svelte';
+	import { GROUPS, pageOf, type SettingsPage } from '#lib/ui/settings/tabs/sections.ts';
 	import { closeSettings, settingsDialog } from '#lib/ui/settingsState.svelte.ts';
 	import { storage } from '#lib/ui/storage/storage.svelte.ts';
-	import { tip } from '#lib/ui/tooltip.ts';
 
 	const settings = new SettingsHome();
 	const java = new JavaRuntimes(settings);
 
 	const home = $derived(settings.home);
-	const tab = $derived(settingsDialog.tab);
-	const sections = $derived(SECTIONS[tab] ?? null);
-	const sec = $derived(sections ? (sections.find((x) => x.id === settingsDialog.section[tab]) ?? sections[0]).id : '');
+	const page = $derived(pageOf(settingsDialog.tab, settingsDialog.section[settingsDialog.tab]));
+
+	function open(next: SettingsPage) {
+		const [first] = next.parts;
+		settingsDialog.tab = first.tab;
+		settingsDialog.section[first.tab] = first.sec;
+	}
+
+	function fresh(p: SettingsPage): boolean {
+		return p.parts.some((x) => !!settingsNews.hint(x.tab, x.sec));
+	}
+
+	function arrive(node: HTMLElement, part: { tab: string; sec: string }) {
+		if (part === page.parts[0] || settingsDialog.tab !== part.tab || settingsDialog.section[settingsDialog.tab] !== part.sec) return;
+		requestAnimationFrame(() => node.scrollIntoView());
+	}
 
 	function tryClose() {
 		if (!storage.moving) closeSettings();
 	}
+
+	setContext('settings-page', () => t(page.label));
 
 	onMount(() => java.watch());
 
@@ -42,71 +59,68 @@
 	});
 </script>
 
-<Modal title={t('nav.settings')} onclose={tryClose} huge>
+<Modal title={t('nav.settings')} onclose={tryClose} huge bare>
 	<div class="page">
-		<nav class="tabs" aria-label={t('settings.sections')}>
-			{#each TABS as x (x.id)}
-				{@const news = settingsNews.hint(x.id)}
-				<button type="button" class="tab" class:tab--active={tab === x.id} class:fresh={!!news} use:tip={{ text: news, side: 'bottom' }} onclick={() => (settingsDialog.tab = x.id)}>
-					{#if x.id === 'about'}<PawPrint size={14} />{/if}{t(x.label)}
-				</button>
+		<nav class="menu" aria-label={t('settings.sections')}>
+			{#if MAC}<div class="mac"><MacClose onclick={tryClose} /></div>{/if}
+			<div class="list">
+			{#each GROUPS as g (g.label)}
+				<h3>{t(g.label)}</h3>
+				{#each g.pages as p (p.id)}
+					{@const Icon = p.icon}
+					<button type="button" class="tab" class:tab--active={page === p} class:fresh={fresh(p)} aria-current={page === p ? 'page' : undefined} onclick={() => open(p)}>
+						<Icon size={17} /><span>{t(p.label)}</span>
+					</button>
+				{/each}
 			{/each}
+			</div>
+			<p class="version">{APP_NAME} {__APP_VERSION__}</p>
 		</nav>
 
-		{#if settings.error}
-			<div class="ui-error" role="alert">{settings.error}<ProxyFix text={settings.error} /></div>
-		{/if}
+		<div class="body">
+			<header>
+				<h2>{t(page.label)}</h2>
+				{#if !MAC}<button type="button" class="ui-icon-btn" aria-label={t('common.close')} onclick={tryClose}><X size={16} /></button>{/if}
+			</header>
 
-		<div class="scroll">
-			{#if !home}
-				<p class="muted">{t('settings.loading')}</p>
-			{:else}
-				<div class="split">
-					{#if sections}
-						<nav class="side" aria-label={t('settings.subsections')}>
-							{#each sections as x (x.id)}
-								{@const Icon = x.icon}
-								{@const news = settingsNews.hint(tab, x.id)}
-								<button
-									type="button"
-									class="side__item"
-									class:side__item--active={sec === x.id}
-									class:fresh={!!news}
-									aria-label={t(x.label)}
-									aria-current={sec === x.id ? 'page' : undefined}
-									use:tip={{ text: news ? t(x.label) + ' · ' + news : t(x.label), side: 'right' }}
-									onclick={() => (settingsDialog.section[tab] = x.id)}
-								>
-									<Icon size={19} />
-								</button>
-							{/each}
-						</nav>
-					{/if}
-					<div class="split__body">
-						{#if tab === 'look'}
-							<LookTab {sec} {settings} />
-						{:else if tab === 'launcher'}
-							<LauncherTab {sec} {settings} {home} />
-						{:else if tab === 'game'}
-							<GameTab {sec} {settings} {home} />
-						{:else if tab === 'backups'}
-							<BackupSettings />
-						{:else if tab === 'java'}
-							<JavaTab {sec} {java} {settings} {home} />
-						{:else if tab === 'launch'}
-							<LaunchTab {sec} {settings} {home} />
-						{:else if tab === 'network'}
-							<NetworkTab {sec} {settings} {home} />
-						{:else if tab === 'discord'}
-							<DiscordTab {settings} {home} />
-						{:else if tab === 'updates'}
-							<UpdateSettings />
-						{:else if tab === 'about'}
-							<AboutTab {sec} />
-						{/if}
-					</div>
-				</div>
+			{#if settings.error}
+				<div class="ui-error" role="alert">{settings.error}<ProxyFix text={settings.error} /></div>
 			{/if}
+
+			{#key page.id}
+				<div class="scroll">
+					{#if !home}
+						<p class="muted">{t('settings.loading')}</p>
+					{:else}
+						{#each page.parts as part (part.tab + part.sec)}
+							{@const sec = part.sec}
+							<div use:arrive={part}>
+								{#if part.tab === 'look'}
+									<LookTab {sec} />
+								{:else if part.tab === 'game'}
+									<GameTab {sec} {settings} {home} />
+								{:else if part.tab === 'sync'}
+									<SyncTab />
+								{:else if part.tab === 'resources'}
+									<ResourcesTab {sec} {settings} {home} />
+								{:else if part.tab === 'backups'}
+									<BackupSettings />
+								{:else if part.tab === 'java'}
+									<JavaTab {sec} {java} {settings} {home} />
+								{:else if part.tab === 'sandbox'}
+									<SandboxTab />
+								{:else if part.tab === 'network'}
+									<NetworkTab {sec} {settings} {home} />
+								{:else if part.tab === 'launcher'}
+									<LauncherTab {sec} {settings} {home} />
+								{:else}
+									<AboutTab {sec} />
+								{/if}
+							</div>
+						{/each}
+					{/if}
+				</div>
+			{/key}
 		</div>
 	</div>
 </Modal>
@@ -117,47 +131,88 @@
 	.page {
 		display: flex;
 		flex: 1;
-		flex-direction: column;
-		gap: 12px;
 		min-height: 0;
 	}
 
-	.tabs {
+	.menu {
 		display: flex;
+		flex-direction: column;
 		flex-shrink: 0;
-		flex-wrap: wrap;
-		gap: 4px;
+		width: 244px;
+		background: var(--ui-rail);
+	}
+
+	.list {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 1px;
+		min-height: 0;
+		padding: 14px 14px 10px;
+		overflow-y: auto;
+	}
+
+	.version {
+		flex-shrink: 0;
+		margin: 0;
+		padding: 10px 14px 14px;
+		color: var(--ui-text-muted);
+		font-size: 12px;
+	}
+
+	.mac {
+		padding: 16px 18px 0;
+	}
+
+	h3 {
+		margin: 16px 0 5px;
+		color: var(--ui-text-muted);
+		font-family: inherit;
+		font-size: 11.5px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	h3:first-child {
+		margin-top: 4px;
 	}
 
 	.tab {
-		display: inline-flex;
+		position: relative;
+		display: flex;
+		flex-shrink: 0;
 		align-items: center;
-		gap: 6px;
-		padding: 6px 12px;
+		gap: 10px;
+		min-height: 34px;
+		padding: 5px 10px;
 		border: 0;
-		border-radius: 8px;
+		border-radius: 10px;
 		background: transparent;
 		color: var(--ui-text-soft);
 		font: inherit;
-		font-size: 13px;
+		font-size: 13.5px;
+		font-weight: 600;
+		line-height: 1.25;
+		text-align: left;
 		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.tab span {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.tab :global(svg) {
+		flex-shrink: 0;
 	}
 
 	.tab:hover {
+		background: var(--ui-surface-hover);
 		color: var(--ui-text-strong);
-	}
-
-	.fresh { position: relative; }
-	.fresh::after {
-		content: '';
-		position: absolute;
-		right: 2px;
-		top: 2px;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--ui-accent);
-		box-shadow: 0 0 0 2px var(--ui-surface);
 	}
 
 	.tab--active,
@@ -165,75 +220,84 @@
 		background: var(--ui-accent);
 		box-shadow: var(--ui-sticker-small);
 		color: var(--ui-on-accent);
-		font-weight: 700;
+	}
+
+	.fresh::after {
+		content: '';
+		position: absolute;
+		right: 10px;
+		top: 14px;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--ui-accent);
+	}
+
+	.body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 16px;
+		min-width: 0;
+		min-height: 0;
+		padding: 18px 22px 0 28px;
+	}
+
+	header {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-height: 32px;
+	}
+
+	h2 {
+		margin: 0;
+		color: var(--ui-text-strong);
+		font-size: 21px;
 	}
 
 	.scroll {
 		flex: 1;
 		min-height: 0;
-		margin: -6px 0 0 -8px;
+		margin: 0 -10px 0 -8px;
 		overflow-y: auto;
-		padding: 6px 8px 8px 8px;
+		padding: 2px 14px 22px 8px;
 	}
 
-	.split {
-		display: flex;
-		gap: 18px;
-		align-items: flex-start;
-		min-height: 100%;
+	.scroll > div + div,
+	.scroll :global(.settings-group + .settings-group),
+	.scroll :global(.settings-group + .group),
+	.scroll :global(.group + .settings-group),
+	.scroll :global(.panic + .settings-group),
+	.scroll :global(.group + .group) {
+		margin-top: 26px;
 	}
 
-	.split__body {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		align-self: stretch;
-		min-width: 0;
+	.scroll :global(.pixel + .group),
+	.scroll :global(.pixel + .settings-group) {
+		margin-top: 16px;
 	}
 
-	.side {
-		position: sticky;
-		top: 0;
-		display: flex;
-		flex-direction: column;
-		flex-shrink: 0;
-		gap: 4px;
-		padding-right: 12px;
-		border-right: 1px solid var(--ui-border, rgb(127 127 127 / 0.18));
-	}
-
-	.side__item {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
+	.scroll :global(.settings-group),
+	.scroll :global(.group) {
 		padding: 0;
-		border: 0;
-		border-radius: 10px;
-		background: transparent;
-		color: var(--ui-text-soft);
-		cursor: pointer;
-		transition:
-			background-color 0.15s ease,
-			color 0.15s ease,
-			transform 0.15s ease;
 	}
 
-	.side__item:hover {
-		background: var(--ui-surface-hover);
-		color: var(--ui-text-strong);
+	.scroll :global(.title),
+	.scroll :global(.group__title) {
+		margin-bottom: 8px;
+		font-size: 16px;
+		font-weight: 800;
 	}
 
-	.side__item:active {
-		transform: scale(0.92);
+	.scroll :global(.title + .hint) {
+		margin: 0 0 12px;
 	}
 
-	.side__item--active,
-	.side__item--active:hover {
-		background: var(--ui-accent);
-		box-shadow: var(--ui-sticker-small);
-		color: var(--ui-on-accent);
-		font-weight: 700;
+	.scroll :global(.switch) {
+		padding: 12px 0;
 	}
 
 	.muted {

@@ -1,12 +1,11 @@
 pub mod kit;
 pub mod look;
-mod world;
 
 use super::banners::{aside, game_root, shelf, versions, BannerVersion};
-use super::{install_control, instance_lock, instances, jobs, launcher_log, pictures};
+use super::{datapack, install_control, instance_lock, instances, jobs, launcher_log, pictures};
 
 pub use kit::RecipeKit;
-pub use world::Pages;
+pub use datapack::Pages;
 
 const SHELF: &str = "recipes.json";
 const WHAT: &str = "Рецепты в мир";
@@ -48,7 +47,7 @@ pub async fn recipes_world(row_id: String, world: String) -> Result<WorldRecipes
     aside(move || {
         let row_id = row_id.trim();
         let (_, game_dir) = instances::resolve_launch_target(row_id)?;
-        let shelf = world::Shelf::new(&game_dir, &world)?;
+        let shelf = datapack::Shelf::new(&datapack::RECIPES, &game_dir, &world)?;
         Ok(WorldRecipes { book: shelf.book()?, open: shelf.open() })
     })
     .await
@@ -62,7 +61,7 @@ pub async fn recipes_world_put(row_id: String, world: String, pages: Pages) -> R
         jobs::row_free(row_id)?;
         instance_lock::guard(row_id)?;
         let (_, game_dir) = instances::resolve_launch_target(row_id)?;
-        world::Shelf::new(&game_dir, &world)?.put(&pages)?;
+        datapack::Shelf::new(&datapack::RECIPES, &game_dir, &world)?.put(&pages)?;
         launcher_log::append_line(&format!("Рецепты в мире «{}» сборки {row_id}: файлов {}", world.trim(), pages.len()));
         Ok(())
     })
@@ -71,7 +70,7 @@ pub async fn recipes_world_put(row_id: String, world: String, pages: Pages) -> R
 
 #[tauri::command]
 pub async fn recipes_file(name: String, pages: Pages) -> Result<String, String> {
-    aside(move || pictures::keep_file(&world::zipped(&pages)?, dirs::download_dir(), "recipes", &name, "zip")).await
+    aside(move || pictures::keep_file(&datapack::zipped(&datapack::RECIPES, &pages)?, dirs::download_dir(), "recipes", &name, "zip")).await
 }
 
 #[cfg(test)]

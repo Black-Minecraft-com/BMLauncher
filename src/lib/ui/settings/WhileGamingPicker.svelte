@@ -24,7 +24,8 @@
 <style>
 	.while {
 		display: grid;
-		gap: 6px;
+		gap: 8px;
+		padding: 12px 0;
 	}
 
 	.hint {

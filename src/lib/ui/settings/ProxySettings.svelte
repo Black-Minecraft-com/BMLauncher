@@ -10,6 +10,7 @@
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import ServiceScope from '#lib/ui/settings/ServiceScope.svelte';
 	import { errorText } from '#lib/ui/home/describe.ts';
+	import { proxyState } from '#lib/ui/proxyState.svelte.ts';
 	import { logUi } from '#lib/ui/uiLog.ts';
 
 	let { value, onsave }: { value: ProxyPrefsDto | undefined; onsave: (next: ProxyPrefsDto) => Promise<void> } = $props();
@@ -31,7 +32,7 @@
 		draft = { ...draft, ...patch };
 		check = null;
 		clearTimeout(timer);
-		timer = setTimeout(() => void onsave($state.snapshot(draft)), delay);
+		timer = setTimeout(() => void onsave($state.snapshot(draft)).then(() => proxyState.check()), delay);
 	}
 
 	function toggle(on: boolean) {

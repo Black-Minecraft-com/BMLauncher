@@ -1,8 +1,16 @@
 const REPO = 'https://github.com/Black-Minecraft-com/BMLauncher';
 
 export const OUR_GITHUB = 'https://github.com/Black-Minecraft-com/';
+export const DEVELOPER = 'https://t.me/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0';
 export const CHANNEL = 'https://t.me/blackmcom';
-export const ASK = `${REPO}/issues/new/choose`;
+export const COSMETICS = `${OUR_GITHUB}BM-Cosmetics/issues/new/choose`;
+export const SECURITY = `${REPO}/security/advisories/new`;
+
+export const FORMS = { idea: '2-idea.yml', question: '3-question.yml', other: '4-other.yml' } as const;
+
+export function formLink(form: keyof typeof FORMS): string {
+	return `${REPO}/issues/new?template=${FORMS[form]}`;
+}
 
 export type Facts = { version: string; os: 'Windows' | 'macOS' | 'Linux'; log?: string; build?: string };
 

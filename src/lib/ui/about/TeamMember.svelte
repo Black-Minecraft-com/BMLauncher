@@ -3,14 +3,15 @@
 	import { openExternal } from '#lib/ui/externalLink.svelte.ts';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import type { Orbit } from './orbit.svelte.ts';
-	import Pixel from './Pixel.svelte';
+	import Musya from './Musya.svelte';
 	import { purr } from './purr.ts';
 	import type { Spot } from './teamBoard.svelte.ts';
 	import VideoCard from './VideoCard.svelte';
 
 	let { s, orbit }: { s: Spot; orbit: Orbit } = $props();
 
-	const name = $derived(s.m.name.startsWith('about.') ? t(s.m.name) : s.m.name);
+	const word = (text: string) => (text.startsWith('about.') ? t(text) : text);
+	const name = $derived(word(s.m.name));
 
 	function tilt(e: PointerEvent) {
 		const el = e.currentTarget as HTMLElement;
@@ -25,10 +26,23 @@
 		el.style.setProperty('--ty', '0');
 	}
 
+	const PURR_MS = 2600;
+	let purring = $state(false);
+	let calm: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => () => clearTimeout(calm));
+
+	function stroke() {
+		purr();
+		purring = true;
+		clearTimeout(calm);
+		calm = setTimeout(() => (purring = false), PURR_MS);
+	}
+
 	function open() {
 		if (!orbit.clickAllowed()) return;
 		if (s.m.url) openExternal(s.m.url);
-		else if (s.m.cat) purr();
+		else if (s.m.cat) stroke();
 	}
 </script>
 
@@ -52,13 +66,20 @@
 >
 	<span class="member__face">
 		{#if s.m.gear}<span class="member__gear"><VideoCard /></span>{/if}
-		{#if s.m.cat}<Pixel size={58} kind={s.m.cat} />{:else if s.m.avatar && s.m.tile}<span class="member__tile" style:--tile={s.m.tile}><img src={s.m.avatar} alt="" width="62" height="62" draggable="false" /></span>{:else if s.m.avatar}<img src={s.m.avatar} alt="" width="62" height="62" draggable="false" />{:else}<span class="member__letter" aria-hidden="true">{name.slice(0, 1)}</span>{/if}
+		{#if s.m.cat}<Musya {purring} />{:else if s.m.avatar && s.m.tile}<span class="member__tile" style:--tile={s.m.tile}><img src={s.m.avatar} alt="" width="62" height="62" draggable="false" /></span>{:else if s.m.avatar}<img src={s.m.avatar} alt="" width="62" height="62" draggable="false" />{:else if s.m.blank}<span class="member__blank"></span>{:else}<span class="member__letter" aria-hidden="true">{name.slice(0, 1)}</span>{/if}
 	</span>
 	<span class="member__name">{name}</span>
-	{#if s.m.role}<span class="member__role">{t(s.m.role)}</span>{/if}
+	{#if s.m.role}<span class="member__role">{word(s.m.role)}</span>{/if}
 </button>
 
 <style>
+	.member__blank {
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		background: #000000;
+	}
+
 	.member {
 		--tx: 0;
 		--ty: 0;

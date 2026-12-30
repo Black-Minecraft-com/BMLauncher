@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 export const ASSETS = 'core/src/main/resources/assets/blau_cosmetics';
 export const LISTS = ['dyes.json', 'effects.json', 'ticker.json', 'marks.json'];
+export const LATER = ['hair'];
 export const PICTURES = ['texture.png', 'glow.png', 'icon.png'];
 
 const read = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
@@ -60,8 +61,16 @@ export function buildLauncherCatalog(mod, to) {
 		};
 	});
 	for (const list of LISTS) copyFileSync(join(assets, list), join(to, list));
-	writeFileSync(join(to, 'themes.json'), JSON.stringify(themes(mod, items.map((item) => item.id))));
 	items.sort((a, b) => a.order - b.order);
-	writeFileSync(join(to, 'items.json'), JSON.stringify(items));
+	const all = themes(mod, items.map((item) => item.id));
+	const late = new Set(items.filter((item) => LATER.includes(item.slot)).map((item) => item.id));
+	const split = (fresh) => ({
+		items: items.filter((item) => late.has(item.id) === fresh),
+		themes: all.map((theme, place) => ({ ...theme, place, items: theme.items.filter((id) => late.has(id) === fresh) })).filter((theme) => theme.items.length)
+	});
+	const known = split(false);
+	writeFileSync(join(to, 'items.json'), JSON.stringify(known.items));
+	writeFileSync(join(to, 'themes.json'), JSON.stringify(known.themes.map(({ place, ...theme }) => theme)));
+	writeFileSync(join(to, 'more.json'), JSON.stringify(split(true)));
 	return items.length;
 }

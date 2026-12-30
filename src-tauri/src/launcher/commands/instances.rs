@@ -146,12 +146,33 @@ pub fn instances_create_copy(
     instances::create_copy(source_version_id, label, nick)
 }
 
-#[tauri::command]
-pub fn instances_delete(row_id: String) -> Result<(), String> {
+fn delete_guarded(row_id: &str) -> Result<(), String> {
     install_control::row_idle(row_id.trim(), "Удаление сборки")?;
     jobs::row_free(row_id.trim())?;
-    crate::launcher::instance_lock::guard(&row_id)?;
-    instances::delete_row(row_id)
+    crate::launcher::instance_lock::guard(row_id)?;
+    instances::delete_row(row_id.to_string())
+}
+
+#[tauri::command]
+pub fn instances_delete(row_id: String) -> Result<(), String> {
+    delete_guarded(&row_id)
+}
+
+#[tauri::command]
+pub async fn instances_world_counts(row_ids: Vec<String>) -> Result<std::collections::HashMap<String, usize>, String> {
+    tokio::task::spawn_blocking(move || instances::world_counts(&row_ids)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn instances_delete_many(app: tauri::AppHandle, row_ids: Vec<String>) -> Result<Vec<instances::NotDeleted>, String> {
+    use tauri::Emitter;
+    tokio::task::spawn_blocking(move || {
+        instances::delete_each(row_ids, delete_guarded, |done| {
+            let _ = app.emit("instances-deleted", done);
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

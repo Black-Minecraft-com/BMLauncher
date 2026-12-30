@@ -14,7 +14,7 @@ use crate::launcher::jobs;
 use crate::launcher::pack_stage::PackStage;
 use crate::launcher::vanilla_install;
 
-const PARALLEL_DOWNLOADS: usize = 8;
+const PARALLEL_DOWNLOADS: usize = crate::launcher::haul::gate::DOWNLOADS_MOST as usize;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

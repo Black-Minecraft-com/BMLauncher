@@ -1,5 +1,8 @@
+import { stillDecor, watchRest } from './rest.ts';
+
 class WindowAway {
 	on = $state(false);
+	resting = $state(false);
 
 	start(): () => void {
 		let stop: (() => void) | undefined;
@@ -9,8 +12,22 @@ class WindowAway {
 			if (gone) off();
 			else stop = off;
 		});
+		void import('@tauri-apps/api/window')
+			.then(({ getCurrentWindow }) => getCurrentWindow().isVisible())
+			.then((visible) => {
+				if (visible === false && !document.hasFocus()) this.on = true;
+			})
+			.catch(() => {});
+		const seen = () => (this.on = false);
+		window.addEventListener('focus', seen);
+		const stopRest = watchRest(window, () => document.hasFocus(), (on) => {
+			this.resting = on;
+			stillDecor(on);
+		});
 		return () => {
 			gone = true;
+			stopRest();
+			window.removeEventListener('focus', seen);
 			stop?.();
 		};
 	}

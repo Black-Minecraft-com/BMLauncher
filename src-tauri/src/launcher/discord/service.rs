@@ -586,7 +586,7 @@ fn playing_activity(home: &HomePersist, texts: &PresenceTexts, s: &PlaySession, 
         .large_text(large_text.as_str())
         .small_image(small)
         .small_text(small_text);
-    let details = match s.place.as_ref().filter(|_| home.discord_show_server) {
+    let details = match s.place.as_ref().filter(|_| home.discord_show_server && !home.streamer_mode) {
         Some(Place::Named(server)) => fill(&texts.server, "server", server),
         Some(Place::Unnamed) => texts.private_server.clone(),
         None => texts.playing.clone(),
@@ -675,7 +675,11 @@ mod discord_presence_tests {
         };
         let v = build_activity(&home, &snap(None));
         assert_eq!(v["state"], "Версия: 1.21");
-        let v = build_activity(&home, &snap(Some(game("1.21", "Alex"))));
+        let home = HomePersist { discord_show_server: true, ..home };
+        let mut g = game("1.21", "Alex");
+        g.place = Some(Place::Named("mc.example.org".into()));
+        let v = build_activity(&home, &snap(Some(g)));
+        assert!(!v.to_string().contains("mc.example.org"));
         assert!(!v.to_string().contains("Alex"));
         assert!(!v.to_string().contains("Steve"));
     }

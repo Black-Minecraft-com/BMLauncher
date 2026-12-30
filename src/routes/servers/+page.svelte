@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
+	import ProxyNotice from '#lib/ui/ProxyNotice.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -86,6 +87,17 @@
 		} finally {
 			if (id === requestId) loading = false;
 		}
+	}
+
+	function loadGameVersions() {
+		void invoke<GameVersionTag[]>('content_game_versions')
+			.then((v) => (gameVersions = v))
+			.catch(() => (gameVersions = []));
+	}
+
+	function retry() {
+		if (!gameVersions.length) loadGameVersions();
+		void search(1);
 	}
 
 	function searchKey(): string {
@@ -202,9 +214,7 @@
 				.then((d) => void openServer(d.server))
 				.catch(() => {});
 		}
-		void invoke<GameVersionTag[]>('content_game_versions')
-			.then((v) => (gameVersions = v))
-			.catch(() => (gameVersions = []));
+		loadGameVersions();
 		return () => {
 			clearTimeout(timer);
 			remember();
@@ -242,7 +252,8 @@
 				<PixelSays>{showsOfflineOnly ? t('servers.pixel.offline') : t('servers.pixel.offlineAll')}</PixelSays>
 			{/if}
 
-			{#if error}<div class="ui-error" role="alert">{error}<ProxyFix text={error} /></div>{/if}
+			<ProxyNotice />
+			{#if error}<div class="ui-error" role="alert">{error}<ProxyFix text={error} onretry={retry} /></div>{/if}
 
 			{#if loading && result.hits.length === 0}
 				<ListSkeleton count={5} />

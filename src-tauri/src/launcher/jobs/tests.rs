@@ -8,6 +8,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::Notify;
 
+use super::history::History;
 use super::journal::Journal;
 use super::registry::{cancel, clear, list, restored, run_here};
 use super::view::{JobState, JobView};
@@ -329,4 +330,36 @@ async fn restored_work_may_start_on_pause_and_wakes_when_others_need_it() {
     let other = run_here(on("другая", "back-2"), async { hold("java:back".into()).await.map(drop) });
     assert_eq!(tokio::time::timeout(Duration::from_secs(5), other).await.unwrap(), Ok(()));
     assert_eq!(work.await.unwrap(), Ok(()));
+}
+
+#[tokio::test]
+async fn finished_downloads_survive_a_restart() {
+    let dir = temp("history");
+    let file = dir.join("downloads.json");
+    run_here(on("Память", "past-row"), async {
+        let job = current().unwrap();
+        for n in 0..3u64 {
+            job.progress("a", n, 3, tr("progress.init", serde_json::Value::Null), ProgressVariant::Determinate);
+        }
+        Ok(())
+    })
+    .await
+    .unwrap();
+    let done = find("Память").unwrap();
+    assert_eq!(done.steps.len(), 1);
+    let mut n = 100;
+    let mut number = || {
+        n += 1;
+        n
+    };
+    History::open(Some(file.clone()), &mut number).save(&vec![done; 70]);
+    let mut book = History::open(Some(file.clone()), &mut number);
+    let past = book.past();
+    assert_eq!(past.len(), 70);
+    assert!(past.iter().all(|j| j.past && !j.can_retry && j.state == JobState::Done && j.steps.len() == 1));
+    assert_eq!(book.forget(Some(past[0].id)), vec![past[0].id]);
+    assert_eq!(book.save(&[]).len(), 9);
+    assert_eq!(History::open(Some(file.clone()), &mut number).past().len(), 60);
+    std::fs::write(&file, b"[{\"id\":1},7").unwrap();
+    assert!(History::open(Some(file), &mut number).past().is_empty());
 }

@@ -23,6 +23,7 @@ export class ProjectPage {
 
 	async open() {
 		if (this.#wantsVersions) void this.loadVersions();
+		this.error = null;
 		try {
 			this.details = await invoke<Details>('content_project', { projectId: this.#projectId() });
 		} catch (e) {

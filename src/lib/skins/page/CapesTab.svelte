@@ -9,7 +9,9 @@
 	import type { SavedCape } from '#lib/workshop/capes/api.ts';
 	import CapeWave from '#lib/workshop/capes/CapeWave.svelte';
 	import { pack, type Cape } from '#lib/workshop/capes/design.ts';
-	import { OFFICIAL } from '#lib/workshop/capes/official.ts';
+	import { OFFICIAL, officialUrl } from '#lib/workshop/capes/official.ts';
+	import { optifineOf } from '#lib/workshop/capes/optifine.ts';
+	import { optifineShelf } from '#lib/workshop/capes/optifineShelf.svelte.ts';
 	import OfficialWave from '#lib/workshop/capes/OfficialWave.svelte';
 	import { PRESETS } from '#lib/workshop/capes/presets.ts';
 	import { CapeStudio } from '#lib/workshop/capes/studio.svelte.ts';
@@ -32,8 +34,20 @@
 	let doomed = $state.raw<SavedCape | null>(null);
 
 	const licensed = $derived(!!page.shelf.msUuid);
-	const worn = $derived(wardrobe.drape ? wardrobe.cape : null);
-	const official = $derived(!!page.stage.cape);
+	const worn = $derived(wardrobe.drape && !page.trial.value?.changeCape ? wardrobe.cape : null);
+	const official = $derived(!!page.shelf.activeCape);
+	const nick = $derived(page.shelf.profile?.name ?? page.shelf.account?.name ?? null);
+	const bought = $derived(optifineShelf.url(nick));
+	const inGame = $derived([...(nick && bought ? [{ id: optifineOf(nick)!, name: 'OptiFine', url: bought }] : []), ...OFFICIAL.map(({ id, name }) => ({ id, name, url: officialUrl(id) }))]);
+
+	$effect(() => {
+		if (nick && optifineOf(nick)) void optifineShelf.ask(nick);
+	});
+
+	function hang(cape: string | null) {
+		page.trial.uncape();
+		wardrobe.hang(cape);
+	}
 
 	function draw(wish: CapeWish) {
 		wishCape(wish);
@@ -50,7 +64,7 @@
 {#snippet card(key: string, name: string, cape: Cape, wish: CapeWish, saved: SavedCape | null)}
 	{@const on = worn === pack(cape)}
 	<div class="cape" class:cape--on={on} role="group" aria-label={name} onpointerenter={() => (over = key)} onpointerleave={() => (over = null)}>
-		<button type="button" class="pick" aria-pressed={on} onclick={() => wardrobe.hang(pack(cape))}>
+		<button type="button" class="pick" aria-pressed={on} onclick={() => hang(pack(cape))}>
 			<CapeWave capes={[cape]} live={on || over === key} width={78} />
 			<span class="name">{name}</span>
 		</button>
@@ -64,7 +78,7 @@
 
 <PixelSays>
 	{#if worn && official}
-		<p class="say">{t('capes.say.official')}{licensed ? ` ${t('capes.page.free')}` : ''}</p>
+		<p class="say">{t('capes.say.official')}</p>
 	{:else}
 		<p class="say">{t(worn ? 'capes.say.worn' : licensed ? 'capes.page.microsoft' : 'capes.page.own')}</p>
 	{/if}
@@ -83,13 +97,15 @@
 				<span class="name">{t('capes.page.draw')}</span>
 			</button>
 		</div>
-		<div class="cape" class:cape--on={!worn}>
-			<button type="button" class="pick" aria-pressed={!worn} onclick={() => wardrobe.hang(null)}>
-				<span class="none"><X size={22} /></span>
-				<span class="name">{t('skins.noCape')}</span>
-			</button>
-			{#if !worn}<span class="check"><Check size={13} strokeWidth={3} /></span>{/if}
-		</div>
+		{#if !page.shelf.profile}
+			<div class="cape" class:cape--on={!worn}>
+				<button type="button" class="pick" aria-pressed={!worn} onclick={() => hang(null)}>
+					<span class="none"><X size={22} /></span>
+					<span class="name">{t('skins.noCape')}</span>
+				</button>
+				{#if !worn}<span class="check"><Check size={13} strokeWidth={3} /></span>{/if}
+			</div>
+		{/if}
 		{#each studio.shelf as saved (saved.id)}{@render card(saved.id, saved.name, saved.cape, { saved }, saved)}{/each}
 	</div>
 </SkinGroup>
@@ -102,11 +118,11 @@
 
 <SkinGroup title={t('capes.page.game')} bind:open={gameOpen} plain>
 	<div class="capes">
-		{#each OFFICIAL as { id, name } (id)}
+		{#each inGame as { id, name, url } (id)}
 			{@const on = worn === id}
 			<div class="cape" class:cape--on={on} role="group" aria-label={name} onpointerenter={() => (over = id)} onpointerleave={() => (over = null)}>
-				<button type="button" class="pick" aria-pressed={on} onclick={() => wardrobe.hang(id)}>
-					<OfficialWave {id} live={on || over === id} width={78} />
+				<button type="button" class="pick" aria-pressed={on} onclick={() => hang(id)}>
+					<OfficialWave {url} live={on || over === id} width={78} />
 					<span class="name">{name}</span>
 				</button>
 				{#if on}<span class="check"><Check size={13} strokeWidth={3} /></span>{/if}

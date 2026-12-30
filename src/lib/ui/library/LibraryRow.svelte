@@ -8,6 +8,10 @@
 	import InstanceCategoryChip from '#lib/ui/instance/InstanceCategoryChip.svelte';
 	import TroubleMark from '#lib/ui/trouble/TroubleMark.svelte';
 	import LibraryRowMenu from './LibraryRowMenu.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import { tip } from '#lib/ui/tooltip.ts';
+	import { keptBy } from './keptRow.ts';
+	import type { LibraryPick } from './LibraryPick.svelte.ts';
 	import type { LibraryRowActions } from './libraryRowActions.ts';
 
 	let {
@@ -16,6 +20,7 @@
 		categories,
 		busy,
 		tile,
+		pick,
 		actions
 	}: {
 		row: InstanceListRowDto;
@@ -23,9 +28,11 @@
 		categories: readonly InstanceCategoryDto[];
 		busy: boolean;
 		tile: boolean;
+		pick: LibraryPick;
 		actions: LibraryRowActions;
 	} = $props();
 
+	const kept = $derived(keptBy(row));
 	let anchor = $state<HTMLLIElement>();
 	const kindText = $derived(
 		row.kind === 'primary' ? describeVersion(row.sourceVersionId) : `${t('instances.copy')} · ${describeVersion(row.sourceVersionId)}`
@@ -36,8 +43,13 @@
 	const meta = $derived(`${kindText} · ${playText}`);
 </script>
 
-<li class="row" class:row--tile={tile} bind:this={anchor}>
-	<button type="button" class="row__open" onclick={() => actions.open(row)}>
+<li class="row" class:row--tile={tile} class:row--picked={pick.on && pick.has(row)} class:row--kept={pick.on && kept} bind:this={anchor}>
+	{#if pick.on}
+		<span class="row__pick" use:tip={{ text: kept ? t(`library.pick.kept.${kept}`) : '', side: 'top' }}>
+			<Checkbox checked={pick.has(row)} disabled={!!kept} onchange={() => pick.toggle(row)}><span class="row__pick-name">{displayName(row)}</span></Checkbox>
+		</span>
+	{/if}
+	<button type="button" class="row__open" onclick={() => (pick.on ? pick.toggle(row) : actions.open(row))}>
 		<LockSticker locked={!!row.locked} size={tile ? 20 : 17}>
 			<span class="row__icon" aria-hidden="true">
 				{#if iconFor(row)}<img src={iconFor(row)} alt="" width="40" height="40" />{:else}<Boxes size={20} strokeWidth={1.7} />{/if}
@@ -90,6 +102,36 @@
 
 	.row:hover {
 		background: var(--ui-surface-hover);
+	}
+
+	.row--picked,
+	.row--picked:hover {
+		background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+	}
+
+	.row--kept .row__open {
+		opacity: 0.55;
+		cursor: default;
+	}
+
+	.row__pick {
+		display: inline-flex;
+		flex-shrink: 0;
+	}
+
+	.row--tile .row__pick {
+		position: absolute;
+		top: 10px;
+		left: 10px;
+		z-index: 1;
+	}
+
+	.row__pick-name {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.row__open {

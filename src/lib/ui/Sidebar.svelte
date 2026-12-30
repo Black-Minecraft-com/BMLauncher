@@ -19,6 +19,8 @@
 	import { appHref, navigateApp } from '#lib/navigateApp.ts';
 	import { NAV_ITEMS } from './nav';
 	import { library } from './library.svelte';
+	import MusicCard from './MusicCard.svelte';
+	import MusicButton from './MusicButton.svelte';
 	import { tip } from './tooltip';
 	import { openFolder } from './folders';
 	import { openSettings, settingsDialog } from './settingsState.svelte';
@@ -68,6 +70,7 @@
 	let room = $state(FIGURE_NEEDS);
 	const tightRoom = $derived(room < FIGURE_NEEDS);
 	const onSkins = $derived(page.url.pathname.startsWith('/skins'));
+	const figure = $derived(!onSkins && !!currentSkin.url && !narrow && !tightRoom);
 	const mainItems = $derived([
 		...NAV_ITEMS.filter((i) => i.href === '/'),
 		...navOrder.list.filter((href) => !navOrder.hidden.includes(href)).flatMap((href) => NAV_ITEMS.filter((i) => i.href === href))
@@ -81,6 +84,19 @@
 	function cardLeave() {
 		clearTimeout(cardTimer);
 		cardTimer = setTimeout(() => (cardOpen = false), 320);
+	}
+
+	let musicAt = $state<HTMLElement | null>(null);
+	let musicTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function musicEnter(at: HTMLElement) {
+		clearTimeout(musicTimer);
+		musicTimer = setTimeout(() => (musicAt = at), 220);
+	}
+
+	function musicLeave() {
+		clearTimeout(musicTimer);
+		musicTimer = setTimeout(() => (musicAt = null), 320);
 	}
 
 	let rawLoaded = $state(false);
@@ -285,12 +301,13 @@
 		</section>
 	{:else if currentSkin.url && !narrow}
 		<div class="room" bind:clientHeight={room}>
+			{#if figure}<MusicButton onenter={musicEnter} onleave={musicLeave} />{/if}
 			<div class="buddyhost" class:buddyhost--tight={tightRoom} role="presentation" bind:this={buddyBox} onpointerenter={cardEnter} onpointerleave={cardLeave} onfocusin={cardEnter} onfocusout={cardLeave}>
 				{#if tightRoom}
 					{@render skinButton()}
 				{:else}
 					<div class="buddy" role="link" tabindex="0" aria-label={t('skins.editMine')} onkeydown={(e) => e.key === 'Enter' && navigateApp('/skins')}>
-						<SkinStage skin={currentSkin.url} variant={currentSkin.variant} cape={currentSkin.cape ?? wardrobe.drape} outfit={wardrobe.visible} calm snug ontap={() => navigateApp('/skins')} />
+						<SkinStage skin={currentSkin.url} variant={currentSkin.variant} cape={wardrobe.drape ?? currentSkin.cape} outfit={wardrobe.visible} calm snug ontap={() => navigateApp('/skins')} />
 					</div>
 				{/if}
 				{#if cardOpen && buddyBox}
@@ -303,6 +320,7 @@
 	{/if}
 
 	<div class="nav nav--bottom">
+		{#if !figure}<MusicButton row {narrow} onenter={musicEnter} onleave={musicLeave} />{/if}
 		<CrateButton {narrow} />
 		<button
 			type="button"
@@ -329,6 +347,10 @@
 		{/if}
 	</div>
 </nav>
+{#if musicAt}
+	{@const at = musicAt}
+	<MusicCard anchor={at} onenter={() => musicEnter(at)} onleave={musicLeave} />
+{/if}
 {#if !tightWindow}<SidebarEdge bind:pull />{/if}
 
 <style>
@@ -605,6 +627,7 @@
 	}
 
 	.room {
+		position: relative;
 		display: flex;
 		flex: 1 1 0;
 		flex-direction: column;

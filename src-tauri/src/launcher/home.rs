@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
+use crate::launcher::haul::gate;
 use crate::launcher::nick_gen;
 use crate::launcher::paths;
 use crate::launcher::retreat::Retreat;
@@ -97,6 +98,24 @@ pub struct HomePersist {
     pub user_agent_off: Vec<String>,
     #[serde(default)]
     pub open_logs_on_launch: bool,
+    #[serde(default = "default_downloads")]
+    pub download_limit: u32,
+    #[serde(default = "default_writes")]
+    pub write_limit: u32,
+    #[serde(default)]
+    pub speed_limit: u32,
+}
+
+fn default_downloads() -> u32 {
+    gate::DOWNLOADS
+}
+
+fn default_writes() -> u32 {
+    gate::WRITES
+}
+
+fn number(map: &HashMap<String, String>, key: &str, usual: u32, from: u32, to: u32) -> u32 {
+    map.get(key).and_then(|s| s.trim().parse::<u32>().ok()).map_or(usual, |n| n.clamp(from, to))
 }
 
 impl Default for HomePersist {
@@ -138,6 +157,9 @@ impl Default for HomePersist {
             user_agent: None,
             user_agent_off: Vec::new(),
             open_logs_on_launch: false,
+            download_limit: gate::DOWNLOADS,
+            write_limit: gate::WRITES,
+            speed_limit: 0,
         }
     }
 }
@@ -327,6 +349,10 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         .map(|s| s.trim().eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
+    let download_limit = number(&map, "downloadLimit", gate::DOWNLOADS, 1, gate::DOWNLOADS_MOST);
+    let write_limit = number(&map, "writeLimit", gate::WRITES, 1, gate::WRITES_MOST);
+    let speed_limit = number(&map, "speedLimit", 0, 0, gate::SPEED_MOST);
+
     HomePersist {
         nicks,
         selected_nick,
@@ -364,6 +390,9 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         user_agent,
         user_agent_off,
         open_logs_on_launch,
+        download_limit,
+        write_limit,
+        speed_limit,
     }
 }
 
@@ -502,6 +531,11 @@ fn persist_to_properties_lines(h: &HomePersist) -> Vec<String> {
     if !agent_off.is_empty() {
         lines.push(format!("userAgentOff={}", agent_off.join(",")));
     }
+    for (key, value, usual) in [("downloadLimit", h.download_limit, gate::DOWNLOADS), ("writeLimit", h.write_limit, gate::WRITES), ("speedLimit", h.speed_limit, 0)] {
+        if value != usual {
+            lines.push(format!("{key}={value}"));
+        }
+    }
     if h.open_logs_on_launch {
         lines.push("openLogsOnLaunch=true".into());
     }
@@ -568,6 +602,12 @@ pub fn normalize_minecraft_directory(state: &mut HomePersist) {
     }
 }
 
+pub fn apply_limits() {
+    if let Ok(h) = load_home() {
+        gate::set_limits(h.download_limit, h.write_limit, h.speed_limit);
+    }
+}
+
 pub fn load_home() -> Result<HomePersist, String> {
     let new_path = config_properties_path()?;
     if new_path.exists() {
@@ -604,6 +644,7 @@ pub fn save_home(state: &HomePersist) -> Result<(), String> {
         paths::resolve_minecraft_data_root(s.minecraft_directory.as_deref())?;
     }
     write_properties(&config_properties_path()?, &s)?;
+    gate::set_limits(s.download_limit, s.write_limit, s.speed_limit);
     crate::launcher::discord::refresh();
     Ok(())
 }

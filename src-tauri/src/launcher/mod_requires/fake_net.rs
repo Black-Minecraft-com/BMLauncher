@@ -2,8 +2,9 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use crate::launcher::content::InstanceTarget;
+use crate::launcher::curseforge::lookup::Named;
 
-use super::source::{ModSource, Release};
+use super::source::{JarPrint, ModSource, Release};
 
 pub(crate) fn release(project: &str, id: &str, number: &str, requires: &[&str]) -> Release {
     Release {
@@ -12,6 +13,7 @@ pub(crate) fn release(project: &str, id: &str, number: &str, requires: &[&str]) 
         number: number.into(),
         stable: true,
         file_name: format!("{project}-{number}.jar"),
+        url: format!("https://files.example/{id}.jar"),
         requires: requires.iter().map(|s| s.to_string()).collect(),
         ..Release::default()
     }
@@ -20,6 +22,7 @@ pub(crate) fn release(project: &str, id: &str, number: &str, requires: &[&str]) 
 #[derive(Default)]
 pub(crate) struct FakeNet {
     slugs: HashMap<String, String>,
+    siblings: HashMap<String, Vec<(String, String)>>,
     fitting: HashMap<String, Vec<Release>>,
     other: HashMap<String, Vec<Release>>,
     jars: HashMap<String, Vec<u8>>,
@@ -30,6 +33,11 @@ pub(crate) struct FakeNet {
 impl FakeNet {
     pub(crate) fn slug(mut self, slug: &str, project: &str) -> Self {
         self.slugs.insert(slug.into(), project.into());
+        self
+    }
+
+    pub(crate) fn sibling(mut self, of: &str, project: &str, name: &str) -> Self {
+        self.siblings.entry(of.into()).or_default().push((project.into(), name.into()));
         self
     }
 
@@ -55,9 +63,9 @@ impl FakeNet {
 }
 
 impl ModSource for FakeNet {
-    async fn project(&self, slug: &str) -> Result<Option<String>, String> {
+    async fn projects(&self, slug: &str) -> Result<Vec<String>, String> {
         self.reach()?;
-        Ok(self.slugs.get(slug).cloned())
+        Ok(self.slugs.get(slug).cloned().into_iter().collect())
     }
 
     async fn release(&self, version_id: &str) -> Result<Option<Release>, String> {
@@ -65,9 +73,15 @@ impl ModSource for FakeNet {
         Ok(self.fitting.values().chain(self.other.values()).flatten().find(|r| r.id == version_id).cloned())
     }
 
-    async fn release_of_file(&self, _sha1: &str) -> Result<Option<Release>, String> {
+    async fn releases_of_jar(&self, _jar: &JarPrint) -> Result<Vec<Release>, String> {
         self.reach()?;
-        Ok(None)
+        Ok(Vec::new())
+    }
+
+    async fn same_author(&self, project: &str) -> Result<Vec<Named>, String> {
+        self.reach()?;
+        let list = self.siblings.get(project).into_iter().flatten();
+        Ok(list.map(|(project, name)| Named { project: project.clone(), names: vec![name.clone()] }).collect())
     }
 
     async fn releases(&self, project: &str, target: Option<&InstanceTarget>) -> Result<Vec<Release>, String> {

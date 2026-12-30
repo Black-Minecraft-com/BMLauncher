@@ -78,17 +78,20 @@ fn open(jar: &Path) -> Option<Jar> {
     zip::ZipArchive::new(File::open(jar).ok()?).ok()
 }
 
+const BRUTE: &str = "assets/minecraft/textures/entity/piglin/piglin_brute.png";
+
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Abilities {
     pub banners: bool,
     pub paintings: bool,
     pub recipes: bool,
+    pub bosses: bool,
 }
 
 pub fn abilities(jar: &Path) -> Option<Abilities> {
     let zip = open(jar)?;
     let has = |name: &str| zip.index_for_name(name).is_some();
-    Some(Abilities { banners: has(&format!("{ART}banner/{CLOTH}.png")), paintings: has("assets/minecraft/textures/painting/kebab.png"), recipes: RECIPES.iter().any(|r| has(r)) })
+    Some(Abilities { banners: has(&format!("{ART}banner/{CLOTH}.png")), paintings: has("assets/minecraft/textures/painting/kebab.png"), recipes: RECIPES.iter().any(|r| has(r)), bosses: has(BRUTE) })
 }
 
 pub struct Files {

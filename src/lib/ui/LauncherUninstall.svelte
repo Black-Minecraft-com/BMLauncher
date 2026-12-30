@@ -24,7 +24,7 @@
 	});
 </script>
 
-<section class="group card">
+<section class="group">
 	<h2 class="group__title">{t('settings.wipe.groupTitle')}</h2>
 	<PixelSays>{t('settings.wipe.pixel')}</PixelSays>
 	<ol class="steps">
@@ -67,14 +67,6 @@
 {/if}
 
 <style>
-	.card {
-		padding: 14px 16px;
-		border: 2px solid var(--ui-ink);
-		border-radius: 16px;
-		background: color-mix(in srgb, var(--ui-danger) 9%, var(--ui-surface));
-		box-shadow: 3px 3px 0 var(--ui-ink);
-	}
-
 	.muted {
 		margin: 0 0 8px;
 		color: var(--ui-text-soft);
@@ -85,15 +77,15 @@
 	.steps {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-		margin: 14px 0 0;
+		gap: 18px;
+		margin: 16px 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.step {
 		display: flex;
-		gap: 12px;
+		gap: 14px;
 		align-items: flex-start;
 	}
 
@@ -103,11 +95,10 @@
 		place-items: center;
 		width: 28px;
 		height: 28px;
-		border: 2px solid var(--ui-ink);
 		border-radius: 50%;
-		background: var(--ui-danger);
+		background: var(--ui-chip);
 		box-shadow: 2px 2px 0 var(--ui-ink);
-		color: #fff;
+		color: var(--ui-text-strong);
 		font-size: 13px;
 		font-weight: 800;
 		transform: rotate(-6deg);
@@ -133,8 +124,8 @@
 
 	.path {
 		display: block;
-		padding: 4px 8px;
-		border: 2px dashed var(--ui-ink);
+		padding: 7px 11px;
+		background: var(--ui-field);
 		border-radius: 8px;
 		font-size: 12px;
 		word-break: break-all;

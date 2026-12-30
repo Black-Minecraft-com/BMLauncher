@@ -29,6 +29,8 @@ function component(era: Era, chunks: readonly Chunk[], styles: readonly Style[],
 	return `[${[head, ...chunks.map((c) => piece(c))].join(',')}]`;
 }
 
+export const inkedTitle = (era: Era, chunks: readonly Chunk[], styles: readonly Style[]): string => component(era, chunks, styles);
+
 const packed = (era: Era, text: string) => (bareText(era) ? text : slashed(text, era.data === null ? '"' : "'"));
 
 export const inkedChat = (era: Era, chunks: readonly Chunk[], styles: readonly Style[]) => `/tellraw @a ${component(era, chunks, styles)}`;

@@ -1,5 +1,6 @@
 mod body;
 mod fight;
+pub mod gate;
 mod online;
 mod part;
 mod reply;

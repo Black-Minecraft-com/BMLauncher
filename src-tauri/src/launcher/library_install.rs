@@ -20,7 +20,7 @@ use crate::launcher::launcher_log;
 use crate::launcher::mc_rules;
 use crate::launcher::whole_file;
 
-const LIB_FETCH_CONCURRENCY: usize = 8;
+const LIB_FETCH_CONCURRENCY: usize = crate::launcher::haul::gate::DOWNLOADS_MOST as usize;
 const LIB_EMIT_EVERY: Duration = Duration::from_millis(100);
 
 struct LibJob {

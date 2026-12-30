@@ -255,6 +255,7 @@ impl Run<'_> {
             quick: case.played < 90,
             tweaked: case.tweaked,
             locked: case.locked,
+            boxed: false,
             memory: Memory { now: Some(4096), ceiling: Some(12288) },
             java_source: if case.own_java { JavaSource::Chosen } else { JavaSource::Launcher },
             java_path: Path::new("java"),

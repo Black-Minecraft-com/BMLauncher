@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { Monitor, Moon, Sun } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import FurSection from './FurSection.svelte';
+	import PaletteSection from './PaletteSection.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
 	import SettingsGroup from '#lib/ui/settings/tabs/SettingsGroup.svelte';
-	import { applyStraight, applyTheme, readStraight, readTheme, type Theme } from '#lib/ui/theme.ts';
+	import { applyStraight, applyTheme, readStraight, readTheme, resolveTheme, type Theme } from '#lib/ui/theme.ts';
 
 	const THEMES = [
 		{ id: 'system', label: 'settings.themeSystem', icon: Monitor },
@@ -33,6 +35,8 @@
 			</button>
 		{/each}
 	</div>
+	{#if resolveTheme(theme) === 'dark'}<FurSection />{/if}
+	<PaletteSection />
 	<Switch checked={tilted} onchange={setTilted} hint={t('settings.tiltHint')}>
 		{t('settings.tilt')}
 	</Switch>

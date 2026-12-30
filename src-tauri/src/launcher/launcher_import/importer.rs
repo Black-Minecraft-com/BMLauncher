@@ -58,6 +58,11 @@ fn tlauncher_leftover(source: &Path) -> impl Fn(&str) -> bool {
     }
 }
 
+fn millida_leftover(name: &str, top: bool, in_mods: bool) -> bool {
+    let own_mod = name.starts_with("millida-mod-") || name.contains("-millida-mod-") || name.contains("_millida-mod-");
+    top && (name == "millida" || name.starts_with("millida-")) || in_mods && own_mod
+}
+
 const ONCE_TOP: &[&str] = &["screenshots", "replay_recordings", "replay_videos"];
 
 static RUNNING: Mutex<Option<CancelToken>> = Mutex::new(None);
@@ -134,6 +139,9 @@ pub(super) fn plan(source: &Path, target: &Path, share: Option<Share>, again: bo
             return true;
         }
         let top = p.parent().is_some_and(|parent| parent == root);
+        if millida_leftover(&name, top, p.parent() == Some(mods.as_path())) {
+            return true;
+        }
         if top && (SKIP_TOP.contains(&name.as_str()) || name.starts_with("launcher_") || name.starts_with("tlauncher") || name.ends_with(".log") || leftover(&name)) {
             return true;
         }

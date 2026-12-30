@@ -16,6 +16,7 @@ use super::repair::{Consent, Repair, Report};
 use super::resolve::{Verdict, judge};
 use super::fake_net::{FakeNet, release};
 use super::source::{ModSource, Modrinth};
+use super::stores::Stores;
 
 fn jar(files: &[(&str, &str)]) -> Vec<u8> {
     let mut buf = Cursor::new(Vec::new());
@@ -526,4 +527,60 @@ async fn live_modrinth_brings_immersive_vehicles_for_the_pack() {
     assert!(report.failed.is_empty(), "{:?}", report.failed);
     assert!(check(&scan(&game.0), target.loader.as_deref()).is_empty(), "{:?}", game.files());
     println!("{:?}", game.files());
+}
+
+#[tokio::test]
+async fn needed_mod_of_the_same_author_is_found_by_its_name() {
+    let need = [("furstudio", "[1.0,)")];
+    let game = Game::new("same-author");
+    game.put("style.jar", &neo_mod("furstyle", "0.7.6", &need));
+    game.track("cf:1", "cf:1:10", "style.jar");
+    let net = FakeNet::default()
+        .fits(release("cf:1", "cf:1:10", "0.7.6", &[]), neo_mod("furstyle", "0.7.6", &need))
+        .sibling("cf:1", "cf:3", "Other Mod")
+        .sibling("cf:1", "cf:2", "Fur Studio")
+        .fits(release("cf:2", "cf:2:20", "1.2", &[]).named("FurStudio-1.2.jar"), neo_mod("furstudio", "1.2", &[]))
+        .fits(release("cf:3", "cf:3:30", "1.0", &[]), neo_mod("other", "1.0", &[]));
+    let target = target();
+    let repair = Repair { net: &net, game_dir: &game.0, target: &target, consent: Consent::AddOnly, locked: false };
+    let report = repair.settle(None, false, &|_: &str| {}).await;
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert_eq!(net.downloaded(), ["cf:2:20"]);
+    assert!(content::load_manifest(&game.0).projects.contains_key("cf:2"));
+}
+
+#[tokio::test]
+async fn mod_only_for_hand_download_is_told_apart() {
+    let need = [("furstudio", "[1.0,)")];
+    let game = Game::new("by-hand");
+    game.put("style.jar", &neo_mod("furstyle", "0.7.6", &need));
+    let mut closed = release("cf:2", "cf:2:20", "1.2", &[]).named("FurStudio-1.2.jar");
+    closed.url.clear();
+    let net = FakeNet::default().slug("furstudio", "cf:2").fits(closed, neo_mod("furstudio", "1.2", &[]));
+    let target = target();
+    let repair = Repair { net: &net, game_dir: &game.0, target: &target, consent: Consent::AddOnly, locked: false };
+    let report = repair.settle(None, false, &|_: &str| {}).await;
+    assert_eq!(report.failed[0].1, Refusal::ByHand("cf:2".into()));
+    assert!(net.downloaded().is_empty());
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_curseforge_brings_fur_studio() {
+    let net = Stores::new().unwrap();
+    let target = InstanceTarget { game_version: "1.20.1".into(), loader: Some("fabric".into()) };
+    let style = net.releases("cf:1914678", Some(&target)).await.unwrap().into_iter().next().unwrap();
+    let bytes = net.download(&style).await.unwrap();
+    for tracked in [true, false] {
+        let game = Game::new(if tracked { "live-fur-tracked" } else { "live-fur-dropped" });
+        game.put(&style.file_name, &bytes);
+        if tracked {
+            game.track(&style.project, &style.id, &style.file_name);
+        }
+        let repair = Repair { net: &net, game_dir: &game.0, target: &target, consent: Consent::AddOnly, locked: false };
+        let report = repair.settle(None, false, &|_: &str| {}).await;
+        println!("{:?} {:?} {:?}", game.files(), report.done, report.failed);
+        assert!(content::load_manifest(&game.0).projects.contains_key("cf:1914583"));
+        assert!(check(&scan(&game.0), target.loader.as_deref()).is_empty());
+    }
 }

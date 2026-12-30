@@ -4,7 +4,7 @@ import { logUi } from './uiLog';
 const KEY = 'sidebar-nav-order';
 const HIDDEN = 'sidebar-nav-hidden';
 
-export const MOVABLE_NAV = ['/mods', '/instances', '/servers', '/workshop'] as const;
+export const MOVABLE_NAV = ['/instances', '/mods', '/servers', '/workshop'] as const;
 
 export type MovableNav = (typeof MOVABLE_NAV)[number];
 

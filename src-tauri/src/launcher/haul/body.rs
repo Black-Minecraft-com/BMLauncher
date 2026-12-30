@@ -5,6 +5,7 @@ use reqwest::StatusCode;
 use reqwest::header::{CONTENT_RANGE, ETAG, HeaderMap, IF_RANGE, RANGE};
 
 use super::fight::Fight;
+use super::gate;
 use super::part::Part;
 use super::{SILENCE, Sum, asked_to_wait, host_of, shaky};
 use crate::launcher::content::describe_error;
@@ -86,6 +87,11 @@ impl Pull<'_> {
 
     async fn attempt(&mut self, url: &str) -> Result<(), Miss> {
         jobs::unpaused().await.map_err(Miss::Cancelled)?;
+        let _pass = tokio::select! {
+            biased;
+            out = jobs::or_cancel(jobs::until_paused()) => return Err(out.map_or_else(Miss::Cancelled, |()| Miss::Paused)),
+            pass = gate::DOWNLOAD.enter() => pass,
+        };
         let tag = self.tag_for(url);
         if !self.buf.is_empty() && self.sum.known().is_none() && tag.is_none() {
             self.restart();
@@ -110,6 +116,7 @@ impl Pull<'_> {
             if let Some(j) = jobs::current() {
                 j.count(chunk.len() as u64);
             }
+            jobs::or_cancel(gate::pace(chunk.len() as u64)).await.map_err(Miss::Cancelled)?;
             if let Some(p) = &mut self.part {
                 p.add(&self.buf, chunk.len(), self.total);
             }

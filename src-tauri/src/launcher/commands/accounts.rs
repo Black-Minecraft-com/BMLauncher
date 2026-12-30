@@ -20,6 +20,19 @@ pub async fn accounts_login(page: Option<msa::AuthPageText>) -> Result<msa::Acco
 }
 
 #[tauri::command]
+pub async fn accounts_login_code(app: tauri::AppHandle) -> Result<msa::AccountDto, String> {
+    let account = msa::by_code::login(|ticket| {
+        let _ = tauri::Emitter::emit(&app, "account-code", ticket);
+    })
+    .await?;
+    let mut home = home::load_home()?;
+    home.selected_account = Some(account.uuid.clone());
+    home::save_home(&home)?;
+    pulse::step(pulse::Step::Account);
+    Ok(account)
+}
+
+#[tauri::command]
 pub async fn accounts_ely_login(
     username: String,
     password: String,

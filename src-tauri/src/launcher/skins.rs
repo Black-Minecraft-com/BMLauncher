@@ -160,7 +160,7 @@ fn skin_file(id: &str) -> Result<PathBuf, String> {
     Ok(skins_dir()?.join(format!("{id}.png")))
 }
 
-fn data_url(bytes: &[u8]) -> String {
+pub(crate) fn data_url(bytes: &[u8]) -> String {
     format!("data:image/png;base64,{}", STANDARD.encode(bytes))
 }
 

@@ -17,8 +17,10 @@ const SHOT_OUT = 2;
 type View = { turn: number; zoom: number; y: number; x?: number; roll?: number };
 
 const FRONT: View = { turn: -0.45, zoom: 1.5, y: -14 };
+const LONG_HAIR: View = { turn: Math.PI - 0.7, zoom: 1.05, y: -9 };
 const VIEWS: Record<Slot, View> = {
 	hat: { ...FRONT, zoom: 1.1, y: -19 },
+	hair: { turn: -0.85, zoom: 1.15, y: -11 },
 	ears: { ...FRONT, y: -15 },
 	face: { turn: -0.5, zoom: 2, y: -11 },
 	shoulder: { turn: -0.2, zoom: 1.6, y: -9 },
@@ -86,8 +88,8 @@ const signs = new WeakMap<Cosmetic, string>();
 function sign(item: Cosmetic): string {
 	let hit = signs.get(item);
 	if (!hit) {
-		const { model, clips, frames, fps, glow, top, float, covers, hidesCape, aura, tint, dye, effect, inscription, front } = item;
-		hit = fingerprint(JSON.stringify([model, clips, frames, fps, glow, top, float, covers, hidesCape, aura, tint, dye, effect, inscription?.text, ...(front ? [front] : [])]));
+		const { model, clips, frames, fps, glow, top, float, covers, hidesCape, aura, tint, dye, effect, inscription, front, strands } = item;
+		hit = fingerprint(JSON.stringify([model, clips, frames, fps, glow, top, float, covers, hidesCape, aura, tint, dye, effect, inscription?.text, ...(front ? [front] : []), ...(strands ? [strands] : [])]));
 		signs.set(item, hit);
 	}
 	return hit;
@@ -96,7 +98,8 @@ function sign(item: Cosmetic): string {
 const COSTUME: View = { turn: -0.55, zoom: 0.95, y: -1 };
 
 function viewOf(item: Cosmetic): View {
-	return item.front ? COSTUME : VIEWS[item.slot];
+	if (item.front) return COSTUME;
+	return item.slot === 'hair' && item.long ? LONG_HAIR : VIEWS[item.slot];
 }
 
 export type Rank = 0 | 1 | 2;

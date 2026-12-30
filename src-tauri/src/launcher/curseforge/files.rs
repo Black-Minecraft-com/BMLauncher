@@ -31,7 +31,7 @@ pub(super) fn pick_release(list: &[Value]) -> Option<Value> {
     list.iter().find(|f| f["releaseType"].as_u64() == Some(1)).or_else(|| list.first()).cloned()
 }
 
-fn client_files(body: &Value) -> Vec<Value> {
+pub(super) fn client_files(body: &Value) -> Vec<Value> {
     body["data"].as_array().cloned().unwrap_or_default().into_iter().filter(|f| f["isServerPack"].as_bool() != Some(true)).collect()
 }
 

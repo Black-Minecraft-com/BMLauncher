@@ -61,3 +61,22 @@ export function etaText(eta: number | null): string {
 	if (eta === null || eta > HOUR) return '';
 	return eta < 60 ? t('progress.etaSec', { n: Math.max(1, Math.round(eta)) }) : t('progress.etaMin', { n: Math.ceil(eta / 60) });
 }
+
+export function whenText(at: number | null, now = Date.now()): string {
+	if (!at) return '';
+	const then = new Date(at);
+	const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+	if (then.toDateString() === new Date(now).toDateString()) return then.toLocaleTimeString(intlTag(), time);
+	return then.toLocaleString(intlTag(), { day: 'numeric', month: 'long', ...time });
+}
+
+export function tookText(ms: number): string {
+	const all = Math.max(1, Math.round(ms / 1000));
+	const unit = (n: number, name: string) => n.toLocaleString(intlTag(), { style: 'unit', unit: name, unitDisplay: 'short' });
+	const parts: [number, string][] = [[Math.floor(all / HOUR), 'hour'], [Math.floor((all % HOUR) / 60), 'minute'], [all % 60, 'second']];
+	return parts.filter(([n]) => n > 0).map(([n, name]) => unit(n, name)).join(' ');
+}
+
+export function withoutUser(text: string): string {
+	return text.replace(/((?:[a-z]:)?[\\/](?:Users|home)[\\/])[^\\/\r\n]+/gi, '$1…');
+}

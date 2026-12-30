@@ -15,6 +15,7 @@ mod renew;
 mod repair;
 mod resolve;
 mod source;
+mod stores;
 
 pub(crate) use cache::scan;
 pub(crate) use complete::complete;
@@ -29,7 +30,8 @@ pub(crate) use needs::{check, fabric_api_module, from_log, merge};
 pub(crate) use ranges::cmp_version;
 pub(crate) use order::{clashes, dependents, is_fabric_api, misfits, name_in, needed_files};
 pub(crate) use renew::{Renewal, Wish, curseforge_key};
-pub(crate) use source::{ModSource, Modrinth};
+pub(crate) use source::ModSource;
+pub(crate) use stores::Stores;
 pub use prelaunch::before_launch;
 
 #[cfg(test)]

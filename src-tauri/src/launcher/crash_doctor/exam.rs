@@ -27,6 +27,7 @@ pub(super) struct Scene<'a> {
     pub(super) quick: bool,
     pub(super) tweaked: bool,
     pub(super) locked: bool,
+    pub(super) boxed: bool,
     pub(super) memory: Memory,
     pub(super) java_source: JavaSource,
     pub(super) java_path: &'a Path,
@@ -43,6 +44,12 @@ fn blames_args(s: &Scene, story: &Story, found: Option<&Finding>) -> bool {
     }
 }
 
+const DENIED: &[&str] = &["Отказано в доступе", "Access is denied", "AccessDeniedException"];
+
+fn door_was_shut(s: &Scene, story: &Story) -> bool {
+    s.boxed && s.code != 0 && story.fatal.iter().any(|l| DENIED.iter().any(|d| l.contains(d)))
+}
+
 pub(super) fn examine(s: &Scene) -> Option<Diagnosis> {
     let search = Search {
         game_dir: s.game_dir,
@@ -57,6 +64,9 @@ pub(super) fn examine(s: &Scene) -> Option<Diagnosis> {
     let mut found = search.run(s.has_report);
     if blames_args(s, &search.story, found.as_ref().map(|(f, _)| f)) {
         found = Some((Finding::with(CrashKind::LaunchArgs, Sure::Likely), 0));
+    }
+    if found.is_some() && door_was_shut(s, &search.story) {
+        found = Some((Finding::with(CrashKind::Sandbox, Sure::Likely), 0));
     }
     let (finding, others) = found?;
     let book = search.book();

@@ -35,7 +35,7 @@
 <style>
 	.heading, .picker { display: flex; align-items: center; gap: 9px; }
 	.heading { margin: 0 0 10px; }
-	h2 { margin: 0; color: var(--ui-text-strong); font-size: 14px; font-weight: 650; }
+	h2 { margin: 0; color: var(--ui-text-strong); font-size: 16px; font-weight: 800; }
 	.fresh {
 		--tilt: -2deg;
 		rotate: var(--tilt);

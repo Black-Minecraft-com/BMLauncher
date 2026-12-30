@@ -3,6 +3,7 @@
 	import { ChevronDown } from '@lucide/svelte';
 	import LibraryRow from './LibraryRow.svelte';
 	import { libraryFold } from './libraryFold.svelte.ts';
+	import type { LibraryPick } from './LibraryPick.svelte.ts';
 	import type { LibraryRowActions } from './libraryRowActions.ts';
 	import type { RowGroup } from './libraryTypes.ts';
 
@@ -12,6 +13,7 @@
 		categoriesOfRow,
 		busy,
 		tile,
+		pick,
 		actions
 	}: {
 		groups: readonly RowGroup<InstanceListRowDto>[];
@@ -19,6 +21,7 @@
 		categoriesOfRow: (row: InstanceListRowDto) => InstanceCategoryDto[];
 		busy: boolean;
 		tile: boolean;
+		pick: LibraryPick;
 		actions: LibraryRowActions;
 	} = $props();
 </script>
@@ -39,7 +42,7 @@
 		{#if !folded}
 			<ul class="list" class:list--tiles={tile}>
 				{#each group.rows as row (row.rowId)}
-					<LibraryRow {row} rowCategories={categoriesOfRow(row)} {categories} {busy} {tile} {actions} />
+					<LibraryRow {row} rowCategories={categoriesOfRow(row)} {categories} {busy} {tile} {pick} {actions} />
 				{/each}
 			</ul>
 		{/if}

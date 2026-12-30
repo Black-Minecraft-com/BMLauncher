@@ -3,7 +3,7 @@ import { invoke, isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 import { errorText } from '#lib/ui/home/describe.ts';
 import { library } from '#lib/ui/library.svelte.ts';
 
-export type LauncherKind = 'tlauncher' | 'legacylauncher' | 'official' | 'prism' | 'multimc' | 'curseforge' | 'modrinth' | 'atlauncher' | 'folder';
+export type LauncherKind = 'tlauncher' | 'legacylauncher' | 'official' | 'prism' | 'multimc' | 'curseforge' | 'modrinth' | 'atlauncher' | 'millida' | 'folder';
 
 export type FoundInstance = {
 	id: string;
@@ -29,7 +29,7 @@ export type ImportReport = { outcomes: ImportOutcome[]; cancelled: boolean };
 
 type ImportProgress = { id: string; index: number; total: number; stage: 'loader' | 'copy'; done: number; size: number };
 
-export const LAUNCHER_ORDER: LauncherKind[] = ['tlauncher', 'legacylauncher', 'official', 'prism', 'multimc', 'curseforge', 'modrinth', 'atlauncher', 'folder'];
+export const LAUNCHER_ORDER: LauncherKind[] = ['tlauncher', 'legacylauncher', 'official', 'prism', 'multimc', 'curseforge', 'modrinth', 'atlauncher', 'millida', 'folder'];
 
 export class LauncherImport {
 	found = $state<FoundInstance[]>([]);

@@ -42,7 +42,7 @@ export function readShelf(raw: unknown): SavedKit[] {
 
 export const iconOf = (piece: Piece): string => piece.id + (isDyed(piece.id) ? (piece.dye ?? '') : '');
 
-class Things {
+export class Things {
 	#map: ReadonlyMap<string, GearThing>;
 
 	constructor(kit: GearKit | null) {

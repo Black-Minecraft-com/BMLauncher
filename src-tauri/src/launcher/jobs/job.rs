@@ -8,13 +8,14 @@ use tokio::sync::Notify;
 
 use super::registry;
 use super::task::Task;
-use super::view::{JobState, JobView, Kind, Trouble, TroubleView, Words};
+use super::view::{JobState, JobView, Kind, Step, Trouble, TroubleView, Words};
 use super::CANCELLED;
 use crate::launcher::console_bus::{ProgressText, ProgressVariant};
 
 const QUIET: Duration = Duration::from_millis(120);
 const BETWEEN_FILES: i64 = 1500;
 const CALM: i64 = 1200;
+const STEPS: usize = 40;
 
 pub(crate) struct Spec {
     pub kind: Kind,
@@ -74,6 +75,8 @@ struct Card {
     extras: Vec<String>,
     file: Option<String>,
     finished_at: Option<i64>,
+    breaks: u32,
+    steps: Vec<(i64, ProgressText)>,
     sent_at: Option<Instant>,
     sent_bytes: u64,
     stale: bool,
@@ -144,6 +147,8 @@ impl Job {
                 extras: Vec::new(),
                 file: None,
                 finished_at: None,
+                breaks: 0,
+                steps: Vec::new(),
                 sent_at: None,
                 sent_bytes: 0,
                 stale: false,
@@ -261,7 +266,11 @@ impl Job {
     }
 
     pub(crate) fn trouble(&self, kind: Trouble, tries: u32, wait: Duration) {
-        self.card().trouble = Some(TroubleView { kind, tries, next_at: now_ms() + wait.as_millis() as i64 });
+        {
+            let mut c = self.card();
+            c.breaks += 1;
+            c.trouble = Some(TroubleView { kind, tries, next_at: now_ms() + wait.as_millis() as i64 });
+        }
         self.tell(false);
     }
 
@@ -374,6 +383,12 @@ impl Job {
             if variant == ProgressVariant::Error {
                 c.warn = Some(text);
             } else {
+                let same = |s: &ProgressText| s.key == text.key && (text.key.is_some() || s.text == text.text);
+                match c.steps.iter().position(|(_, s)| same(s)) {
+                    Some(at) => c.steps[at].1 = text.clone(),
+                    None if c.steps.len() < STEPS => c.steps.push((now_ms(), text.clone())),
+                    None => {}
+                }
                 c.stage = Some(text);
                 c.variant = variant;
                 c.done = done;
@@ -442,6 +457,9 @@ impl Job {
             can_retry: self.retry.is_some() && c.state == JobState::Failed,
             started_at: self.started_at,
             finished_at: c.finished_at,
+            breaks: c.breaks,
+            steps: if c.state.live() { Vec::new() } else { c.steps.iter().map(|(at, s)| Step { at: *at, words: Words::from(s) }).collect() },
+            past: false,
         }
     }
 

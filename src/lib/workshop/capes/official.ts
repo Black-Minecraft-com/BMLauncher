@@ -59,10 +59,10 @@ export const officialUrl = (id: string) => HOME + id;
 
 const taken = new Map<string, Promise<Cape>>();
 
-async function read(id: string): Promise<Cape> {
+async function read(url: string): Promise<Cape> {
 	const image = new Image();
 	image.crossOrigin = 'anonymous';
-	image.src = officialUrl(id);
+	image.src = url;
 	await image.decode();
 	const canvas = document.createElement('canvas');
 	canvas.width = WIDE;
@@ -75,9 +75,9 @@ async function read(id: string): Promise<Cape> {
 	return Array.from({ length: WIDE * HIGH }, (_, i) => `#${[0, 1, 2].map((k) => data[i * 4 + k].toString(16).padStart(2, '0')).join('')}`);
 }
 
-export function officialCape(id: string): Promise<Cape> {
-	const own = taken.get(id) ?? read(id);
-	taken.set(id, own);
-	own.catch(() => taken.delete(id));
+export function capeAt(url: string): Promise<Cape> {
+	const own = taken.get(url) ?? read(url);
+	taken.set(url, own);
+	own.catch(() => taken.delete(url));
 	return own;
 }

@@ -171,10 +171,12 @@
 </section>
 
 {#if data}
-	<Fold title={t('worldCloud.row.rulesTitle')} note={t('worldCloud.title')}>
-		<p class="muted">{t('worldCloud.rules.sharedHint')}</p>
-		<RulesForm value={data.rules} onchange={saveRules} />
-	</Fold>
+	<div class="group">
+		<Fold title={t('worldCloud.row.rulesTitle')} note={t('worldCloud.title')}>
+			<p class="muted">{t('worldCloud.rules.sharedHint')}</p>
+			<RulesForm value={data.rules} onchange={saveRules} />
+		</Fold>
+	</div>
 {/if}
 
 <section class="group">

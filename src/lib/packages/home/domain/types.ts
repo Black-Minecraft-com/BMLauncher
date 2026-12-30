@@ -49,6 +49,9 @@ export type HomePersistDto = {
 	userAgent?: string | null;
 	userAgentOff?: string[];
 	openLogsOnLaunch?: boolean;
+	downloadLimit?: number;
+	writeLimit?: number;
+	speedLimit?: number;
 };
 
 export function normalizeDiscordPresencePrefs(h: HomePersistDto): HomePersistDto {

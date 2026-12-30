@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Bird, Cat, Check, Crown, Feather, Glasses, Shirt, Sparkles, Squirrel, Watch, Wind } from '@lucide/svelte';
+	import { Bird, Cat, Check, Crown, Feather, Glasses, Scissors, Shirt, Sparkles, Squirrel, Watch, Wind } from '@lucide/svelte';
 	import type { Component } from 'svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { onDestroy } from 'svelte';
@@ -16,7 +16,7 @@
 
 	const tint = $derived(item ? TINTS[item.slot] : TINTS.all);
 
-	const ICONS: Record<string, Component> = { hat: Crown, ears: Cat, face: Glasses, shoulder: Bird, back: Feather, tail: Squirrel, wrist: Watch, aura: Sparkles };
+	const ICONS: Record<string, Component> = { hat: Crown, hair: Scissors, ears: Cat, face: Glasses, shoulder: Bird, back: Feather, tail: Squirrel, wrist: Watch, aura: Sparkles };
 	const Ghost = $derived(item ? (ICONS[item.slot] ?? Shirt) : Shirt);
 
 	let host: HTMLDivElement;

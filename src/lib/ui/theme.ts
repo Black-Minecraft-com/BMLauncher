@@ -25,6 +25,35 @@ export const PALETTES: readonly Palette[] = [
 	{ id: 'dragon', base: '#22b369', rgb: '34 179 105', hoverLight: '#1a9456', hoverDark: '#2ec97a', second: '#62eda0', textLight: '#177746', textDark: '#22b369' }
 ];
 
+export type FurId = 'basalt' | 'obsidian' | 'sculk';
+
+export const FURS: readonly { id: FurId; back: string; paw: string }[] = [
+	{ id: 'basalt', back: '#17181a', paw: '#3a3b41' },
+	{ id: 'obsidian', back: '#000000', paw: '#29292e' },
+	{ id: 'sculk', back: '#0c1719', paw: '#213a40' }
+];
+
+const FUR_KEY = 'ui-fur';
+
+export function readFur(): FurId {
+	try {
+		const v = localStorage.getItem(FUR_KEY);
+		return FURS.find((f) => f.id === v)?.id ?? 'basalt';
+	} catch {
+		return 'basalt';
+	}
+}
+
+export function applyFur(id: FurId, persist = true) {
+	document.documentElement.dataset.fur = id;
+	if (!persist) return;
+	try {
+		localStorage.setItem(FUR_KEY, id);
+	} catch {
+		return;
+	}
+}
+
 const THEME_KEY = 'ui-theme';
 const STRAIGHT_KEY = 'ui-straight';
 

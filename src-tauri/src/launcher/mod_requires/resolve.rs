@@ -7,7 +7,7 @@ use super::jar::info_of_bytes;
 use super::model::{DepNeed, JarInfo};
 use super::needs::{fabric_api_module, known_names, own_names};
 use super::ranges::{maven_ok, semver_ok};
-use super::source::{ModSource, Release};
+use super::source::{JarPrint, ModSource, Release};
 
 const TRIES_PER_PROJECT: usize = 3;
 const DOUBTS: usize = 2;
@@ -15,7 +15,7 @@ const LOOSE_LINKS: usize = 5;
 
 pub(super) enum Asking {
     Tracked { project: String, version: String },
-    File { sha1: String },
+    File(JarPrint),
 }
 
 #[derive(Default)]
@@ -67,6 +67,10 @@ fn number_fits(n: &DepNeed, number: &str, game: &str) -> bool {
             .any(|part| fits(n, part))
 }
 
+fn plain(name: &str) -> String {
+    name.chars().filter(char::is_ascii_alphanumeric).map(|c| c.to_ascii_lowercase()).collect()
+}
+
 fn same_mod(wanted: &str, id: &str) -> bool {
     let (wanted, id) = (wanted.to_ascii_lowercase(), id.to_ascii_lowercase());
     match wanted.as_str() {
@@ -104,11 +108,12 @@ pub(super) struct Resolver<'a, S> {
     doubts: Vec<String>,
     no_version: bool,
     broken_download: Option<String>,
+    by_hand: Option<String>,
 }
 
 impl<'a, S: ModSource> Resolver<'a, S> {
     pub(super) fn new(net: &'a S, need: &'a DepNeed, target: &'a InstanceTarget) -> Self {
-        Self { net, need, target, tried: HashSet::new(), doubts: Vec::new(), no_version: false, broken_download: None }
+        Self { net, need, target, tried: HashSet::new(), doubts: Vec::new(), no_version: false, broken_download: None, by_hand: None }
     }
 
     pub(super) async fn find(mut self, hints: Hints) -> Result<Found, Refusal> {
@@ -118,18 +123,19 @@ impl<'a, S: ModSource> Resolver<'a, S> {
         }
         let mut projects = Vec::new();
         for asking in &hints.asking {
-            let release = match asking {
+            let releases = match asking {
                 Asking::Tracked { project, version } => {
                     projects.push(project.clone());
-                    self.net.release(version).await.map_err(Refusal::Offline)?
+                    self.net.release(version).await.map_err(Refusal::Offline)?.into_iter().collect()
                 }
-                Asking::File { sha1 } => self.net.release_of_file(sha1).await.map_err(Refusal::Offline)?,
+                Asking::File(jar) => self.net.releases_of_jar(jar).await.map_err(Refusal::Offline)?,
             };
-            let Some(release) = release else { continue };
-            if !projects.contains(&release.project) {
-                projects.push(release.project.clone());
+            for release in &releases {
+                if !projects.contains(&release.project) {
+                    projects.push(release.project.clone());
+                }
             }
-            let links = self.links(vec![release]).await?;
+            let links = self.links(releases).await?;
             if let Some(found) = self.first_of(links).await? {
                 return Ok(found);
             }
@@ -143,8 +149,16 @@ impl<'a, S: ModSource> Resolver<'a, S> {
         }
         let quilt = self.target.loader.as_deref() == Some("quilt");
         for slug in known_names(&self.need.id, quilt).into_iter().chain(own_names(&self.need.id)) {
-            let Some(project) = self.net.project(&slug).await.map_err(Refusal::Offline)? else { continue };
-            if let Some(found) = self.first_of(vec![project]).await? {
+            let named = self.net.projects(&slug).await.map_err(Refusal::Offline)?;
+            if let Some(found) = self.first_of(named).await? {
+                return Ok(found);
+            }
+        }
+        let wanted = plain(&self.need.id);
+        for project in &projects {
+            let family = self.net.same_author(project).await.map_err(Refusal::Offline)?;
+            let alike = family.into_iter().filter(|m| m.names.iter().any(|name| plain(name) == wanted)).map(|m| m.project).collect();
+            if let Some(found) = self.first_of(alike).await? {
                 return Ok(found);
             }
         }
@@ -196,6 +210,12 @@ impl<'a, S: ModSource> Resolver<'a, S> {
         list.sort_by_key(|r| (!number_fits(self.need, &r.number, &self.target.game_version), !r.stable));
         let mut sure = false;
         for release in list.into_iter().take(TRIES_PER_PROJECT) {
+            if release.url.is_empty() {
+                if plain(&release.file_name).contains(&plain(&self.need.id)) {
+                    self.by_hand = Some(release.project);
+                }
+                continue;
+            }
             let bytes = match self.net.download(&release).await {
                 Ok(b) => b,
                 Err(e) => {
@@ -217,6 +237,9 @@ impl<'a, S: ModSource> Resolver<'a, S> {
         if let Some(e) = &self.broken_download {
             return Refusal::Offline(e.clone());
         }
+        if let Some(project) = &self.by_hand {
+            return Refusal::ByHand(project.clone());
+        }
         if self.no_version {
             return Refusal::NoVersion;
         }
@@ -229,6 +252,6 @@ impl<'a, S: ModSource> Resolver<'a, S> {
                 }
             }
         }
-        Refusal::NotFound
+        if self.net.asked_everywhere() { Refusal::Nowhere } else { Refusal::NotFound }
     }
 }

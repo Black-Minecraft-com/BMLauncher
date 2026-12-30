@@ -3,7 +3,7 @@ import { OUR_GITHUB } from './report/reportLink.ts';
 import { logUi } from './uiLog';
 
 const OUR_SITES = ['modrinth.black', 'playbm.app', 'b0b0b0.dev'];
-const TRUSTED_LINKS = ['https://e-z.bio/Chernyash', 'https://1050ti.top'];
+const TRUSTED_LINKS = ['https://e-z.bio/Chernyash', 'https://1050ti.top', 'https://black-minecraft.com'];
 const WARN_KEY = 'warn-external-links';
 
 export const externalLink = $state<{ url: string | null }>({ url: null });
@@ -46,6 +46,10 @@ async function open(url: string) {
 	} catch (e) {
 		logUi(`Ссылка ${url} не открылась: ${e instanceof Error ? e.message : String(e)}`);
 	}
+}
+
+export function openMicrosoft(url: string) {
+	void open(url);
 }
 
 export function openExternal(url: string) {

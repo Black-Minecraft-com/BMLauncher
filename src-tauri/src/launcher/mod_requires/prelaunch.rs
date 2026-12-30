@@ -16,7 +16,8 @@ use super::failure::{Refusal, explain, label};
 use super::model::DepNeed;
 use super::needs::check;
 use super::repair::{Announce, Consent, Repair};
-use super::source::{ModSource, Modrinth};
+use super::source::ModSource;
+use super::stores::Stores;
 
 pub(super) fn announce(app: &AppHandle, phase: &str, name: &str) {
     console_bus::emit_progress_with_variant(
@@ -136,7 +137,7 @@ pub async fn before_launch(app: &AppHandle, row_id: &str, version_id: &str, game
 }
 
 async fn install_missing(app: &AppHandle, row_id: &str, version_id: &str, game_dir: &Path, target: &InstanceTarget) -> Result<(), String> {
-    let net = Modrinth::new()?;
+    let net = Stores::new()?;
     let agreements = Agreements::open()?;
     let gate = gate(&net, &agreements, row_id, version_id, game_dir, target);
     let tell = |name: &str| announce(app, "launch", name);
@@ -154,20 +155,20 @@ async fn install_missing(app: &AppHandle, row_id: &str, version_id: &str, game_d
 }
 
 fn gate<'a>(
-    net: &'a Modrinth,
+    net: &'a Stores,
     agreements: &'a Agreements,
     row_id: &'a str,
     version_id: &'a str,
     game_dir: &'a Path,
     target: &'a InstanceTarget,
-) -> Gate<'a, Modrinth> {
+) -> Gate<'a, Stores> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let repair = Repair { net, game_dir, target, consent: Consent::AddOnly, locked: instance_lock::is_locked(row_id) };
     Gate { repair, agreements, row_id, version_id, now }
 }
 
 async fn gate_look(row_id: &str, version_id: &str, game_dir: &Path, target: &InstanceTarget) {
-    if let (Ok(net), Ok(agreements)) = (Modrinth::new(), Agreements::open()) {
+    if let (Ok(net), Ok(agreements)) = (Stores::new(), Agreements::open()) {
         gate(&net, &agreements, row_id, version_id, game_dir, target).look_again().await;
     }
 }

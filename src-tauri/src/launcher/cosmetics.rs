@@ -11,13 +11,13 @@ use tauri::AppHandle;
 use crate::launcher::home::{self, HomePersist};
 use crate::launcher::loader_version;
 use crate::launcher::vanilla_launch::LaunchAuth;
-use crate::launcher::{account_store, cosmetics_mod, costume, launcher_log, offline_uuid, paths, pseudo_skin, skins};
+use crate::launcher::{account_store, capes, cosmetics_mod, costume, launcher_log, offline_uuid, paths, pseudo_skin, skins};
 
 const MOD_FILE: &str = "bm-cosmetics.jar";
 const MOD_OFF_FILE: &str = "bm-cosmetics.jar.disabled";
 const MOD_PREFIXES: [&str; 2] = ["bm-cosmetics", "blau-cosmetics"];
 const CONFIG_PROPERTY: &str = "blau.cosmetics.config";
-pub const SLOTS: [&str; 8] = ["hat", "ears", "face", "shoulder", "back", "tail", "wrist", "aura"];
+pub const SLOTS: [&str; 9] = ["hat", "hair", "ears", "face", "shoulder", "back", "tail", "wrist", "aura"];
 
 fn yes() -> bool {
     true
@@ -47,7 +47,7 @@ impl CosmeticsPrefs {
 }
 
 fn is_cape(cape: &str) -> bool {
-    matches!(cape.len(), 64 | 960) && cape.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    capes::optifine_nick(cape).is_some() || matches!(cape.len(), 64 | 960) && cape.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl Default for CosmeticsPrefs {

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import ToneCat from '#lib/ui/ToneCat.svelte';
-	import SettingsGroup from '#lib/ui/settings/tabs/SettingsGroup.svelte';
 	import { applyPalette, PALETTES, readPalette, type PaletteId } from '#lib/ui/theme.ts';
 	import { tip } from '#lib/ui/tooltip.ts';
 
@@ -13,7 +12,6 @@
 	}
 </script>
 
-<SettingsGroup title={t('settings.paletteTitle')} hint={t('settings.paletteHint')}>
 	<div class="cats">
 		{#each PALETTES as p (p.id)}
 			{@const name = t(`settings.palette.${p.id}`)}
@@ -30,7 +28,6 @@
 		{/each}
 		<b>{t(`settings.palette.${palette}`)}</b>
 	</div>
-</SettingsGroup>
 
 <style>
 	.cats {
@@ -38,7 +35,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 4px;
-		margin: 6px 0 0 -7px;
+		margin: 10px 0 6px -7px;
 	}
 
 	button {

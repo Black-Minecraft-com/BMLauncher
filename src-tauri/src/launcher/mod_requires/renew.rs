@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use sha1::{Digest, Sha1};
-
 use crate::launcher::content::{self, InstanceTarget};
 use crate::launcher::curseforge;
 use crate::launcher::launcher_log;
@@ -10,7 +8,7 @@ use super::cache::scan;
 use super::jar::info_of_bytes;
 use super::repair::{Consent, Repair, first_id, tracked_key};
 use super::resolve::Found;
-use super::source::{ModSource, Release};
+use super::source::{JarPrint, ModSource, Release};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Wish {
@@ -43,13 +41,14 @@ impl<S: ModSource> Renewal<'_, S> {
             return Ok(Some((key, version)));
         }
         let Ok(bytes) = std::fs::read(self.game_dir.join("mods").join(self.file)) else { return Ok(None) };
-        let known = self.net.release_of_file(&content::hex(&Sha1::digest(&bytes))).await?;
-        Ok(known.map(|r| (r.project, r.id)))
+        let known = self.net.releases_of_jar(&JarPrint::of(bytes)).await?;
+        Ok(known.into_iter().next().map(|r| (r.project, r.id)))
     }
 
     async fn pick(&self) -> Result<Option<Release>, String> {
         let Some((project, version)) = self.origin().await? else { return Ok(None) };
         let mut list = self.net.releases(&project, Some(self.target)).await?;
+        list.retain(|r| !r.url.is_empty());
         if let Some(at) = list.iter().position(|r| r.id == version) {
             if self.wish == Wish::Same {
                 return Ok(Some(list.swap_remove(at)));

@@ -5,6 +5,7 @@ mod files;
 mod ids;
 mod install;
 mod key;
+pub(crate) mod lookup;
 mod pack;
 mod project;
 pub(crate) mod watch;

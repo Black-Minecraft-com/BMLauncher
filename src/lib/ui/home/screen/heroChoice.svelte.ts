@@ -7,8 +7,17 @@ import { library } from '../../library.svelte.ts';
 import { logUi } from '../../uiLog.ts';
 import { displayName } from '../describe.ts';
 import type { HomePrefs } from './homePrefs.svelte.ts';
+import { afterLaunch, mainBuild, type MainBuild } from './mainBuild.ts';
 
 type Pick = { row: InstanceListRowDto | null; why: string };
+
+const WHY: Record<keyof MainBuild, string> = {
+	launching: 'она сейчас запускается',
+	link: 'выбрана ссылкой',
+	chosen: 'выбрана на главной',
+	kept: 'игрок сам сделал её главной или запустил',
+	last: 'в неё играли последней'
+};
 
 export class HeroChoice {
 	installing = $state<string | null>(null);
@@ -24,17 +33,17 @@ export class HeroChoice {
 		const work = this.#work.current;
 		return work && 'launching' in work ? work.launching : null;
 	});
+	#state = $derived.by((): MainBuild => ({
+		launching: this.#launchingId,
+		link: this.#rowParam,
+		chosen: this.chosenRowId,
+		kept: this.#prefs.value.selectedVersionId ?? null,
+		last: library.lastPlayed?.rowId ?? null
+	}));
 	readonly pick = $derived.by((): Pick => {
 		if (this.installingId) return { row: null, why: 'идёт установка' };
-		const picks: [InstanceListRowDto | null, string][] = [
-			[this.#byId(this.#launchingId), 'она сейчас запускается'],
-			[this.#byId(this.#rowParam), `выбрана ссылкой ?row=${this.#rowParam}`],
-			[this.#byId(this.chosenRowId), 'выбрана на главной'],
-			[this.#byId(this.#prefs.value.selectedVersionId), 'игрок сам сделал её главной'],
-			[library.lastPlayed, 'в неё играли последней']
-		];
-		const hit = picks.find(([row]) => row);
-		return hit ? { row: hit[0], why: hit[1] } : { row: null, why: 'нечего показать' };
+		const hit = mainBuild(this.#state, (rowId) => !!this.#byId(rowId));
+		return hit ? { row: this.#byId(hit.rowId), why: WHY[hit.from] } : { row: null, why: 'нечего показать' };
 	});
 	readonly row = $derived(this.pick.row);
 	readonly pendingVersion = $derived.by(() => {
@@ -59,6 +68,15 @@ export class HeroChoice {
 		prefs.value.selectedVersionId = row.rowId;
 		if (library.home) library.home.selectedVersionId = row.rowId;
 		void prefs.save();
+	}
+
+	launched(rowId: string) {
+		logUi(`Главная: запущена ${rowId}, ставлю её на большую карточку`);
+		const next = afterLaunch(this.#state, rowId);
+		if (this.#rowParam !== next.link) void navigateApp('/');
+		this.chosenRowId = next.chosen;
+		this.#prefs.value.selectedVersionId = next.kept;
+		if (library.home) library.home.selectedVersionId = next.kept;
 	}
 
 	choose(rowId: string) {

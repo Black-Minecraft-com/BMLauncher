@@ -20,7 +20,7 @@ use super::files::{all_files, file_info, file_sha1, pick_release};
 use super::ids::{class_folder, project_key, project_num, version_key, version_nums};
 use super::project::mod_info;
 
-const PARALLEL_DOWNLOADS: usize = 8;
+const PARALLEL_DOWNLOADS: usize = crate::launcher::haul::gate::DOWNLOADS_MOST as usize;
 
 pub(super) fn pack_version_id(manifest: &Value) -> Result<String, String> {
     let mc = manifest["minecraft"]["version"].as_str().filter(|v| !v.is_empty()).ok_or("В сборке не указана версия Minecraft")?;

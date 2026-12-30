@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RestNote from './stage/RestNote.svelte';
 	import { onMount } from 'svelte';
 	import type { Variant } from './api';
 	import type { Outfit } from './cosmetics/catalog';
@@ -109,7 +110,7 @@
 	});
 
 	$effect(() => {
-		if (scene.viewer) scene.viewer.renderPaused = paused || windowAway.on;
+		scene.rest(paused || windowAway.on || windowAway.resting);
 	});
 
 	onMount(() => scene.mount({ box, canvas, shadow }));
@@ -164,6 +165,7 @@
 		onpointercancel={(e) => scene.drop(e)}
 	></canvas>
 	<FxLayer list={effects.list} />
+	<RestNote />
 	{#if combo.count >= 3}<span class="combo-hint" aria-hidden="true">×{combo.count}</span>{/if}
 	{#if hint}<span class="stage__hint">{hint}</span>{/if}
 </div>

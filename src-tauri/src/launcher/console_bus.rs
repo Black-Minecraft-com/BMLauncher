@@ -1,11 +1,11 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::AppHandle;
 
 use crate::launcher::jobs;
 use crate::launcher::launcher_log;
 
-#[derive(Clone, Copy, PartialEq, Serialize, Default)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub enum ProgressVariant {
     #[default]

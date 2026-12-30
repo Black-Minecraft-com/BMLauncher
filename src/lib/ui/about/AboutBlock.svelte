@@ -1,11 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { title, children }: { title: string; children: Snippet } = $props();
+	let { title, children }: { title?: string; children: Snippet } = $props();
 </script>
 
 <section class="block">
-	<h3 class="block__title">{title}</h3>
+	{#if title}<h3 class="block__title">{title}</h3>{/if}
 	{@render children()}
 </section>
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ASK, bugLink, OUR_GITHUB } from './reportLink.ts';
+import { bugLink, COSMETICS, formLink, FORMS, OUR_GITHUB, SECURITY } from './reportLink.ts';
 
 const form = readFileSync(new URL('../../../../.github/ISSUE_TEMPLATE/1-bug.yml', import.meta.url), 'utf8');
 
@@ -10,7 +10,14 @@ test('the form opens with the facts already filled in', () => {
 	assert.equal(url.searchParams.get('template'), '1-bug.yml');
 	assert.equal(url.searchParams.get('log'), 'https://mclo.gs/abc');
 	assert.equal(url.searchParams.has('build'), false);
-	assert.ok(url.href.startsWith(OUR_GITHUB) && ASK.startsWith(OUR_GITHUB));
+	for (const link of [url.href, COSMETICS, SECURITY]) assert.ok(link.startsWith(OUR_GITHUB));
+});
+
+test('every card opens a form that exists', () => {
+	for (const form of Object.keys(FORMS) as (keyof typeof FORMS)[]) {
+		const file = new URL(formLink(form)).searchParams.get('template');
+		assert.ok(existsSync(new URL(`../../../../.github/ISSUE_TEMPLATE/${file}`, import.meta.url)), form);
+	}
 });
 
 test('every filled field exists in the form', () => {

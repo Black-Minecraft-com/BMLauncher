@@ -119,6 +119,45 @@ pub fn icons(game_dir: &Path) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
+fn address(server: &Value) -> Option<&str> {
+    let Value::Compound(c) = server else { return None };
+    match c.get("ip") {
+        Some(Value::String(ip)) if !ip.trim().is_empty() => Some(ip),
+        _ => None,
+    }
+}
+
+fn list_of(game_dir: &Path) -> Result<Vec<Value>, String> {
+    let Ok(raw) = std::fs::read(game_dir.join("servers.dat")) else { return Ok(Vec::new()) };
+    match fastnbt::from_bytes::<Value>(&raw).map_err(|e| e.to_string())? {
+        Value::Compound(mut map) => match map.remove("servers") {
+            Some(Value::List(list)) => Ok(list),
+            _ => Ok(Vec::new()),
+        },
+        _ => Err("servers.dat не похож на список серверов".into()),
+    }
+}
+
+pub fn addresses(game_dir: &Path) -> Vec<String> {
+    list_of(game_dir).unwrap_or_default().iter().filter_map(address).map(str::to_string).collect()
+}
+
+pub fn arrange(game_dir: &Path, wanted: &[String], lender: &Path) -> Result<(), String> {
+    let mine = list_of(game_dir)?;
+    let theirs = list_of(lender)?;
+    let find = |list: &[Value], ip: &str| list.iter().find(|s| address(s).is_some_and(|a| same_server(a, ip))).cloned();
+    let next: Vec<Value> = wanted.iter().filter_map(|ip| find(&mine, ip).or_else(|| find(&theirs, ip))).collect();
+    if next == mine {
+        return Ok(());
+    }
+    let bytes = fastnbt::to_bytes(&Value::Compound(HashMap::from([("servers".to_string(), Value::List(next))]))).map_err(|e| e.to_string())?;
+    let path = game_dir.join("servers.dat");
+    if path.is_file() {
+        let _ = std::fs::copy(&path, game_dir.join("servers.dat_old"));
+    }
+    crate::launcher::whole_file::write(&path, &bytes)
+}
+
 pub fn entries(game_dir: &Path) -> Vec<(String, String)> {
     read(game_dir, true)
 }

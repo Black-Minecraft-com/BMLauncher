@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Folder, SlidersHorizontal, X } from '@lucide/svelte';
+	import { ListTree, X } from '@lucide/svelte';
 	import { backendText } from '#lib/i18n/backend.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { invoke } from '#lib/packages/core-bridge/index.ts';
@@ -8,10 +8,10 @@
 	import NickText from '../NickText.svelte';
 	import ProxyFix from '../ProxyFix.svelte';
 	import { downloads } from './downloads.svelte.ts';
-	import { finishedAction, openPlace, openThing } from './finishedAction.ts';
+	import { finishedAction, openThing } from './finishedAction.ts';
 	import JobFace from './JobFace.svelte';
 	import type { Job } from './types.ts';
-	import { jobPlace, jobTitle, say } from './words.ts';
+	import { jobPlace, jobTitle, say, whenText } from './words.ts';
 
 	let { job }: { job: Job } = $props();
 
@@ -20,6 +20,7 @@
 	const made = $derived(row && downloads.madeBy(job) ? row : null);
 	const title = $derived(made ? displayName(made) : jobTitle(job));
 	const place = $derived(made ? describeVersion(made.sourceVersionId) : jobPlace(job));
+	const when = $derived(whenText(job.finishedAt, downloads.now));
 	const action = $derived(bad ? null : finishedAction(job));
 	const error = $derived(job.error ? backendText(job.error) : '');
 
@@ -37,7 +38,7 @@
 		{:else}
 			<span class="done__title" use:tipWhenCut={title}><NickText text={title} /></span>
 		{/if}
-		{#if place}<p class="done__place"><NickText text={place} /></p>{/if}
+		{#if place || when}<p class="done__place"><NickText text={[place, when].filter(Boolean).join(' · ')} /></p>{/if}
 		{#if bad}
 			<p class="done__error" role="alert"><NickText text={error} /></p>
 			<ProxyFix text={error} />
@@ -52,17 +53,10 @@
 			{#if job.warn}<p class="done__place"><NickText text={say(job.warn)} /></p>{/if}
 		{/if}
 	</div>
-	{#if row && action?.main}
-		{@const target = row}
-		<button type="button" class="ui-icon-btn done__tune" aria-label={`${t('home.openInstance')}: ${title}`} use:tip={t('home.openInstance')} onclick={() => openThing(target, job)}><SlidersHorizontal size={15} /></button>
-	{/if}
-	{#if row && !bad}
-		{@const target = row}
-		<button type="button" class="ui-icon-btn done__tune" aria-label={`${t('common.openFolder')}: ${title}`} use:tip={t('common.openFolder')} onclick={() => openPlace(target, job)}><Folder size={15} /></button>
-	{/if}
 	{#if action}
 		<button type="button" class="ui-btn done__btn" class:ui-btn--accent={action.main} onclick={action.go}>{action.text}</button>
 	{/if}
+	<button type="button" class="ui-icon-btn done__tune" aria-label={`${t('crate.details')}: ${title}`} use:tip={t('crate.details')} onclick={() => (downloads.details = job)}><ListTree size={15} /></button>
 	<button type="button" class="ui-icon-btn done__x" aria-label={t('crate.forget', { title })} use:tip={t('crate.forget', { title })} onclick={() => downloads.forget(job)}><X size={14} /></button>
 </li>
 

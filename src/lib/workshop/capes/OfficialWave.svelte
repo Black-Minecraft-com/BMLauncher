@@ -1,16 +1,16 @@
 <script lang="ts">
 	import CapeWave from './CapeWave.svelte';
 	import type { Cape } from './design.ts';
-	import { officialCape } from './official.ts';
+	import { capeAt } from './official.ts';
 
-	let { id, live = false, width = 72 }: { id: string; live?: boolean; width?: number } = $props();
+	let { url, live = false, width = 72 }: { url: string; live?: boolean; width?: number } = $props();
 
 	let cape = $state.raw<Cape | null>(null);
 
 	$effect(() => {
 		let alive = true;
 		cape = null;
-		officialCape(id).then(
+		capeAt(url).then(
 			(next) => {
 				if (alive) cape = next;
 			},

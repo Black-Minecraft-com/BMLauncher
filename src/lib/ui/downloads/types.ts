@@ -47,6 +47,9 @@ export type Job = {
 	canRetry: boolean;
 	startedAt: number;
 	finishedAt: number | null;
+	breaks?: number;
+	steps?: { at: number; words: Words }[];
+	past?: boolean;
 };
 
 const REPEATS: readonly JobKind[] = ['mod', 'resourcepack', 'shader', 'datapack'];

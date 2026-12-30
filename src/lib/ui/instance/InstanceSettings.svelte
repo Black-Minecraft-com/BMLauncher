@@ -29,6 +29,7 @@
 	import InstanceIconPicker from './InstanceIconPicker.svelte';
 	import { instanceSettings, type InstanceSettingsSection } from './instanceSettingsState.svelte.ts';
 	import InstanceAdvanced from './InstanceAdvanced.svelte';
+	import SandboxChoice from './SandboxChoice.svelte';
 	import { displayName, errorText, splitVersionId } from '../home/describe';
 	import { library } from '../library.svelte';
 	import { deleteWait } from '../deleteWait.ts';
@@ -543,6 +544,7 @@
 							<div class="note"><PixelSays>{t('instance.settings.joinPixel')}</PixelSays></div>
 						</section>
 					{:else}
+						<SandboxChoice rowId={row.rowId} />
 						<InstanceAdvanced overrides={o} onoverride={override} />
 					{/if}
 				{/if}

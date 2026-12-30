@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { FolderInput, Plus, SquarePlus } from '@lucide/svelte';
+	import { FolderInput, ListChecks, Plus, SquarePlus } from '@lucide/svelte';
 	import Menu from '#lib/ui/Menu.svelte';
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n/index.svelte.ts';
@@ -18,6 +18,9 @@
 	import LibraryGroupMenu from '#lib/ui/library/LibraryGroupMenu.svelte';
 	import LibraryHeader from '#lib/ui/library/LibraryHeader.svelte';
 	import LibraryList from '#lib/ui/library/LibraryList.svelte';
+	import { LibraryPick } from '#lib/ui/library/LibraryPick.svelte.ts';
+	import LibraryPickBar from '#lib/ui/library/LibraryPickBar.svelte';
+	import RemoveManyDialog from '#lib/ui/library/RemoveManyDialog.svelte';
 	import LibrarySortMenu from '#lib/ui/library/LibrarySortMenu.svelte';
 	import { LibraryView } from '#lib/ui/library/LibraryView.svelte.ts';
 	import type { LibraryFilter } from '#lib/ui/library/libraryFilters.ts';
@@ -48,6 +51,12 @@
 		onCategoryCreated: (id) => view.only({ kind: 'category', value: id }),
 		report: (message) => (error = message)
 	});
+
+	const pick = new LibraryPick(
+		() => view.visible,
+		() => refresh(),
+		(message) => (error = message)
+	);
 
 	let homeNick = $state<string | null>(null);
 	let ready = $state(false);
@@ -116,6 +125,7 @@
 		newCategory: (row) => dialogs.openNewCategory(row.rowId),
 		remove: (row) => {
 			if (row.isFavorite) error = t('err.favoriteIsKept');
+			else if (row.locked) error = t('instance.lock.deleteLocked');
 			else dialogs.removeRow = row;
 		}
 	};
@@ -164,8 +174,13 @@
 			<LibrarySortMenu prefs={view.prefs} />
 			<LibraryGroupMenu prefs={view.prefs} />
 			<ListLookToggle {look} grouping={false} />
+			{#if rows.length > 1 && !pick.on}
+				<button type="button" class="ui-btn" onclick={() => pick.start()}><ListChecks size={16} /> {t('library.pick.start')}</button>
+			{/if}
 		</div>
 	</div>
+
+	{#if pick.on}<LibraryPickBar {pick} />{/if}
 
 	<UpdateNotice {launcher} />
 
@@ -196,11 +211,14 @@
 				categoriesOfRow={(row) => view.categoriesOfRow(row)}
 				{busy}
 				tile={look.view === 'tiles'}
+				{pick}
 				actions={rowActions}
 			/>
 		{/if}
 	</div>
 </div>
+
+{#if pick.removal}<RemoveManyDialog {pick} />{/if}
 
 <LibraryDialogHost {dialogs} {primaries} {homeNick} />
 
@@ -219,6 +237,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px 12px;
+	}
+
+	.page > :global(.ui-error) {
+		white-space: pre-line;
 	}
 
 	.toolbar__right {

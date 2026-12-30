@@ -6,6 +6,7 @@ export type Member = {
 	tip: string;
 	avatar?: string;
 	tile?: string;
+	blank?: boolean;
 	cat?: 'musya';
 	gear?: 'videoCard';
 	url?: string;
@@ -13,8 +14,9 @@ export type Member = {
 
 export const TEAM: readonly Member[] = [
 	{ id: 'b0b0b0', name: 'b0b0b0', role: 'about.role.dev', at: [0.38, 0.5], tip: 'about.tip.b0b0b0', avatar: '/about/b0b0b0.webp', url: 'https://b0b0b0.dev' },
-	{ id: 'chernyash', name: 'Chernyash', role: 'about.role.tester', at: [0.16, 0.24], tip: 'about.tip.chernyash', avatar: '/about/chernyash.webp', tile: '255 196 40', url: 'https://e-z.bio/Chernyash' },
-	{ id: 'titop', name: '1050TI_top', role: 'about.role.testerLinux', at: [0.16, 0.76], tip: 'about.tip.titop', avatar: '/about/titop.webp', gear: 'videoCard', url: 'https://1050ti.top' },
+	{ id: 'chernyash', name: 'Chernyash', role: 'about.role.tester', at: [0.16, 0.15], tip: 'about.tip.chernyash', avatar: '/about/chernyash.webp', tile: '255 196 40', url: 'https://e-z.bio/Chernyash' },
+	{ id: 'black', name: 'Black', role: 'black-minecraft.com', at: [0.16, 0.46], tip: 'about.tip.black', blank: true, url: 'https://black-minecraft.com' },
+	{ id: 'titop', name: '1050TI_top', role: 'about.role.testerLinux', at: [0.16, 0.82], tip: 'about.tip.titop', avatar: '/about/titop.webp', gear: 'videoCard', url: 'https://1050ti.top' },
 	{ id: 'musya', name: 'about.musya.name', at: [0.56, 0.78], tip: 'about.tip.musya', cat: 'musya' }
 ];
 
@@ -35,6 +37,7 @@ export const FLOWS: readonly Flow[] = [
 	{ from: 'musya', to: 'b0b0b0', kind: 'purr' },
 	{ from: 'musya', to: 'core', kind: 'purr' },
 	{ from: 'chernyash', to: 'b0b0b0', kind: 'bugs' },
+	{ from: 'black', to: 'b0b0b0', kind: 'bugs' },
 	{ from: 'titop', to: 'b0b0b0', kind: 'bugs' }
 ];
 

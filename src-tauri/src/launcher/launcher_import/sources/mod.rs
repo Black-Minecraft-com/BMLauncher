@@ -2,6 +2,7 @@ mod atlauncher;
 mod curseforge;
 mod folder;
 mod legacylauncher;
+mod millida;
 mod modrinth;
 mod official;
 mod prism;
@@ -50,6 +51,7 @@ pub fn all() -> Vec<Box<dyn LauncherSource>> {
         Box::new(prism::PrismSource::prism()),
         Box::new(prism::PrismSource::multimc()),
         Box::new(curseforge::CurseForgeSource),
+        Box::new(millida::MillidaSource),
         Box::new(modrinth::ModrinthSource),
         Box::new(atlauncher::AtLauncherSource),
     ]

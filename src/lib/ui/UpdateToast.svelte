@@ -9,7 +9,7 @@
 	const gameOn = $derived((lu.state?.gamesRunning ?? 0) > 0);
 </script>
 
-{#if lu.toast && info && !(settingsDialog.open && settingsDialog.tab === 'updates')}
+{#if lu.toast && info && !(settingsDialog.open && settingsDialog.tab === 'launcher' && settingsDialog.section.launcher === 'updates')}
 	<aside class="toast" class:toast--important={info.required} aria-live="polite">
 		<span class="toast__icon"><Download size={18} strokeWidth={2.4} /></span>
 		<div class="toast__text">
@@ -19,7 +19,7 @@
 				<button type="button" class="toast__btn toast__btn--main" disabled={gameOn} onclick={() => lu.install()}>
 					{t('lupdate.install')}
 				</button>
-				<button type="button" class="toast__btn" onclick={() => openSettings('updates')}>{t('lupdate.changes')}</button>
+				<button type="button" class="toast__btn" onclick={() => openSettings('launcher', 'updates')}>{t('lupdate.changes')}</button>
 			</div>
 		</div>
 		<button type="button" class="toast__close" aria-label={t('lupdate.later')} use:tip={t('lupdate.later')} onclick={() => lu.dismiss()}>

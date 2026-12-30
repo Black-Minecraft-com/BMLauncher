@@ -65,6 +65,8 @@ function tag(kit: GearKit, piece: Piece, step: number): string {
 	return inked(list, '{', '}');
 }
 
+export const gearItem = (kit: GearKit, piece: Piece): string => piece.id + (kit.format === 'components' ? inked(parts(kit, piece, 1, false), '[', ']') : tag(kit, piece, 1));
+
 export function gearCommand(kit: GearKit, piece: Piece, step = 1): string {
 	const count = piece.count > 1 ? ` ${piece.count}` : '';
 	if (kit.format === 'components') return `/give @p ${piece.id}${inked(parts(kit, piece, step, false), '[', ']')}${count}`;

@@ -8,10 +8,14 @@ import { PERSIST_EVENT } from '../library.svelte.ts';
 
 export type AccountRow = { key: string; name: string; kind: 'microsoft' | 'ely' | 'offline'; uuid?: string; active: boolean };
 
+export type SignInCode = { code: string; url: string; expiresIn: number };
+
 export class AccountsStore {
 	home = $state<HomePersistDto | null>(null);
 	error = $state<string | null>(null);
 	loggingIn = $state(false);
+	code = $state<SignInCode | null>(null);
+	copied = $state(false);
 	#accounts = $state<MicrosoftAccount[]>([]);
 	#screen = createHomeScreen();
 	readonly rows = $derived.by((): AccountRow[] => {
@@ -63,12 +67,28 @@ export class AccountsStore {
 		if (wasEmpty && !this.error && this.rows.length && location.pathname.startsWith('/accounts')) void navigateApp('/');
 	}
 
-	async login() {
-		const wasEmpty = !this.rows.length;
-		this.error = null;
-		this.loggingIn = true;
+	async copyCode() {
+		if (this.code) this.copied = await navigator.clipboard.writeText(this.code.code).then(() => true, () => false);
+	}
+
+	async loginByCode() {
+		const { listen } = await import('@tauri-apps/api/event');
+		const stop = await listen<SignInCode>('account-code', (e) => {
+			this.code = e.payload;
+			void this.copyCode();
+		});
 		try {
-			await invoke('accounts_login', {
+			await this.#signIn(() => invoke('accounts_login_code'));
+		} finally {
+			stop();
+			this.code = null;
+			this.copied = false;
+		}
+	}
+
+	login() {
+		return this.#signIn(() =>
+			invoke('accounts_login', {
 				page: {
 					lang: intlTag(),
 					okTitle: t('authPage.okTitle'),
@@ -79,7 +99,17 @@ export class AccountsStore {
 					failPixel: t('authPage.failPixel'),
 					close: t('authPage.close')
 				}
-			});
+			})
+		);
+	}
+
+	async #signIn(enter: () => Promise<unknown>) {
+		if (this.loggingIn) return;
+		const wasEmpty = !this.rows.length;
+		this.error = null;
+		this.loggingIn = true;
+		try {
+			await enter();
 			await this.reload();
 			this.goPlayIfFirst(wasEmpty);
 		} catch (e) {

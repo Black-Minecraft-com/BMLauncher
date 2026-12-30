@@ -8,6 +8,10 @@ use super::loaders::log_needs;
 use super::steps::Memory;
 
 fn crash(lines: &[String], has_report: bool) -> Option<Diagnosis> {
+    crash_in(lines, has_report, false)
+}
+
+fn crash_in(lines: &[String], has_report: bool, boxed: bool) -> Option<Diagnosis> {
     examine(&Scene {
         row_id: "row",
         game_dir: Path::new("no-such-dir"),
@@ -19,6 +23,7 @@ fn crash(lines: &[String], has_report: bool) -> Option<Diagnosis> {
         quick: true,
         tweaked: false,
         locked: false,
+        boxed,
         memory: Memory::default(),
         java_source: JavaSource::Launcher,
         java_path: Path::new("java"),
@@ -168,4 +173,11 @@ fn suspected() {
 fn clean_exit_is_quiet() {
     let l = lines("[Render thread/INFO]: Stopping!");
     assert!(crash(&l, false).is_none());
+}
+
+#[test]
+fn a_shut_sandbox_door_is_not_the_fault_of_a_mod() {
+    let l = lines("---- Minecraft Crash Report ----\nDescription: Loading JNA\njava.lang.NoClassDefFoundError: Could not initialize class com.sun.jna.Native\nCaused by: java.lang.UnsatisfiedLinkError: Failed to create temporary file: Отказано в доступе\n\tat knot//com.example.lamps.Swap.update(Swap.java:39)");
+    assert_eq!(crash_in(&l, true, true).unwrap().kind, CrashKind::Sandbox);
+    assert_ne!(crash_in(&l, true, false).unwrap().kind, CrashKind::Sandbox);
 }

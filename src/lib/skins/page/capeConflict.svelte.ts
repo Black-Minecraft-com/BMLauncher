@@ -11,7 +11,7 @@ export class CapeConflict {
 	#onBack = $derived(wardrobe.visible.back ? wardrobe.in('back') : undefined);
 	readonly value = $derived.by(() => {
 		const { msUuid, loading, activeCape } = this.#shelf;
-		if (!msUuid || loading || this.#trial.value || !activeCape || !this.#onBack || this.#kept === activeCape.id) return null;
+		if (!msUuid || loading || wardrobe.drape || this.#trial.value || !activeCape || !this.#onBack || this.#kept === activeCape.id) return null;
 		return { cape: activeCape, item: this.#onBack };
 	});
 

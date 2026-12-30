@@ -1,17 +1,16 @@
 import { PlayerObject } from 'skinview3d';
-import { BoxGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertMaterial, Vector3, type MeshStandardMaterial, type Object3D, type Texture } from 'three';
+import { BoxGeometry, Group, Mesh, Vector3, type MeshLambertMaterial, type MeshStandardMaterial, type Object3D, type Texture } from 'three';
 import type { Variant } from '../../skins/api.ts';
 import { SIDE } from '../../skins/draw/layout.ts';
 import type { Pixels } from '../../skins/draw/paint.ts';
 import { fromOld } from '../../skins/draw/prepare.ts';
-import type { Gui } from '../recipes/api.ts';
-import { geometryOf } from '../recipes/shape.ts';
-import { posed, type Solids } from '../recipes/solid.ts';
+import type { Solids } from '../recipes/solid.ts';
 import { Stand, type View } from '../stand.ts';
 import type { GearKit, GearThing } from './api.ts';
 import { samePiece, SLOTS, type Kit, type Piece, type Slot } from './design.ts';
-import { crisp, gleaming, gleamOf, type Gleam, type Glow } from './shine.ts';
-import { coatOf, shellQuads, shellsOf, snug } from './tailor.ts';
+import { Dresser, FLIP } from './dresser.ts';
+import { crisp } from './shine.ts';
+import { shellQuads, snug } from './tailor.ts';
 
 const SIZE = 1.22;
 const ASIDE = 0.1;
@@ -26,31 +25,8 @@ const CLOSE: Record<Slot, Partial<View>> = {
 	off: { yaw: 0.85, pitch: 0.12, far: 86, at: new Vector3(3, 23, 4) }
 };
 const WINGS: Partial<View> = { yaw: Math.PI - 0.5, pitch: 0.15, far: 96, at: new Vector3(0, 24, 0) };
-const FLIP = new Matrix4().makeScale(1, -1, -1);
-const HAND_TOOL: Gui = { rotation: [0, -90, 55], translation: [0, 4, 0.5], scale: [0.85, 0.85, 0.85] };
-const RAISED = 0.314;
-const HAT = 1.1875;
-const PUMPKIN = 0.625;
-const ITEM_GLINT = [0.125, 0.125, 0.8] as const;
-const ARMOR_GLINT = [0.4, 0.2, 1.7] as const;
-const OLD_ARMOR_GLINT = [0.4, 0.2, 0.55] as const;
-const BODY_GLINT = [0.5, 0.5, 0.8] as const;
 
-const mirrored = (gui: Gui): Gui => {
-	const [x = 0, y = 0, z = 0] = gui?.rotation ?? [];
-	const [tx = 0, ty = 0, tz = 0] = gui?.translation ?? [];
-	return { rotation: [x, -y, -z], translation: [-tx, ty, tz], scale: gui?.scale };
-};
-
-function inHand(right: boolean, gui: Gui): Matrix4 {
-	const arm = new Matrix4()
-		.makeRotationX(-Math.PI / 2)
-		.multiply(new Matrix4().makeRotationY(Math.PI))
-		.multiply(new Matrix4().makeTranslation(right ? 1 : -1, 2, -10));
-	return FLIP.clone().multiply(arm).multiply(posed(gui));
-}
-
-function square(image: HTMLImageElement): HTMLCanvasElement {
+export function square(image: HTMLImageElement): HTMLCanvasElement {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = SIDE;
 	const pen = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -61,6 +37,7 @@ function square(image: HTMLImageElement): HTMLCanvasElement {
 	return canvas;
 }
 
+const RAISED = 0.314;
 const snugged = new WeakSet<object>();
 
 type Shelf = { get(id: string): GearThing | undefined };
@@ -68,14 +45,11 @@ type Shelf = { get(id: string): GearThing | undefined };
 export class GearScene extends Stand {
 	#player = new PlayerObject();
 	#kit: GearKit | null = null;
-	#solids: Solids | null = null;
 	#things: Shelf = new Map();
 	#worn = {} as Kit;
 	#coats: Record<Slot, Group> = Object.fromEntries(SLOTS.map((slot) => [slot, new Group()])) as Record<Slot, Group>;
 	#asks: Record<Slot, number> = Object.fromEntries(SLOTS.map((slot) => [slot, 0])) as Record<Slot, number>;
-	#gleams: { item: Gleam | null; armor: Gleam | null } = { item: null, armor: null };
-	#armorGlow: Glow = ARMOR_GLINT;
-	#time = { value: 0 };
+	#dresser = new Dresser();
 	#age = 0;
 	#ready: Promise<void> = Promise.resolve();
 	#skin: Texture | null = null;
@@ -128,19 +102,15 @@ export class GearScene extends Stand {
 
 	use(kit: GearKit, solids: Solids, things: Shelf) {
 		this.#kit = kit;
-		this.#solids = solids;
-		this.#things = things;
+				this.#things = things;
 		for (const slot of SLOTS) this.#strip(slot);
 		this.#worn = {} as Kit;
 		this.#ready = this.#prepare(kit, solids);
 	}
 
 	async #prepare(kit: GearKit, solids: Solids) {
-		const load = async (name: string | null) => (name ? await solids.skin(name) : null);
-		const [item, armor, wings] = await Promise.all([load(kit.shine.item), load(kit.shine.armor), load(kit.wings)]);
+		const [, wings] = await Promise.all([this.#dresser.use(kit, solids), kit.wings ? solids.skin(kit.wings) : null]);
 		if (kit !== this.#kit) return;
-		this.#gleams = { item: item && gleamOf(item, this.#time), armor: armor && gleamOf(armor, this.#time) };
-		this.#armorGlow = kit.shine.armor === kit.shine.item ? OLD_ARMOR_GLINT : ARMOR_GLINT;
 		this.#wings?.dispose();
 		this.#wings = wings && crisp(wings, true);
 	}
@@ -184,79 +154,26 @@ export class GearScene extends Stand {
 		elytra.visible = piece?.id === 'elytra' && !!this.#wings;
 		if (!elytra.visible) return;
 		elytra.map = this.#wings;
-		const { armor } = this.#gleams;
-		if (!armor || !Object.keys(piece!.charms).length) return;
+		if (!Object.keys(piece!.charms).length) return;
 		for (const wing of [elytra.leftWing, elytra.rightWing]) {
 			const mesh = wing.children[0] as Mesh;
-			const over = this.#gleamOver(mesh, (mesh.material as MeshStandardMaterial).map!, armor, this.#armorGlow);
+			const over = this.#dresser.shineOver(mesh, (mesh.material as MeshStandardMaterial).map!);
+			if (!over) continue;
 			wing.add(over);
 			this.#added.chest.push(over);
 		}
 	}
 
-	#gleamOver(mesh: Mesh, base: Texture, gleam: Gleam, glow: Glow): Mesh {
-		const over = gleaming(mesh, base, gleam, glow);
-		over.userData = { gleam: true };
-		return over;
-	}
-
 	async #make(slot: Slot, piece: Piece): Promise<[Object3D, Object3D][]> {
 		const thing = this.#things.get(piece.id);
-		if (!this.#kit || !this.#solids || !thing || piece.id === 'elytra') return [];
-		if (slot === 'hand' || slot === 'off') return [[this.#coats[slot], await this.#held(slot === 'hand', thing, piece)]];
-		const coat = await coatOf(this.#kit, (name) => this.#solids!.skin(name), slot, piece);
-		if (!coat) return slot === 'head' ? [[this.#player.skin.head, await this.#hat(thing, piece)]] : [];
-		return shellsOf(slot).map((shell) => {
-			const map = crisp(coat);
-			const material = new MeshLambertMaterial({ map, side: DoubleSide, alphaTest: 0.1 });
-			const mesh = new Mesh(snug(geometryOf(shellQuads(shell), () => null), 64, 32), material);
-			mesh.userData = { own: true };
-			const out = new Group();
-			out.add(mesh);
-			if (Object.keys(piece.charms).length && this.#gleams.armor) out.add(this.#gleamOver(mesh, map, this.#gleams.armor, this.#armorGlow));
-			const limb = this.#player.skin[shell.limb];
-			if (shell.limb === 'body') out.position.y = 6;
-			return [limb, out];
+		if (!this.#kit || !thing || piece.id === 'elytra') return [];
+		if (slot === 'hand' || slot === 'off') return [[this.#coats[slot], await this.#dresser.held(slot === 'hand', thing, piece, FLIP)]];
+		const worn = await this.#dresser.armor(slot, piece, shellQuads);
+		if (!worn) return slot === 'head' ? [[this.#player.skin.head, await this.#dresser.hat(thing, piece)]] : [];
+		return worn.map(({ limb, body }) => {
+			if (limb === 'body') body.position.y = 6;
+			return [this.#player.skin[limb], body];
 		});
-	}
-
-	async #built(thing: GearThing, held: boolean, piece: Piece): Promise<Group> {
-		const parts = held && thing.held?.parts.length ? thing.held.parts : thing.parts;
-		const { model } = await this.#solids!.build({ ...thing, parts, dye: piece.dye ? parseInt(piece.dye.slice(1), 16) : undefined });
-		const { item } = this.#gleams;
-		if (item && (Object.keys(piece.charms).length || piece.id === 'enchanted_book')) {
-			const scale = parts.every((p) => p.kind === 'flat') ? ITEM_GLINT : BODY_GLINT;
-			for (const mesh of model.children.flatMap((o) => (o instanceof Mesh ? [o] : o.children.filter((c): c is Mesh => c instanceof Mesh)))) {
-				const map = (mesh.material as MeshLambertMaterial).map;
-				if (map) mesh.parent!.add(this.#gleamOver(mesh, map, item, scale));
-			}
-		}
-		return model;
-	}
-
-	async #held(right: boolean, thing: GearThing, piece: Piece): Promise<Object3D> {
-		const model = await this.#built(thing, true, piece);
-		const out = new Group();
-		const gui = (right ? thing.held?.right : thing.held?.left) ?? HAND_TOOL;
-		out.add(model);
-		out.applyMatrix4(inHand(right, right ? gui : mirrored(gui)));
-		return out;
-	}
-
-	async #hat(thing: GearThing, piece: Piece): Promise<Object3D> {
-		const model = await this.#built(thing, false, piece);
-		const out = new Group();
-		out.add(model);
-		if (thing.parts[0]?.kind === 'solid') {
-			model.position.set(-8, -8, -8);
-			out.scale.setScalar(PUMPKIN);
-			out.rotation.y = Math.PI;
-			out.position.y = 4;
-		} else {
-			model.position.set(-8, 0, -8);
-			out.scale.setScalar(HAT);
-		}
-		return out;
 	}
 
 	#pose() {
@@ -272,15 +189,14 @@ export class GearScene extends Stand {
 
 	protected override move(step: number) {
 		this.#age += step;
-		if (!this.still) this.#time.value += step;
+		if (!this.still) this.#dresser.time.value += step;
 		this.#pose();
 	}
 
 	override dispose() {
 		this.#skin?.dispose();
 		this.#wings?.dispose();
-		this.#gleams.item?.glint.dispose();
-		this.#gleams.armor?.glint.dispose();
+		this.#dresser.dispose();
 		super.dispose();
 	}
 }

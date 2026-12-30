@@ -1,5 +1,6 @@
 mod commands;
 mod context;
+mod history;
 mod job;
 mod journal;
 mod locks;

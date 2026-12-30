@@ -156,6 +156,9 @@ pub async fn begin(app: AppHandle, row_id: &str) -> Result<HostView, String> {
     if install_control::row_idle_quiet(row_id) {
         return Err("Сначала запусти эту сборку и зайди в свой мир".into());
     }
+    if crate::launcher::sandbox::wanted(row_id) {
+        return Err(crate::launcher::sandbox::NO_FRIENDS.into());
+    }
     if let Ok(now) = host() {
         if now.row_id() == row_id {
             return Ok(now.view());
@@ -244,6 +247,9 @@ pub async fn world_call_enter(app: AppHandle, through_list: bool, label: String,
     allowed()?;
     let visit = visit()?;
     let row_id = visit.row(&app, &recipe::plain_text(&label, recipe::MAX_NAME), take && kid_guard::transfer_allowed()).await?;
+    if crate::launcher::sandbox::wanted(&row_id) {
+        return Err(crate::launcher::sandbox::NO_FRIENDS.into());
+    }
     visit.tidy_servers(&row_id);
     let no_internet = visit.no_internet().await;
     let through_list = through_list || no_internet;

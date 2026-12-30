@@ -8,7 +8,7 @@ use launcher::{
     accounts_msa_client_id, accounts_msa_client_id_set, curseforge_key_state, curseforge_key_set, discord_presence_sync, discord_presence_texts, home_load, home_save, streamer_mode_set, instances_category_add_row, instances_category_create, instances_category_update, instances_category_icon_set,
     instances_category_delete, instances_category_remove_row, instances_browse_list,
     instances_browse_reveal, instances_browse_upload, instances_browse_upload_abort, instances_browse_open,
-    servers_search, servers_details, instance_screenshots, instance_screenshot_delete, instance_worlds, instance_world_copies, instance_world_restore, parent_gate_get, parent_gate_set, kid_reveal_if_idle, instance_mods, instance_pack_load, instance_mod_set_enabled, instance_mod_links, instance_mods_remove, content_groups_load, content_groups_save, instance_mod_duplicates, instance_mod_duplicate_remove, instance_pack_list, instance_pack_set_enabled, instance_pack_remove, instance_watch, instances_create_copy, instances_delete,
+    servers_search, servers_details, instance_screenshots, instance_screenshot_delete, instance_worlds, instance_world_copies, instance_world_restore, parent_gate_get, parent_gate_set, kid_reveal_if_idle, instance_mods, instance_pack_load, instance_mod_set_enabled, instance_mod_links, instance_mods_remove, content_groups_load, content_groups_save, instance_mod_duplicates, instance_mod_duplicate_remove, instance_pack_list, instance_pack_set_enabled, instance_pack_remove, instance_watch, instances_create_copy, instances_delete, instances_delete_many, instances_world_counts,
     instances_favorite_add, instances_favorite_remove, instances_launch_row, instances_list,
     instances_rename,
     java_check_default, java_install_runtime, java_install_vendor, java_list_bundled_runtimes,
@@ -20,7 +20,7 @@ use launcher::{
     minecraft_decline_official_version_update, minecraft_fetch_versions, minecraft_install_vanilla,
     minecraft_launch_vanilla, system_gpus, system_memory,
     jobs_cancel, jobs_clear, jobs_list, jobs_pause, jobs_restore, jobs_resume, jobs_retry, launcher_close_as, launcher_leave, launcher_stay,
-    accounts_list, accounts_login, accounts_login_cancel, accounts_remove, accounts_ely_login,
+    accounts_list, accounts_login, accounts_login_cancel, accounts_login_code, accounts_remove, accounts_ely_login,
     boost_install, boost_plan, boost_remove, content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
     modpack_install, modpack_install_file, modpack_versions, datapack_plan, datapack_install, content_categories,
     content_game_versions, content_project, content_project_versions, content_version_changelogs, content_download_file, open_link,
@@ -33,10 +33,11 @@ use launcher::{
     shader_help, doctor_checkup, doctor_history, doctor_take_step, doctor_troubles,
     cosmetics_first_version, cosmetics_loaders, cosmetics_save, cosmetics_state, pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant, costume_answer, kid_mod_installed,
     decor_file, decor_inside, decor_kit, decor_put, decor_shelf, decor_shelf_save, decor_versions,
-    capes_shelf, capes_shelf_save,
+    capes_optifine, capes_shelf, capes_shelf_save,
     fireworks_kit, fireworks_shelf, fireworks_shelf_save,
     gear_kit, gear_shelf, gear_shelf_save,
     inked_kit, inked_rare, inked_shelf, inked_shelf_save,
+    bosses_file, bosses_kit, bosses_shelf, bosses_shelf_save, bosses_versions, bosses_world, bosses_world_put,
     recipes_file, recipes_kit, recipes_shelf, recipes_shelf_save, recipes_versions, recipes_world, recipes_world_put,
     banners_kit, banners_picture, banners_shelf, banners_shelf_save, banners_versions,
     skins_add, skins_apply, skins_open_folder, skins_profile, skins_remove, skins_reset, skins_select_local, skins_state,
@@ -52,7 +53,7 @@ use launcher::{
     instance_backup_reveal, instance_backups,
     import_cancel, import_offer, import_offer_dismiss, import_run, import_scan, import_scan_folder, transfer_cancel,
     transfer_prefs, transfer_preview, transfer_run, transfer_set_copy_controls, transfer_set_launcher_lang, transfer_set_new_look,
-    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
+    app_icon_choose, app_icon_state, backdrop_add, backdrop_list, backdrop_remove, shortcut_create, shortcut_pick_folder, shortcut_take_launch, deep_link_take, world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running, world_call_state, world_call_stop, world_call_way, sandbox_change, sandbox_folder_add, sandbox_state, space_clean, space_report, sync_apart, sync_prefs, sync_set, proxy_state, proxy_test, user_agent_test, log_window_open, window_snap_layouts,
 };
 
 fn main() {
@@ -155,7 +156,7 @@ fn main() {
             instance_pack_remove,
             instance_watch,
             instances_create_copy,
-            instances_delete,
+            instances_delete, instances_delete_many, instances_world_counts,
             instances_favorite_add,
             instances_favorite_remove,
             instances_rename,
@@ -171,6 +172,7 @@ fn main() {
             accounts_list,
             accounts_login,
             accounts_login_cancel,
+            accounts_login_code,
             accounts_remove,
             accounts_ely_login,
             content_search,
@@ -286,6 +288,7 @@ fn main() {
             decor_shelf_save,
             decor_versions,
             gear_kit,
+            capes_optifine,
             capes_shelf,
             capes_shelf_save,
             fireworks_kit,
@@ -297,6 +300,13 @@ fn main() {
             inked_rare,
             inked_shelf,
             inked_shelf_save,
+            bosses_versions,
+            bosses_kit,
+            bosses_shelf,
+            bosses_shelf_save,
+            bosses_world,
+            bosses_world_put,
+            bosses_file,
             recipes_versions,
             recipes_kit,
             recipes_shelf,
@@ -352,6 +362,15 @@ fn main() {
             shortcut_create,
             shortcut_pick_folder,
             shortcut_take_launch,
+            sandbox_change,
+            sandbox_folder_add,
+            sandbox_state,
+            space_clean,
+            space_report,
+            sync_apart,
+            sync_prefs,
+            sync_set,
+            proxy_state,
             proxy_test,
             user_agent_test,
             log_window_open,
@@ -420,6 +439,8 @@ fn main() {
         })
         .setup(|app| {
             launcher::pulse::start();
+            launcher::watch_proxy(app.handle());
+            launcher::apply_limits();
             launcher::stock_cosmetics_mod();
             launcher::sweep_stale_uploads();
             launcher::log_launcher_started(&app.package_info().version.to_string());
@@ -454,6 +475,7 @@ fn main() {
                 }
                 if launcher::kid_cold_quiet() {
                     launcher::launcher_log_line("Детский ярлык: запускаю игру тихо, лаунчер не показываю");
+                    launcher::window_look(app.handle());
                 } else {
                     let _ = w.show();
                     let _ = w.set_focus();

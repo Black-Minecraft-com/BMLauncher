@@ -16,7 +16,8 @@ use super::model::DepNeed;
 use super::needs::check;
 use super::prelaunch::announce;
 use super::repair::{Announce, Consent, Repair};
-use super::source::{ModSource, Modrinth};
+use super::source::ModSource;
+use super::stores::Stores;
 
 pub(super) fn attach_files(needs: &mut [DepNeed], jars: &[ModJar]) {
     for n in needs {
@@ -82,7 +83,7 @@ pub async fn fix(app: &AppHandle, row_id: &str, needs: &[DepNeed]) -> Result<Vec
     let target = content::target_for_version(&vid);
     let mut needs = needs.to_vec();
     attach_files(&mut needs, &scan(&game_dir));
-    let net = Modrinth::new()?;
+    let net = Stores::new()?;
     let repair = Repair { net: &net, game_dir: &game_dir, target: &target, consent: Consent::MayReplace, locked: false };
     let tell = |name: &str| announce(app, "content", name);
     let Supplied { mut done, refused, fresh } = supply(&repair, &needs, &tell).await;
@@ -91,7 +92,11 @@ pub async fn fix(app: &AppHandle, row_id: &str, needs: &[DepNeed]) -> Result<Vec
     }
     let mut failed = Vec::new();
     for (n, r) in refused {
-        match update_from_curseforge(app, row_id, &game_dir, &n).await {
+        let by_site = match &r {
+            Refusal::ByHand(key) => Some(curseforge::install_version(app, row_id, key, "mod", None).await.map(|_| ())),
+            _ => update_from_curseforge(app, row_id, &game_dir, &n).await,
+        };
+        match by_site {
             Some(Ok(())) => done.push(label(&n)),
             Some(Err(e)) => failed.push((n, Refusal::Broken(e))),
             None => failed.push((n, r)),
@@ -124,7 +129,7 @@ pub(crate) async fn add_missing(app: &AppHandle, row_id: &str, needs: &[DepNeed]
     let target = content::target_for_version(&vid);
     let mut needs = needs.to_vec();
     attach_files(&mut needs, &scan(&game_dir));
-    let net = Modrinth::new()?;
+    let net = Stores::new()?;
     let repair = Repair { net: &net, game_dir: &game_dir, target: &target, consent: Consent::AddOnly, locked: instance_lock::is_locked(row_id) };
     let tell = |name: &str| announce(app, "launch", name);
     let work = async {

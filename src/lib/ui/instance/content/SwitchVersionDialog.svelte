@@ -88,7 +88,7 @@
 		</section>
 	</div>
 	<p class="backup"><TriangleAlert size={15} /> {t('content.switch.backup')}</p>
-	{#if switcher.error}<div class="ui-error" role="alert">{switcher.error}<ProxyFix text={switcher.error} /></div>{/if}
+	{#if switcher.error}<div class="ui-error" role="alert">{switcher.error}<ProxyFix text={switcher.error} onretry={switcher.list ? undefined : () => void switcher.load()} /></div>{/if}
 	{#snippet actions()}
 		<button type="button" class="ui-btn" disabled={switcher.switching} onclick={onclose}><X size={15} /> {t('common.cancel')}</button>
 		<button type="button" class="ui-btn ui-btn--accent" disabled={!switcher.canSwitch} onclick={apply}>

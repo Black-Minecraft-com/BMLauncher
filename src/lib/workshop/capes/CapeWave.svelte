@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isResting } from '#lib/ui/rest.ts';
 	import { onMount } from 'svelte';
 	import { HIGH, WIDE, type Cape } from './design.ts';
 
@@ -78,7 +79,7 @@
 		let last = 0;
 		let frame = requestAnimationFrame(function step(now) {
 			frame = requestAnimationFrame(step);
-			if (now - last < FRAME_MS) return;
+			if (now - last < FRAME_MS || isResting()) return;
 			last = now;
 			const at = Math.max(0, now - from);
 			draw(at, Math.min(1, at / 500) * 0.85);

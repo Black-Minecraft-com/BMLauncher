@@ -2,6 +2,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::launcher::home;
 
+mod route;
+
+pub use route::{proxy_state, watch as watch_proxy};
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProxyPrefs {
@@ -82,7 +86,7 @@ pub fn client_builder_as(service: Service, default_agent: &str) -> Result<reqwes
 fn build(service: Service, default_agent: Option<&str>) -> Result<reqwest::ClientBuilder, String> {
     let h = home::load_home().unwrap_or_default();
     let builder = if applies(&h.proxy.off, service) {
-        apply(reqwest::Client::builder(), &h.proxy)?
+        through(&h.proxy)?
     } else {
         reqwest::Client::builder()
     };
@@ -95,6 +99,14 @@ fn build(service: Service, default_agent: Option<&str>) -> Result<reqwest::Clien
         Some(ua) => builder.user_agent(ua),
         None => builder,
     })
+}
+
+fn through(prefs: &ProxyPrefs) -> Result<reqwest::ClientBuilder, String> {
+    let builder = reqwest::Client::builder();
+    if route::trouble(prefs).is_some() {
+        return Ok(builder);
+    }
+    apply(builder, prefs)
 }
 
 pub fn check_user_agent(raw: &str) -> Result<String, String> {
@@ -143,7 +155,7 @@ const AGENT_TEST_URL: &str = "https://api.modrinth.com/v2/tag/loader";
 pub async fn user_agent_test(value: String) -> Result<u64, String> {
     let ua = check_user_agent(&value).map_err(|code| format!("ua:{code}"))?;
     let prefs = home::load_home().map(|h| h.proxy).unwrap_or_default();
-    let client = apply(reqwest::Client::builder(), &prefs)?
+    let client = through(&prefs)?
         .user_agent(ua.as_str())
         .timeout(std::time::Duration::from_secs(15))
         .build()

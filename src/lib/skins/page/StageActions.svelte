@@ -2,7 +2,6 @@
 	import { Feather, Music, Pause, Paintbrush, Play, Square, WavesHorizontal } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { tip } from '#lib/ui/tooltip.ts';
-	import { wardrobe } from '../cosmetics/wardrobe.svelte.ts';
 	import { skinUi } from '../skinUi.svelte.ts';
 	import CapeArt from './CapeArt.svelte';
 	import LightMenu from './LightMenu.svelte';
@@ -61,7 +60,7 @@
 		<LightMenu />
 		{#if skinUi.tab !== 'capes'}
 			<button type="button" class="ui-btn stage__cape" aria-label={t('skins.cape')} onclick={() => skinUi.setTab('capes')} use:tip={iconTip(t('skins.cape'))}>
-				<CapeArt url={page.stage.cape ?? wardrobe.drape} width={11} height={17} />
+				<CapeArt url={page.stage.cape} width={11} height={17} />
 				<span>{t('skins.cape')}</span>
 			</button>
 		{/if}

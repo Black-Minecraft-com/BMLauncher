@@ -17,6 +17,7 @@
 		actions,
 		wide = false,
 		huge = false,
+		bare = false,
 		fit = false,
 		locked = false,
 		above = false,
@@ -28,6 +29,7 @@
 		actions?: Snippet;
 		wide?: boolean;
 		huge?: boolean;
+		bare?: boolean;
 		fit?: boolean;
 		locked?: boolean;
 		above?: boolean;
@@ -70,6 +72,7 @@
 		class="dialog"
 		class:dialog--wide={wide}
 		class:dialog--huge={huge}
+		class:dialog--bare={bare}
 		class:dialog--fit={fit}
 		role="dialog"
 		aria-modal="true"
@@ -81,6 +84,7 @@
 			if (e.key !== 'Escape' || open[open.length - 1] === self) e.stopPropagation();
 		}}
 	>
+		{#if !bare}
 		<div class="dialog__head" class:dialog__head--mac={MAC}>
 			{#if MAC && !locked}
 				<MacClose onclick={onclose} />
@@ -92,6 +96,7 @@
 				</button>
 			{/if}
 		</div>
+		{/if}
 		<div class="dialog__body">{@render children()}</div>
 		{#if actions}
 			<div class="dialog__actions">{@render actions()}</div>
@@ -135,6 +140,13 @@
 	.dialog--huge {
 		width: min(940px, 100%);
 		height: min(720px, calc(100vh - var(--ui-titlebar) - 60px));
+	}
+
+	.dialog--bare {
+		width: min(1080px, 100%);
+		height: min(860px, calc(100vh - var(--ui-titlebar) - 40px));
+		padding: 0;
+		overflow: hidden;
 	}
 
 	.dialog--huge .dialog__body {

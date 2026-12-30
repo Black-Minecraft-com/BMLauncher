@@ -1,9 +1,9 @@
-import { Castle, Flag, Hammer, Image, Paintbrush, Rainbow, Shirt, Sparkles, Swords } from '@lucide/svelte';
+import { Castle, Flag, Hammer, Image, Paintbrush, Rainbow, Shirt, Skull, Sparkles, Swords } from '@lucide/svelte';
 import type { Component } from 'svelte';
 import { navigateApp } from '#lib/navigateApp.ts';
 import { drawing } from '#lib/skins/draw/drawing.svelte.ts';
 
-export type WorkshopTool = { id: 'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fireworks' | 'rounds' | 'capes' | 'skins'; icon: Component; open: () => void };
+export type WorkshopTool = { id: 'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fireworks' | 'bosses' | 'rounds' | 'capes' | 'skins'; icon: Component; open: () => void };
 
 export const TOOLS: readonly WorkshopTool[] = [
 	{ id: 'banners', icon: Flag, open: () => void navigateApp('/workshop/banners') },
@@ -12,6 +12,7 @@ export const TOOLS: readonly WorkshopTool[] = [
 	{ id: 'gear', icon: Swords, open: () => void navigateApp('/workshop/gear') },
 	{ id: 'decor', icon: Image, open: () => void navigateApp('/workshop/decor') },
 	{ id: 'fireworks', icon: Sparkles, open: () => void navigateApp('/workshop/fireworks') },
+	{ id: 'bosses', icon: Skull, open: () => void navigateApp('/workshop/bosses') },
 	{ id: 'rounds', icon: Castle, open: () => void navigateApp('/workshop/rounds') },
 	{ id: 'capes', icon: Shirt, open: () => void navigateApp('/workshop/capes') },
 	{

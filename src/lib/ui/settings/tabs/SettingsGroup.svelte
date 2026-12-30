@@ -1,11 +1,13 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
 
 	let { title, hint, children }: { title?: string; hint?: string; children: Snippet } = $props();
+
+	const page = getContext<(() => string) | undefined>('settings-page');
 </script>
 
 <section class="settings-group">
-	{#if title}<h2 class="title">{title}</h2>{/if}
+	{#if title && title !== page?.()}<h2 class="title">{title}</h2>{/if}
 	{#if hint}<p class="hint">{hint}</p>{/if}
 	{@render children()}
 </section>

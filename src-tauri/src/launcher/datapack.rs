@@ -6,37 +6,44 @@ use serde_json::{json, Value};
 
 use crate::launcher::world_backup::WorldBackup;
 
-pub const PACK: &str = "bm-recipes";
-pub const BOOK: &str = "bm-recipes.json";
 const ABOUT: &str = "pack.mcmeta";
-const FRESH: &str = ".bm-recipes-new";
-const STALE: &str = ".bm-recipes-old";
+const FUNCTION: &str = ".mcfunction";
 const MOST_FILES: usize = 6000;
 const MOST_BYTES: usize = 8 * 1024 * 1024;
-const FOREIGN: &str = "В этом мире уже есть чужой набор с таким же именем, я его не трогаю";
+const FOREIGN: &str = "В этом мире уже есть чужой датапак с таким же именем, я его не трогаю";
 pub const OPEN: &str = "Этот мир сейчас открыт в игре. Выйди из него в главное меню и попробуй ещё раз.";
+
+pub struct Kind {
+    pack: &'static str,
+    book: &'static str,
+    fresh: &'static str,
+    stale: &'static str,
+}
+
+pub const RECIPES: Kind = Kind { pack: "bm-recipes", book: "bm-recipes.json", fresh: ".bm-recipes-new", stale: ".bm-recipes-old" };
+pub const BOSSES: Kind = Kind { pack: "bm-bosses", book: "bm-bosses.json", fresh: ".bm-bosses-new", stale: ".bm-bosses-old" };
 
 pub type Pages = BTreeMap<String, String>;
 
-fn safe(path: &str) -> bool {
-    let known = path == ABOUT || path == BOOK || path.starts_with("data/") || path.starts_with("here/data/");
+fn safe(kind: &Kind, path: &str) -> bool {
+    let known = path == ABOUT || path == kind.book || path.starts_with("data/") || path.starts_with("here/data/");
     let plain = |part: &str| !part.is_empty() && !part.starts_with('.') && !part.ends_with('.') && part.bytes().all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-' | b'.'));
     known && path.split('/').all(plain)
 }
 
-pub fn check(pages: &Pages) -> Result<(), String> {
+pub fn check(kind: &Kind, pages: &Pages) -> Result<(), String> {
     if pages.is_empty() {
         return Ok(());
     }
     let bytes: usize = pages.values().map(String::len).sum();
     if pages.len() > MOST_FILES || bytes > MOST_BYTES {
-        return Err("Слишком много рецептов для одного мира".into());
+        return Err("Слишком много всего для одного мира".into());
     }
-    if !pages.contains_key(ABOUT) || !pages.contains_key(BOOK) || !pages.keys().all(|p| safe(p)) {
-        return Err("Непонятный набор рецептов".into());
+    if !pages.contains_key(ABOUT) || !pages.contains_key(kind.book) || !pages.keys().all(|p| safe(kind, p)) {
+        return Err("Непонятный датапак".into());
     }
-    if pages.values().any(|text| serde_json::from_str::<Value>(text).is_err()) {
-        return Err("Рецепт записан с ошибкой".into());
+    if pages.iter().filter(|(path, _)| !path.ends_with(FUNCTION)).any(|(_, text)| serde_json::from_str::<Value>(text).is_err()) {
+        return Err("Датапак записан с ошибкой".into());
     }
     Ok(())
 }
@@ -62,13 +69,14 @@ fn held(lock: &Path) -> bool {
 }
 
 pub struct Shelf {
+    kind: &'static Kind,
     game_dir: PathBuf,
     name: String,
     dir: PathBuf,
 }
 
 impl Shelf {
-    pub fn new(game_dir: &Path, world: &str) -> Result<Self, String> {
+    pub fn new(kind: &'static Kind, game_dir: &Path, world: &str) -> Result<Self, String> {
         let name = world.trim();
         if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\']) {
             return Err("Непонятное имя мира".into());
@@ -77,11 +85,11 @@ impl Shelf {
         if !dir.join("level.dat").is_file() {
             return Err(format!("Мира «{name}» нет"));
         }
-        Ok(Self { game_dir: game_dir.into(), name: name.into(), dir })
+        Ok(Self { kind, game_dir: game_dir.into(), name: name.into(), dir })
     }
 
     fn place(&self) -> PathBuf {
-        self.dir.join("datapacks").join(PACK)
+        self.dir.join("datapacks").join(self.kind.pack)
     }
 
     pub fn open(&self) -> bool {
@@ -90,10 +98,10 @@ impl Shelf {
 
     pub fn book(&self) -> Result<Value, String> {
         let place = self.place();
-        let stale = self.dir.join(STALE);
+        let stale = self.dir.join(self.kind.stale);
         let place = if place.exists() || !stale.exists() { place } else { stale };
-        match std::fs::read(place.join(BOOK)) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|_| "Список рецептов этого мира повреждён, я его не трогаю".into()),
+        match std::fs::read(place.join(self.kind.book)) {
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|_| "Список нашего датапака в этом мире повреждён, я его не трогаю".into()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && place.exists() => Err(FOREIGN.into()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!([])),
             Err(e) => Err(e.to_string()),
@@ -108,7 +116,7 @@ impl Shelf {
     }
 
     fn tidy(&self) -> Result<(), String> {
-        let (place, fresh, stale) = (self.place(), self.dir.join(FRESH), self.dir.join(STALE));
+        let (place, fresh, stale) = (self.place(), self.dir.join(self.kind.fresh), self.dir.join(self.kind.stale));
         if stale.exists() && !place.exists() {
             std::fs::rename(&stale, &place).map_err(|e| e.to_string())?;
         }
@@ -121,7 +129,7 @@ impl Shelf {
     }
 
     pub fn put(&self, pages: &Pages) -> Result<(), String> {
-        check(pages)?;
+        check(self.kind, pages)?;
         if self.open() {
             return Err(OPEN.into());
         }
@@ -131,7 +139,7 @@ impl Shelf {
             backup.copy_world(&self.name)?;
         }
         self.tidy()?;
-        let (place, fresh, stale) = (self.place(), self.dir.join(FRESH), self.dir.join(STALE));
+        let (place, fresh, stale) = (self.place(), self.dir.join(self.kind.fresh), self.dir.join(self.kind.stale));
         if !pages.is_empty() {
             let laid = lay(&fresh, pages).and_then(|()| std::fs::create_dir_all(self.dir.join("datapacks")).map_err(|e| e.to_string()));
             if let Err(e) = laid {
@@ -165,11 +173,11 @@ fn lay(root: &Path, pages: &Pages) -> Result<(), String> {
     Ok(())
 }
 
-pub fn zipped(pages: &Pages) -> Result<Vec<u8>, String> {
+pub fn zipped(kind: &Kind, pages: &Pages) -> Result<Vec<u8>, String> {
     use std::io::Write;
-    check(pages)?;
+    check(kind, pages)?;
     if pages.is_empty() {
-        return Err("Рецепт пустой".into());
+        return Err("Датапак пустой".into());
     }
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default();
@@ -190,14 +198,14 @@ mod tests {
         std::fs::create_dir_all(game.join("saves/Мой мир/datapacks/other")).unwrap();
         std::fs::write(game.join("saves/Мой мир/level.dat"), b"level").unwrap();
         std::fs::write(game.join("saves/Мой мир/datapacks/other/pack.mcmeta"), b"{}").unwrap();
-        let shelf = Shelf::new(&game, "Мой мир").unwrap();
+        let shelf = Shelf::new(&RECIPES, &game, "Мой мир").unwrap();
         (game, shelf)
     }
 
     fn pages(names: &[&str]) -> Pages {
         let mut pages: Pages = names.iter().map(|n| (format!("data/bm_workshop/recipe/{n}.json"), "{}".to_owned())).collect();
         pages.insert(ABOUT.into(), "{}".into());
-        pages.insert(BOOK.into(), serde_json::to_string(names).unwrap());
+        pages.insert(RECIPES.book.into(), serde_json::to_string(names).unwrap());
         pages
     }
 
@@ -223,7 +231,7 @@ mod tests {
         File::options().write(true).open(&level).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
         shelf.put(&Pages::new()).unwrap();
         assert_eq!(backup.copies("Мой мир").len(), 2);
-        assert!(!shelf.place().exists() && !shelf.dir.join(FRESH).exists() && !shelf.dir.join(STALE).exists());
+        assert!(!shelf.place().exists() && !shelf.dir.join(RECIPES.fresh).exists() && !shelf.dir.join(RECIPES.stale).exists());
         assert!(game.join("saves/Мой мир/datapacks/other/pack.mcmeta").exists());
         assert_eq!(std::fs::read(&level).unwrap(), b"level");
         let _ = std::fs::remove_dir_all(&game);
@@ -233,11 +241,11 @@ mod tests {
     fn broken_swap_heals_and_foreign_pack_stays() {
         let (game, shelf) = world("recipes-heal");
         shelf.put(&pages(&["a"])).unwrap();
-        std::fs::rename(shelf.place(), shelf.dir.join(STALE)).unwrap();
+        std::fs::rename(shelf.place(), shelf.dir.join(RECIPES.stale)).unwrap();
         assert_eq!(shelf.book().unwrap(), json!(["a"]));
         shelf.tidy().unwrap();
         assert_eq!(shelf.book().unwrap(), json!(["a"]));
-        std::fs::remove_file(shelf.place().join(BOOK)).unwrap();
+        std::fs::remove_file(shelf.place().join(RECIPES.book)).unwrap();
         assert_eq!(shelf.book().unwrap_err(), FOREIGN);
         assert_eq!(shelf.put(&pages(&["b"])).unwrap_err(), FOREIGN);
         assert!(shelf.place().join("data/bm_workshop/recipe/a.json").exists());
@@ -249,14 +257,18 @@ mod tests {
         for bad in ["../x.json", "data/../x.json", "data/A.json", "data//x", "level.dat", "data/a:b.json", "C:/x", "data/x\\y", "data/.x"] {
             let mut list = pages(&["a"]);
             list.insert(bad.into(), "{}".into());
-            assert!(check(&list).is_err(), "{bad}");
+            assert!(check(&RECIPES, &list).is_err(), "{bad}");
         }
         let mut list = pages(&["a"]);
         list.insert("data/x.json".into(), "{oops".into());
-        assert!(check(&list).is_err());
-        assert!(Shelf::new(Path::new("x"), "../y").is_err());
-        assert!(zipped(&pages(&["a"])).unwrap().starts_with(b"PK"));
-        assert!(zipped(&Pages::new()).is_err());
+        assert!(check(&RECIPES, &list).is_err());
+        assert!(Shelf::new(&RECIPES, Path::new("x"), "../y").is_err());
+        assert!(zipped(&RECIPES, &pages(&["a"])).unwrap().starts_with(b"PK"));
+        assert!(zipped(&RECIPES, &Pages::new()).is_err());
+        assert!(check(&BOSSES, &pages(&["a"])).is_err());
+        let mut list = pages(&["a"]);
+        list.insert("data/bm_bosses/function/a.mcfunction".into(), "say hi".into());
+        assert!(check(&RECIPES, &list).is_ok());
     }
 
     #[cfg(windows)]

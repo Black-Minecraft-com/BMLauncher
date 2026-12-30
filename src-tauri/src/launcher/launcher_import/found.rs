@@ -18,6 +18,7 @@ pub enum LauncherKind {
     Curseforge,
     Modrinth,
     Atlauncher,
+    Millida,
     Folder,
 }
 
@@ -32,6 +33,7 @@ impl LauncherKind {
             LauncherKind::Curseforge => "curseforge",
             LauncherKind::Modrinth => "modrinth",
             LauncherKind::Atlauncher => "atlauncher",
+            LauncherKind::Millida => "millida",
             LauncherKind::Folder => "folder",
         }
     }

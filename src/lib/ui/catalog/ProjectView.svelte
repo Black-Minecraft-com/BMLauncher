@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
+	import ProxyNotice from '#lib/ui/ProxyNotice.svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { ArrowLeft } from '@lucide/svelte';
@@ -99,7 +100,9 @@
 
 	{@render notice?.()}
 
-	{#if page.error}<div class="ui-error" role="alert">{page.error}<ProxyFix text={page.error} /></div>{/if}
+	<ProxyNotice />
+
+	{#if page.error}<div class="ui-error" role="alert">{page.error}<ProxyFix text={page.error} onretry={() => void page.open()} /></div>{/if}
 
 	<ProjectTabs {page} {accent} />
 
@@ -117,7 +120,7 @@
 				<ProjectGallery gallery={details.gallery} onpick={(i) => (lightbox = i)} />
 			{:else if tab === 'versions' || tab === 'changelog'}
 				{#if page.versionsError}
-					<div class="ui-error">{page.versionsError}<ProxyFix text={page.versionsError} /></div>
+					<div class="ui-error">{page.versionsError}<ProxyFix text={page.versionsError} onretry={() => void page.loadVersions()} /></div>
 				{:else if !page.versions}
 					<div class="versions ui-glass" aria-busy="true">
 						{#each [0, 1, 2, 3, 4] as i (i)}

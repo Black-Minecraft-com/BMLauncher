@@ -66,7 +66,7 @@ pub struct RecipeKit {
     pub stations: BTreeMap<String, String>,
 }
 
-fn folder(files: &Files, new: &str, old: &str) -> String {
+pub fn folder(files: &Files, new: &str, old: &str) -> String {
     let fresh = !files.under(&format!("{DATA}{new}/"), ".json").is_empty();
     if fresh { new } else { old }.into()
 }
@@ -79,7 +79,7 @@ pub fn json(files: &Files, path: &str) -> Option<Value> {
     serde_json::from_slice(&files.bytes(path)?).ok()
 }
 
-fn pack(files: &Files) -> [u64; 2] {
+pub fn pack(files: &Files) -> [u64; 2] {
     let about = json(files, "version.json").and_then(|v| v.get("pack_version").cloned()).unwrap_or_default();
     let number = |key: &str| about.get(key).and_then(Value::as_u64);
     let major = about.as_u64().or_else(|| number("data")).or_else(|| number("data_major"));

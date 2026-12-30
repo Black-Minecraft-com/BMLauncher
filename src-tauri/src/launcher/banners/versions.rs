@@ -111,6 +111,10 @@ pub fn with_paintings(root: &Path) -> Vec<BannerVersion> {
     able(root, |a| a.banners && a.paintings)
 }
 
+pub fn with_bosses(root: &Path) -> Vec<BannerVersion> {
+    able(root, |a| a.banners && a.bosses)
+}
+
 pub fn find(root: &Path, game: &str) -> Option<Source> {
     best(root).remove(game).filter(|s| abilities(&s.jar).banners)
 }

@@ -1,4 +1,5 @@
 import { AmbientLight, DirectionalLight, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Object3D } from 'three';
+import { isResting } from '../ui/rest.ts';
 import { meadow } from './meadow.ts';
 
 export type View = { yaw: number; pitch: number; far: number; at: Vector3 };
@@ -17,6 +18,8 @@ export abstract class Stand {
 	protected readonly air = new AmbientLight(0xffffff, 1.9);
 	protected readonly eye = new PerspectiveCamera(FOV, 1, 1, 600);
 	protected view: View;
+	protected near = NEAR;
+	protected far = FAR;
 	#goal: View;
 	#raf = 0;
 	#last = 0;
@@ -49,7 +52,7 @@ export abstract class Stand {
 	}
 
 	zoom(steps: number) {
-		this.#goal.far = Math.max(NEAR, Math.min(FAR, this.#goal.far * 1.1 ** steps));
+		this.#goal.far = Math.max(this.near, Math.min(this.far, this.#goal.far * 1.1 ** steps));
 	}
 
 	resize(width: number, height: number) {
@@ -83,10 +86,14 @@ export abstract class Stand {
 		this.renderer.render(this.scene, this.eye);
 	}
 
+	#drawn = false;
+
 	#tick = (now: number) => {
 		this.#raf = requestAnimationFrame(this.#tick);
 		const step = Math.min(0.05, (now - this.#last) / 1000);
 		this.#last = now;
+		if (this.#drawn && isResting()) return;
+		this.#drawn = true;
 		const ease = 1 - Math.exp(-step * 9);
 		for (const key of ['yaw', 'pitch', 'far'] as const) this.view[key] += (this.#goal[key] - this.view[key]) * ease;
 		this.view.at.lerp(this.#goal.at, ease);

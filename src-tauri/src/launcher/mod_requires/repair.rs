@@ -1,8 +1,6 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use sha1::{Digest, Sha1};
-
 use crate::launcher::content::{self, ContentManifest, InstalledEntry, InstanceTarget, Staged, Staging};
 use crate::launcher::curseforge;
 use crate::launcher::jobs;
@@ -14,7 +12,7 @@ use super::jar::{ModJar, info_of_bytes};
 use super::model::DepNeed;
 use super::needs::check;
 use super::resolve::{Asking, Found, Hints, Resolver, declares};
-use super::source::ModSource;
+use super::source::{JarPrint, ModSource};
 
 const ROUNDS: usize = 4;
 const ASKING_FILES: usize = 3;
@@ -147,19 +145,18 @@ impl<S: ModSource> Repair<'_, S> {
     }
 
     fn hints(&self, n: &DepNeed, manifest: &ContentManifest) -> Hints {
-        let tracked = n.have_file.as_deref().and_then(|f| tracked_key(manifest, f)).filter(|k| !curseforge::is_cf(k));
+        let tracked = n.have_file.as_deref().and_then(|f| tracked_key(manifest, f));
         let mods = self.game_dir.join("mods");
         let asking = n
             .by_files
             .iter()
             .take(ASKING_FILES)
-            .filter_map(|f| {
-                let known = tracked_key(manifest, f).filter(|k| !curseforge::is_cf(k));
-                if let Some((project, entry)) = known.and_then(|k| manifest.projects.get_key_value(&k)) {
-                    return Some(Asking::Tracked { project: project.clone(), version: entry.version_id.clone() });
-                }
-                let bytes = std::fs::read(mods.join(f)).ok()?;
-                Some(Asking::File { sha1: content::hex(&Sha1::digest(&bytes)) })
+            .flat_map(|f| {
+                let known = tracked_key(manifest, f).and_then(|k| Some((k.clone(), manifest.projects.get(&k)?.version_id.clone())));
+                let on_modrinth = known.as_ref().is_some_and(|(k, _)| !curseforge::is_cf(k));
+                let jar = (!on_modrinth).then(|| std::fs::read(mods.join(f)).ok()).flatten();
+                let tracked = known.map(|(project, version)| Asking::Tracked { project, version });
+                tracked.into_iter().chain(jar.map(|bytes| Asking::File(JarPrint::of(bytes))))
             })
             .collect();
         let skip = manifest

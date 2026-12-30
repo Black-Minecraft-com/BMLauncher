@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isResting } from '../rest.ts';
 
 const SITE = { fur: 0x3a2733, line: 0xef84b2, inner: 0xb9578a, eye: 0x1c1219 };
 const SITE_ACCENT = '#ec7fab';
@@ -326,8 +327,16 @@ export function mountPixel(host: HTMLElement, opts: PixelOptions = {}): PixelCat
 	}
 	if (opts.pet ?? true) renderer.domElement.addEventListener('pointerdown', pet);
 
+	let drawn = false;
+
 	function tick(now: number) {
 		if (!alive || !shown) return;
+		if (drawn && !opts.keep && isResting()) {
+			last = now;
+			frame = requestAnimationFrame(tick);
+			return;
+		}
+		drawn = true;
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
 		clock += calm ? 0 : dt;

@@ -17,17 +17,19 @@
 	onDestroy(() => board.stop());
 </script>
 
-<div class="about">
-	{#if sec === 'launcher'}
-		<AboutLauncher bind:pets />
-	{:else if sec === 'team'}
-		<AboutTeam {board} />
-	{:else if sec === 'bug'}
-		<AboutBug {log} />
-	{:else}
-		<AboutThanks />
-	{/if}
-</div>
+{#if sec === 'bug'}
+	<AboutBug {log} />
+{:else}
+	<div class="about">
+		{#if sec === 'launcher'}
+			<AboutLauncher bind:pets />
+		{:else if sec === 'team'}
+			<AboutTeam {board} />
+		{:else}
+			<AboutThanks />
+		{/if}
+	</div>
+{/if}
 
 <style>
 	.about {

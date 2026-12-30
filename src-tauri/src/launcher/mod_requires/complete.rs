@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use sha1::{Digest, Sha1};
 use tauri::AppHandle;
 
 use crate::launcher::content::{self, ContentManifest, InstalledEntry, InstanceTarget, Staged, Staging};
@@ -17,13 +16,14 @@ use super::needs::check;
 use super::prelaunch::announce;
 use super::repair::{Announce, in_the_way};
 use super::resolve::{Asking, Hints, Resolver, declares};
-use super::source::{ModSource, Modrinth};
+use super::source::{JarPrint, ModSource};
+use super::stores::Stores;
 
 const ROUNDS: usize = 4;
 const MODS: &str = "mods";
 
 pub(crate) async fn complete(app: &AppHandle, game_dir: &Path, target: &InstanceTarget, staging: &mut Staging) -> Result<Vec<String>, String> {
-    let net = Modrinth::new()?;
+    let net = Stores::new()?;
     let tell = |name: &str| announce(app, "content", name);
     let failed = Completion { net: &net, game_dir, target }.run(staging, &tell).await?;
     Ok(failed
@@ -114,18 +114,16 @@ impl<N: ModSource> Completion<'_, N> {
             return Err(Refusal::Disabled);
         }
         announce(&label(n));
-        let tracked = ours.map(|at| staging.items[at].key.clone()).filter(|k| !curseforge::is_cf(k));
+        let tracked = ours.map(|at| staging.items[at].key.clone());
         let mods = self.game_dir.join(MODS);
         let asking = staging
             .items
             .iter()
             .filter(|i| n.by_files.contains(&i.entry.file_name))
-            .filter_map(|i| {
-                if curseforge::is_cf(&i.key) {
-                    let bytes = std::fs::read(&i.path).ok()?;
-                    return Some(Asking::File { sha1: content::hex(&Sha1::digest(&bytes)) });
-                }
-                Some(Asking::Tracked { project: i.key.clone(), version: i.entry.version_id.clone() })
+            .flat_map(|i| {
+                let tracked = Asking::Tracked { project: i.key.clone(), version: i.entry.version_id.clone() };
+                let jar = curseforge::is_cf(&i.key).then(|| std::fs::read(&i.path).ok()).flatten();
+                std::iter::once(tracked).chain(jar.map(|bytes| Asking::File(JarPrint::of(bytes))))
             })
             .collect();
         let skip = manifest

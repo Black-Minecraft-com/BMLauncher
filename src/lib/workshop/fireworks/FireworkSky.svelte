@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isResting } from '#lib/ui/rest.ts';
 	import { onMount } from 'svelte';
 	import type { Firework } from './design.ts';
 	import { Sky } from './sky.ts';
@@ -36,6 +37,7 @@
 			frame = requestAnimationFrame(step);
 			const seconds = Math.min(0.1, (now - last) / 1000);
 			last = now;
+			if (isResting()) return;
 			if (made.quiet && !still) {
 				idle += seconds;
 				if (idle > REST) launch(0.35 + Math.random() * 0.3);

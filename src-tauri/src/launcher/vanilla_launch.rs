@@ -78,6 +78,7 @@ fn spawn_java(
     if long_paths::fit(&mut argv, java, cwd)? {
         console_bus::push(app, "Команда слишком длинная для Windows — список библиотек передаю Java файлом");
     }
+    let boxed = crate::launcher::sandbox::wanted(stat_key);
     let prog = argv[0].clone();
     let mut cmd = Command::new(&prog);
     for a in argv.iter().skip(1) {
@@ -96,15 +97,20 @@ fn spawn_java(
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| {
+    let started = if boxed {
+        console_bus::push(app, "Песочница: игра видит только свою сборку и открытые ей папки");
+        crate::launcher::sandbox::start_boxed(stat_key, argv, java, env, cwd)
+    } else {
+        crate::launcher::sandbox::start_plain(cmd).map_err(|e| {
             if e.raw_os_error() == Some(86) {
                 "Эта Java собрана для Intel, а Rosetta 2 на Mac не установлен. Открой Терминал и выполни: softwareupdate --install-rosetta --agree-to-license".to_string()
             } else {
                 format!("Не удалось запустить Java: {}", e)
             }
-        })?;
+        })
+    };
+    let mut child = started?;
+    let (stdout, stderr) = child.outputs();
 
     let pid = child.id();
     let hint_gen = minecraft_log_hints::hint_generation_snapshot();
@@ -117,7 +123,7 @@ fn spawn_java(
     if !guard.is_kid() && crate::launcher::home::load_home().map(|h| h.open_logs_on_launch).unwrap_or(false) {
         let _ = crate::launcher::log_window::open(app, stat_key);
     }
-    if let Some(out) = child.stdout.take() {
+    if let Some(out) = stdout {
         let app_c = app.clone();
         let output_c = output.clone();
         let live_c = live.clone();
@@ -134,7 +140,7 @@ fn spawn_java(
             });
         }));
     }
-    if let Some(err) = child.stderr.take() {
+    if let Some(err) = stderr {
         let app_c = app.clone();
         let output_c = output.clone();
         readers.push(thread::spawn(move || {

@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::process::Child;
 use std::sync::Mutex;
 use std::thread;
 use std::time::Instant;
@@ -107,6 +106,10 @@ pub fn is_running(pid: u32) -> bool {
     RUNNING.lock().is_ok_and(|g| g.iter().any(|r| r.pid == pid))
 }
 
+pub fn running_in(dir: &Path) -> bool {
+    RUNNING.lock().is_ok_and(|g| g.iter().any(|r| r.game_dir == dir))
+}
+
 fn shares_dir_with_others(pid: u32, dir: &Path) -> bool {
     RUNNING.lock().is_ok_and(|g| g.iter().any(|r| r.pid != pid && r.game_dir == dir))
 }
@@ -163,13 +166,15 @@ pub fn cancel_requested() -> bool {
 
 pub fn spawn_game_wait_thread(
     app: AppHandle,
-    mut child: Child,
+    mut child: crate::launcher::sandbox::GameChild,
     watch: CrashWatch,
     version_id: &str,
     player: &str,
     hooks: crate::launcher::instance_launch::GameHooks,
 ) {
     let stat_key = watch.row_id.clone();
+    let (game_dir, version) = (watch.game_dir.clone(), version_id.to_string());
+    let whole = !crate::launcher::kid_guard::watches(child.id());
     let pid = child.id();
     play_stats::mark_started(&stat_key);
     pulse::step(pulse::Step::Run);
@@ -207,7 +212,7 @@ pub fn spawn_game_wait_thread(
             play_stats::mark_started(&stat_key);
         }
         let _ = app.emit("play-stats-changed", &stat_key);
-        let code = if kid.stopped_by_us { Some(0) } else { status.ok().and_then(|s| s.code()) };
+        let code = if kid.stopped_by_us { Some(0) } else { status };
         let left = games_running();
         let msg = match code {
             Some(0) => format!("Minecraft «{stat_key}» (PID {pid}) закрыт, ещё запущено игр: {left}."),
@@ -228,6 +233,9 @@ pub fn spawn_game_wait_thread(
             pulse::step(pulse::Step::Crash);
         }
         if !shared_dir {
+            if whole {
+                crate::launcher::sync::after_game(&stat_key, &game_dir, &version);
+            }
             let closing = hooks.quit_when_game_closed || WindowKeeper::quits_when_idle();
             crate::launcher::world_cloud::game_closed(&app, &stat_key, closing);
         }

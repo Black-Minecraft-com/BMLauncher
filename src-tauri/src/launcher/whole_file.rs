@@ -21,6 +21,7 @@ pub(crate) fn copy(from: &Path, dest: &Path) -> Result<(), String> {
 }
 
 pub(crate) async fn save(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+    let _pass = crate::launcher::haul::gate::WRITE.enter().await;
     if let Some(parent) = dest.parent() {
         tokio::fs::create_dir_all(parent).await.map_err(|e| e.to_string())?;
     }

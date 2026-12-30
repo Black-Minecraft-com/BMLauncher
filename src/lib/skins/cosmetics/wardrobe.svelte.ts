@@ -1,6 +1,8 @@
 import { invoke } from '#lib/packages/core-bridge/index.ts';
 import { unpack } from '#lib/workshop/capes/design.ts';
 import { isOfficial, officialUrl } from '#lib/workshop/capes/official.ts';
+import { optifineNick } from '#lib/workshop/capes/optifine.ts';
+import { optifineShelf } from '#lib/workshop/capes/optifineShelf.svelte.ts';
 import { capeUrl } from '#lib/workshop/capes/picture.ts';
 import type { ActiveAccount } from '#lib/ui/account.ts';
 import { accountKey } from '#lib/ui/accountKey.ts';
@@ -28,6 +30,8 @@ class Wardrobe {
 	readonly drape = $derived.by(() => {
 		if (!this.enabled || !this.showMine) return null;
 		if (isOfficial(this.cape)) return officialUrl(this.cape);
+		const nick = optifineNick(this.cape);
+		if (nick) return optifineShelf.url(nick);
 		const cape = unpack(this.cape);
 		return cape && capeUrl(cape);
 	});
@@ -71,6 +75,7 @@ class Wardrobe {
 		this.showOthers = prefs.showOthers;
 		this.hideDrawings = prefs.hideDrawings ?? false;
 		this.cape = prefs.cape ?? null;
+		void optifineShelf.ask(optifineNick(this.cape));
 		if (JSON.stringify(wearing) !== JSON.stringify(this.wearing)) this.wearing = wearing;
 	}
 

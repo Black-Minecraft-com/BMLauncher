@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import Modal from './Modal.svelte';
+	import NoWaitLink from './NoWaitLink.svelte';
 	import NickText from './NickText.svelte';
 	import { countdown } from './countdown.svelte.ts';
 
@@ -38,10 +39,11 @@
 
 <Modal {title} {above} {onclose}>
 	<p class="text"><NickText {text} /></p>
+	{#if delay > 0}<NoWaitLink onleave={onclose} />{/if}
 	{#snippet actions()}
 		<button type="button" class="ui-btn" onclick={onclose}>{t('common.cancel')}</button>
 		<button type="button" class="ui-btn ui-btn--danger" disabled={locked} onclick={confirm}>
-			{confirmLabel ?? t('common.delete')}{#if wait.left} ({wait.left}){/if}
+			{confirmLabel ?? t('common.delete')}{wait.left ? ` (${wait.left})` : ''}
 		</button>
 	{/snippet}
 </Modal>

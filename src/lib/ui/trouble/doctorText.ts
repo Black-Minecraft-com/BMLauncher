@@ -30,6 +30,7 @@ export type CrashKind =
 	| 'noAccess'
 	| 'diskFull'
 	| 'antivirus'
+	| 'sandbox'
 	| 'serverVersion'
 	| 'serverMods'
 	| 'loginStale'

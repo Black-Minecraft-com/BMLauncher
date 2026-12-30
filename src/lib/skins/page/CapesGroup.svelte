@@ -2,6 +2,7 @@
 	import { Check, X } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { sameSkin } from '../api.ts';
+	import { wardrobe } from '../cosmetics/wardrobe.svelte.ts';
 	import { skinUi } from '../skinUi.svelte.ts';
 	import CapeArt from './CapeArt.svelte';
 	import SkinGroup from './SkinGroup.svelte';
@@ -11,7 +12,8 @@
 
 	const profile = $derived(page.shelf.profile);
 	const capes = $derived(profile?.capes ?? []);
-	const selectedId = $derived(page.trial.shownCapeId);
+	const covered = $derived(!!wardrobe.drape && !page.trial.value?.changeCape);
+	const selectedId = $derived(covered ? undefined : page.trial.shownCapeId);
 	const busy = $derived(page.trial.applying);
 
 	function pickCape(capeId: string | null) {
@@ -20,6 +22,7 @@
 		const current = page.shelf.current;
 		const sameAsWorn = sameSkin(page.shelf.currentKey, shown.key) && shown.variant === current.variant && shown.url === current.url;
 		page.trial.propose(shown, capeId, sameAsWorn);
+		if (capeId === (page.shelf.activeCape?.id ?? null)) wardrobe.hang(null);
 	}
 </script>
 

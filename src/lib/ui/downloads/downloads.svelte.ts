@@ -21,6 +21,7 @@ const TICK_MS = 1000;
 export class Downloads {
 	open = $state(false);
 	closing = $state(false);
+	details = $state.raw<Job | null>(null);
 	greeting = $state<'going' | 'paused' | null>(null);
 	mark = $state<Mark>(null);
 	hops = $state(0);
@@ -39,8 +40,9 @@ export class Downloads {
 	readonly running = $derived(this.shown.filter((j) => j.state === 'running' || j.state === 'stopping'));
 	readonly queued = $derived(this.shown.filter((j) => j.state === 'queued'));
 	readonly finished = $derived(latestOnly(this.shown.filter((j) => !isLive(j)).sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))));
-	readonly failed = $derived(this.finished.filter((j) => j.state === 'failed'));
-	readonly brought = $derived(this.finished.filter((j) => j.state !== 'failed'));
+	readonly failed = $derived(this.finished.filter((j) => !j.past && j.state === 'failed'));
+	readonly brought = $derived(this.finished.filter((j) => !j.past && j.state !== 'failed'));
+	readonly earlier = $derived(this.finished.filter((j) => j.past));
 	readonly active = $derived(this.running.length + this.queued.length);
 	readonly busy = $derived(busyWith(this.running));
 	readonly fighting = $derived(this.running.some((j) => j.trouble));

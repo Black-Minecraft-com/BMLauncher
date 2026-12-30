@@ -125,6 +125,12 @@ export class CatalogSearch {
 		await Promise.all([this.loadCategories(), this.run(1)]);
 	}
 
+	retry() {
+		if (!this.categories.length) void this.loadCategories();
+		if (!this.gameVersions.length) void this.loadGameVersions();
+		void this.run(1);
+	}
+
 	async loadCategories() {
 		try {
 			this.categories = await invoke<CategoryTag[]>('content_categories', { projectType: this.type, source: this.source });

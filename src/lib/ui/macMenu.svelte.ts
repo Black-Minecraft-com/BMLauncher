@@ -80,7 +80,7 @@ class MacMenu {
 				SEP,
 				action(t('macMenu.settings'), () => openSettings(), 'Cmd+,'),
 				action(t('macMenu.checkUpdates'), () => {
-					openSettings('updates');
+					openSettings('launcher', 'updates');
 					return launcherUpdate.check();
 				}),
 				SEP,

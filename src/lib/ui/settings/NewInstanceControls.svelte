@@ -8,7 +8,8 @@
 	import Modal from '#lib/ui/Modal.svelte';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import { library } from '#lib/ui/library.svelte.ts';
-	import { displayName, errorText, formatLastPlayed } from '#lib/ui/home/describe.ts';
+	import { relativeTime } from '#lib/ui/catalog/types.ts';
+	import { displayName, errorText } from '#lib/ui/home/describe.ts';
 
 	type Prefs = { copyControlsToNew: boolean };
 	type Summary = { from: string; at: number; sprint: string | null; sneak: string | null; keys: number };
@@ -137,7 +138,7 @@
 					<span class="key">{t('controls.sprint')} <kbd>{keyName(info.saved.sprint)}</kbd></span>
 					<span class="key">{t('controls.sneak')} <kbd>{keyName(info.saved.sneak)}</kbd></span>
 				</span>
-				<span class="card__when">{t('controls.savedWhen', { when: formatLastPlayed(info.saved.at) })}</span>
+				<span class="card__when">{t('controls.savedWhen', { when: relativeTime(new Date(info.saved.at * 1000).toISOString()) })}</span>
 			</div>
 			<div class="card__tools">
 				<button type="button" class="ui-btn" disabled={saving} onclick={() => ((picking = true), (error = null))}>{t('controls.repick')}</button>

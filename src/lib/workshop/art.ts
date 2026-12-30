@@ -1,6 +1,6 @@
 export type PixelArt = { rows: readonly string[]; colors: Record<string, string> };
 
-export const ART: Record<'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fireworks' | 'rounds' | 'capes' | 'skins', PixelArt> = {
+export const ART: Record<'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fireworks' | 'bosses' | 'rounds' | 'capes' | 'skins', PixelArt> = {
 	banners: {
 		colors: { a: '#1c1d27', b: '#f7d25a', c: '#a87650', d: '#8a5f43', e: '#6b4630', f: '#e0b23c', g: '#d9628f', h: '#7db4ea', i: '#3b7fc4', j: '#2f689f', k: '#ffb3d1', l: '#ec7fab', m: '#ffeaa0', n: '#fff3f8', o: '#234f7c', p: '#3a2230' },
 		rows: [
@@ -235,6 +235,44 @@ export const ART: Record<'banners' | 'text' | 'recipes' | 'gear' | 'decor' | 'fi
 			'.......................................yo...........',
 			'........................................y...........',
 			'....................................................'
+		]
+	},
+	bosses: {
+		colors: { a: '#16121c', r: '#ff3d34', q: '#6b1a22', y: '#f7c93c', z: '#ffe98a', x: '#c98f22', g: '#5f9b45', h: '#41702f', k: '#141a12', w: '#ffffff', s: '#7fe0e6', b: '#8a5f43', o: '#e0ac8a', n: '#6b4630', c: '#3fb7ff', d: '#3a4aa0' },
+		rows: [
+			'...........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........',
+			'...........arrrqrrrqrrrqrrrqrrrqrrqqqqqqa...........',
+			'...........arrrqrrrqrrrqrrrqrrrqrrqqqqqqa...........',
+			'...........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........',
+			'.......................................aaaa.........',
+			'..................aaaaaaaaaaaaaaaa.....awsa.........',
+			'..................azzzzzzzzzzzzzza.....awsa.........',
+			'..................ayyyyyyyyyyyyyya.....awsa.........',
+			'..................ayyyyyyyyyyyyyya.....awsa.........',
+			'..................ayyyyyyyyyyyyyya.....awsa.........',
+			'..................axxxxxxxxxxxxxxa.....awsa.........',
+			'..................ayyggggggggggyya.....awsa.........',
+			'..................ayykrrkggkrrkyya.....awsa.........',
+			'..................ayykkkkggkkkkyya.....awsa.........',
+			'..................ayygggghhggggyya.....awsa.........',
+			'..................ayygghwhhwhggyya.....awsa.........',
+			'..................ayygghhhhhhggyya.....awsa.........',
+			'.........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaawsa.........',
+			'.........azzzzzzzazzzzzzzzzzzzzzzzazzzzawsa.........',
+			'.........ayyyyyyyayyyyyyyyyyyyyyyyayyyyawsa.........',
+			'.aaaaaaaaayyyyyyyayyyyyyyxxyyyyyyyayyyyawsa.........',
+			'.annnnnnaayyyyyyyayyyyyyyxxyyyyyyyayyyyawsa.........',
+			'.annnnnnaaxxxxxxxayyyyyyyxxyyyyyyyaxxaaaaaaaa.......',
+			'.aooooooaagggggggayyyyyyyxxyyyyyyyaggabbbbbba.......',
+			'.aowoowoaagggggggayyyyyyyxxyyyyyyyaggaaaaaaaa.......',
+			'.aooooooaagggggggayyyyyyyxxyyyyyyyaggggabba.........',
+			'.accccccaagggggggayyyyyyyxxyyyyyyyagggaaaaaa........',
+			'.accccccaagggggggayyyyyyyxxyyyyyyyagggggggga........',
+			'.accccccaahhhhhhhayxxxxxxxxxxxxxxyahhhhhhhha........',
+			'.accccccaahhhhhhhayyyyyyyyyyyyyyyyahhhhabba.........',
+			'.addadddaaaaaaaaaaxxxxxxxxxxxxxxxxaaaaaabba.........',
+			'.addaddda........axxxxxxxxxxxxxxxxa....aaaa.........',
+			'.addaddda........axxxxxxxxxxxxxxxxa.................'
 		]
 	},
 	rounds: {

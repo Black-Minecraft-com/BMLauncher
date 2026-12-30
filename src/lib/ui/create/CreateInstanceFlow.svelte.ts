@@ -157,8 +157,9 @@ export class CreateInstanceFlow {
 		this.icon.randomize();
 	}
 
-	private async loadVersions() {
+	async loadVersions() {
 		this.loading = true;
+		this.error = null;
 		try {
 			const cached = getCachedVersionCatalog();
 			const cat = cached && cached.versions.length > 0 ? cached : await this.screen.loadVersionCatalog(false);

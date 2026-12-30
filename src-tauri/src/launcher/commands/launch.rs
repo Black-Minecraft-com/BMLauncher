@@ -1,4 +1,4 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::launcher::account_store;
 use crate::launcher::console_bus;
@@ -157,7 +157,12 @@ async fn launch_vanilla(
     started_or_bad_args(run)
 }
 
-fn keep_as_main(rid: &str) {
+fn keep_as_main(app: &AppHandle, rid: &str) {
+    remember_main(rid);
+    let _ = app.emit("main-build-changed", rid);
+}
+
+fn remember_main(rid: &str) {
     let Ok(mut h) = home::load_home() else { return };
     if h.selected_version_id.as_deref() == Some(rid) {
         return;
@@ -261,7 +266,7 @@ async fn launch_row(
         Err(e) => return Err(e),
     };
     launcher_log::append_line(&format!("Сборка {rid}: версия {vid}, папка {}", game_home.display()));
-    keep_as_main(rid);
+    keep_as_main(&app, rid);
     if kid.is_none() {
         if let Some(offer) = VersionTracker::check(rid, &vid, &game_home).await {
             return Ok(LaunchVanillaOutcome::NeedsTrackUpdate(offer));
@@ -280,6 +285,10 @@ async fn launch_row(
                 Err(e) => launcher_log::append_line(&format!("Детский ярлык: копию мира сделать не вышло, играем без неё — {e}")),
             }
         }
+    }
+    if kid.is_none() {
+        let (row, dir, version) = (rid.to_string(), game_home.clone(), vid.clone());
+        let _ = tokio::task::spawn_blocking(move || crate::launcher::sync::before_game(&row, &dir, &version)).await;
     }
     crate::launcher::game_options::ControlsSeed::apply(&game_home, true, &vid);
     if let Some(addr) = server.as_deref() {

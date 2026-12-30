@@ -34,8 +34,12 @@ export type SceneOptions = Look & {
 
 export type SceneElements = { box: HTMLElement; canvas: HTMLCanvasElement; shadow: HTMLElement };
 
+const GLIMPSE = 1000;
+
 export class StageScene {
 	viewer: SkinViewer | null = null;
+	#still = false;
+	#glimpse = 0;
 	readonly effects = new StageEffects();
 	readonly combo = new HitCombo(this.effects);
 	readonly motion = new StageMotion();
@@ -73,6 +77,7 @@ export class StageScene {
 		else this.#life = createLife({ lively, rare });
 		const viewer = new SkinViewer({ canvas, width, height, pixelRatio: 'match-device', zoom: fit(BODY, width / height).zoom, fov: 38, enableControls: false });
 		this.viewer = viewer;
+		viewer.renderPaused = this.#still;
 		viewer.background = null;
 		this.#studio = new Studio(viewer, { motes: true });
 		viewer.animation = this.#animation;
@@ -234,10 +239,19 @@ export class StageScene {
 		if (this.motion.zoom < 1.6) this.#shy.settle(this.#life);
 	};
 
+	rest(on: boolean) {
+		this.#still = on;
+		if (this.viewer) this.viewer.renderPaused = on;
+	}
+
 	#tick = (ts: number) => {
 		const dt = this.#prevTs ? Math.min((ts - this.#prevTs) / 1000, 0.1) : 0;
 		this.#prevTs = ts;
-		if (this.viewer && !windowAway.on) this.#frame(this.viewer, ts, dt);
+		if (this.viewer && !this.#still) this.#frame(this.viewer, ts, dt);
+		else if (this.viewer && !windowAway.on && ts - this.#glimpse > GLIMPSE) {
+			this.#glimpse = ts;
+			this.viewer.render();
+		}
 		this.#raf = requestAnimationFrame(this.#tick);
 	};
 

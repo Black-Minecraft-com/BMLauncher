@@ -1,6 +1,8 @@
 import { CapeCloth } from './cloth/capeCloth';
 import { FunctionAnimation, type PlayerObject } from 'skinview3d';
 import { Object3D, Quaternion, Vector3 } from 'three';
+import { beatNow } from '../music/beat.ts';
+import { Groove } from './life/groove';
 import data from './modrinth/clips.json';
 
 type Track = { node: string; path: 'r' | 't'; start: number; step: number; values: number[] };
@@ -84,6 +86,7 @@ export function createModrinthIdle(): ModrinthIdle {
 	orbit.add(body, nodes.get('Right_Leg')!, nodes.get('Left_Leg')!);
 	body.add(nodes.get('Head')!, nodes.get('Right_Arm')!, nodes.get('Left_Arm')!, nodes.get('Cape')!);
 
+	const groove = new Groove();
 	let time = 0;
 	let baseAt = 0;
 	let extra: string | null = null;
@@ -153,7 +156,7 @@ export function createModrinthIdle(): ModrinthIdle {
 			baseAt = time;
 			nextExtra = time + EXTRA_EVERY;
 		}
-		if (!extra && time >= nextExtra) {
+		if (!extra && time >= nextExtra && beatNow() === null) {
 			const pool = EXTRAS.filter((n) => n !== lastExtra);
 			lastExtra = pool[Math.floor(Math.random() * pool.length)];
 			start(lastExtra);
@@ -187,6 +190,11 @@ export function createModrinthIdle(): ModrinthIdle {
 		place(sk.leftArm, 'Left_Arm', null, 0);
 		place(sk.rightLeg, 'Right_Leg', null, 0);
 		place(sk.leftLeg, 'Left_Leg', null, 0);
+		const move = groove.apply(player, step);
+		player.position.x = move?.shift ?? 0;
+		player.position.y = move?.lift ?? 0;
+		player.rotation.y = move?.turn ?? 0;
+		player.rotation.z = move?.tilt ?? 0;
 		hang(player.cape, step);
 		cloth.apply(player, step);
 	});

@@ -12,7 +12,7 @@
 
 	let { url, variant }: { url: string; variant: Variant } = $props();
 
-	const FACES: Record<Slot, string> = { hat: 'wizard_hat', ears: 'bunny_ears', face: 'pixel_shades', shoulder: 'pixel_buddy', back: 'angel_wings', tail: 'fox_tail', wrist: 'pocket_sun', aura: 'hearts' };
+	const FACES: Record<Slot, string> = { hat: 'wizard_hat', hair: 'two_comets', ears: 'bunny_ears', face: 'pixel_shades', shoulder: 'pixel_buddy', back: 'angel_wings', tail: 'fox_tail', wrist: 'pocket_sun', aura: 'hearts' };
 
 	function news(s: Slot | 'all'): number {
 		return fresh.count(s === 'all' ? wardrobe.items : wardrobe.items.filter((item) => item.slot === s));

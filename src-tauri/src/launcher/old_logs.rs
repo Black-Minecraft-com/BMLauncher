@@ -38,6 +38,23 @@ fn is_crash_report(name: &str) -> bool {
     name.starts_with("crash-") && name.ends_with(".txt")
 }
 
+pub fn spare(game_dir: &Path) -> Vec<(PathBuf, u64)> {
+    RULES
+        .iter()
+        .filter(|rule| game_dir.join(rule.folder).symlink_metadata().is_ok_and(|meta| meta.is_dir()))
+        .flat_map(|rule| {
+            std::fs::read_dir(game_dir.join(rule.folder))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+                .filter(|entry| entry.file_name().to_str().is_some_and(rule.ours))
+                .map(|entry| (entry.path(), entry.metadata().map(|meta| meta.len()).unwrap_or(0)))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 fn sweep_folder(game_dir: &Path, rule: &Rule, now: SystemTime) -> (usize, u64) {
     let dir = game_dir.join(rule.folder);
     if !dir.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {

@@ -14,5 +14,5 @@ pub use copies::{
     existing_game_dir, row_label, set_copy_icon, set_copy_source,
 };
 pub use library::{InstanceCategoryDto, InstanceLibrarySnapshot, InstanceListRow, library_snapshot};
-pub use removal::delete_row;
+pub use removal::{NotDeleted, delete_each, delete_row, world_counts};
 pub use rows::{favorite_add, favorite_remove, rename_row};

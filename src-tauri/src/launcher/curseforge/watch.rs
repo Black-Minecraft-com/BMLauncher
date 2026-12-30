@@ -7,7 +7,7 @@ use tauri::AppHandle;
 
 use super::api::{MINECRAFT_GAME_ID, get, http, opt_url, post, text};
 use super::download::{ManualFile, fetch_manual, manual_page};
-use super::files::{all_files, file_sha1};
+use super::files::{all_files, file_sha1, required_mods};
 use super::ids::{class_type, file_game_versions, file_loaders, loader_type, project_key, project_num, version_key, version_nums};
 use super::project::{mod_info, release_type};
 
@@ -28,6 +28,7 @@ pub(crate) struct CfFile {
     pub size: u64,
     pub url: Option<String>,
     pub page: Option<String>,
+    pub requires: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -81,7 +82,7 @@ pub(crate) fn fingerprint(bytes: &[u8]) -> u32 {
 }
 
 impl CfFile {
-    fn parse(file: &Value, owner: Option<&CfMod>) -> Option<Self> {
+    pub(super) fn parse(file: &Value, owner: Option<&CfMod>) -> Option<Self> {
         let mod_id = file["modId"].as_u64()?;
         let file_id = file["id"].as_u64()?;
         let url = opt_url(&file["downloadUrl"]);
@@ -98,6 +99,7 @@ impl CfFile {
             size: file["fileLength"].as_u64().unwrap_or(0),
             page: owner.filter(|_| url.is_none()).map(|m| manual_page(&m.raw, file_id)),
             url,
+            requires: required_mods(file).into_iter().map(project_key).collect(),
         })
     }
 }

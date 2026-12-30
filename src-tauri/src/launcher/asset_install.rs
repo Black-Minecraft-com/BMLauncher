@@ -13,7 +13,7 @@ use crate::launcher::install_control;
 use crate::launcher::jobs;
 use crate::launcher::whole_file;
 
-const ASSET_FETCH_CONCURRENCY: usize = 16;
+const ASSET_FETCH_CONCURRENCY: usize = crate::launcher::haul::gate::DOWNLOADS_MOST as usize;
 
 const EMIT_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
 

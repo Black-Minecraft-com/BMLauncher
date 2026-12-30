@@ -7,6 +7,7 @@ use tauri::{AppHandle, Emitter};
 
 use super::context::{current, within};
 use super::job::{Job, Spec};
+use super::history;
 use super::journal;
 use super::locks;
 use super::task::Task;
@@ -41,6 +42,15 @@ fn gone(id: u64) {
     if let Some(app) = APP.get() {
         let _ = app.emit("job-removed", id);
     }
+}
+
+pub(super) fn fresh_id() -> u64 {
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+fn write_down() {
+    let done: Vec<JobView> = jobs().iter().filter(|j| !j.state().live() && !j.kind.only_while_loading()).map(|j| j.view()).collect();
+    history::book(|h| h.save(&done)).into_iter().for_each(gone);
 }
 
 fn drop_where(unwanted: impl Fn(&Job) -> bool) {
@@ -90,6 +100,7 @@ impl Ending {
         let keep = matches!(self.0.state(), JobState::Done | JobState::Failed) && !self.0.kind.only_while_loading();
         if keep {
             trim();
+            write_down();
         } else {
             drop_where(|j| j.id == self.0.id);
         }
@@ -123,7 +134,7 @@ pub(super) async fn run_here<T>(mut spec: Spec, work: impl Future<Output = Resul
         return work.await;
     }
     let wanted = std::mem::take(&mut spec.locks);
-    let job = Arc::new(Job::new(NEXT.fetch_add(1, Ordering::Relaxed), spec));
+    let job = Arc::new(Job::new(fresh_id(), spec));
     if let Ok(paused) = RESTORED.try_with(|p| *p) {
         job.restore(paused);
     }
@@ -150,7 +161,9 @@ pub(super) async fn run_here<T>(mut spec: Spec, work: impl Future<Output = Resul
 }
 
 pub(super) fn list() -> Vec<JobView> {
-    jobs().iter().map(|j| j.view()).collect()
+    let mut all = history::book(|h| h.past());
+    all.extend(jobs().iter().map(|j| j.view()));
+    all
 }
 
 pub(super) async fn restored(paused: bool, work: impl Future<Output = Result<(), String>>) -> Result<(), String> {
@@ -202,11 +215,14 @@ pub(super) fn clear(id: Option<u64>) {
     let out: Vec<Arc<Job>> = jobs().iter().filter(|j| !j.state().live() && id.is_none_or(|i| i == j.id)).cloned().collect();
     out.iter().filter_map(|j| j.retry.as_ref()).for_each(journal::forget);
     drop_where(|j| !j.state().live() && id.is_none_or(|i| i == j.id));
+    history::book(|h| h.forget(id)).into_iter().for_each(gone);
+    write_down();
 }
 
 pub(super) fn take_retry(id: u64) -> Option<Task> {
     let job = jobs().iter().find(|j| j.id == id && !j.state().live()).cloned()?;
     let task = job.retry.clone()?;
     drop_where(|j| j.id == id);
+    write_down();
     Some(task)
 }

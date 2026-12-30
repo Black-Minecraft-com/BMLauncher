@@ -37,6 +37,7 @@ pub enum CrashKind {
     NoAccess,
     DiskFull,
     Antivirus,
+    Sandbox,
     ServerVersion,
     ServerMods,
     LoginStale,

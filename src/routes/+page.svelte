@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { isTauriAvailable } from '#lib/packages/core-bridge/index.ts';
 	import { createDialog } from '#lib/ui/create/createDialog.svelte.ts';
 	import HomeServers from '#lib/ui/home/HomeServers.svelte';
 	import { homeServers } from '#lib/ui/home/homeBlocks.svelte.ts';
@@ -27,6 +28,9 @@
 
 	onMount(() => {
 		void home.start();
+		if (!isTauriAvailable()) return;
+		const heard = import('@tauri-apps/api/event').then(({ listen }) => listen<string>('main-build-changed', (e) => hero.launched(e.payload)));
+		return () => void heard.then((stop) => stop());
 	});
 </script>
 

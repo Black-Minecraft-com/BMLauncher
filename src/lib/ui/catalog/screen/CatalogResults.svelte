@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
+	import ProxyNotice from '#lib/ui/ProxyNotice.svelte';
 	import { listLook, type ListLook } from '#lib/ui/listLook.svelte.ts';
 	import ActiveFilters from '../ActiveFilters.svelte';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
@@ -33,8 +34,10 @@
 
 <CatalogHint {screen} />
 
+<ProxyNotice />
+
 {#if error}
-	<div class="ui-error" role="alert">{error}<ProxyFix text={error} /></div>
+	<div class="ui-error" role="alert">{error}<ProxyFix text={error} onretry={() => search.retry()} /></div>
 {/if}
 
 {#if loading && result.hits.length === 0}

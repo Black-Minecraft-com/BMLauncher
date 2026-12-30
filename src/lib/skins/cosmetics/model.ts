@@ -20,6 +20,7 @@ import type { PlayerObject } from 'skinview3d';
 import { localPictureUrl, pictureUrl, type BoneJson, type Channel, type Clip, type Cosmetic, type CubeJson, type Frame, type Slot, type Vec3 } from './catalog';
 import { BendySleeve, sleeveCuts } from './bendySleeve';
 import { repaint } from './dye';
+import { HairDrive } from './hairDrive';
 import { BODY, type Bounds } from '../fit';
 import { rootOf } from '../joints';
 import type { Point } from '../silhouette';
@@ -206,6 +207,7 @@ export class WornItem {
 	private raised = 0;
 	private crown: Group[] = [];
 	private steam: Steam | null = null;
+	private hair: HairDrive | null = null;
 	private bends: Bend[] = [];
 	private player: PlayerObject | null = null;
 
@@ -224,6 +226,7 @@ export class WornItem {
 			this.films = glow ? [base, glow] : [base];
 			if (this.gone) return this.dispose();
 			this.build(player, item.model, base, glow);
+			if (item.strands?.length) this.hair = new HairDrive(item.strands);
 			const vents = [...this.joints].filter(([name]) => isVent(name)).map(([, joint]) => joint.group);
 			if (vents.length) {
 				this.steam = new Steam(vents);
@@ -383,10 +386,13 @@ export class WornItem {
 			pose.position.fill(0);
 			pose.scale.fill(1);
 		}
-		const lifted = item.clips.air ? air : 0;
-		this.play(item.clips.idle, seconds, 1 - lifted);
-		this.play(item.clips.air, seconds, lifted);
-		this.play(item.clips.walk, seconds, walk * (1 - lifted));
+		if (this.hair && this.player) this.comb(this.hair, this.player, dt);
+		else {
+			const lifted = item.clips.air ? air : 0;
+			this.play(item.clips.idle, seconds, 1 - lifted);
+			this.play(item.clips.air, seconds, lifted);
+			this.play(item.clips.walk, seconds, walk * (1 - lifted));
+		}
 		for (const { group, offset, turn, pose } of this.joints.values()) {
 			group.position.set(offset[0] + pose.position[0], offset[1] - pose.position[1], offset[2] + pose.position[2]);
 			group.rotation.set((turn[0] + pose.rotation[0]) * RAD, (turn[1] + pose.rotation[1]) * RAD, (turn[2] + pose.rotation[2]) * RAD, 'ZYX');
@@ -395,6 +401,13 @@ export class WornItem {
 		this.bend();
 		this.sparks?.update(dt, air);
 		this.steam?.update(dt, walk, air);
+	}
+
+	private comb(hair: HairDrive, player: PlayerObject, dt: number) {
+		hair.update(player, dt, (bone, x, y, z) => {
+			const pose = this.joints.get(bone)?.pose.rotation;
+			if (pose) [pose[0], pose[1], pose[2]] = [x, y, z];
+		});
 	}
 
 	private bend() {

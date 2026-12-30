@@ -105,6 +105,8 @@ mod paths;
 mod pictures;
 mod server_list;
 pub mod recent_joins;
+mod bosses;
+mod datapack;
 mod recipes;
 pub mod controls_profile;
 mod shader_help;
@@ -128,7 +130,10 @@ mod gear;
 mod inked;
 mod tray;
 mod claws;
+mod sandbox;
+mod space;
 mod storage;
+mod sync;
 mod vanilla_install;
 mod vanilla_launch;
 mod vanilla_prepare;
@@ -176,9 +181,10 @@ pub use cosmetics::{cosmetics_first_version, cosmetics_loaders, cosmetics_save, 
 pub use pseudo_skin::{pseudo_skin_clear, pseudo_skin_forget, pseudo_skin_library, pseudo_skin_set, pseudo_skin_share, pseudo_skin_state, pseudo_skin_variant};
 pub use snap_layouts::window_snap_layouts;
 pub use costume::costume_answer;
+pub use bosses::{bosses_file, bosses_kit, bosses_shelf, bosses_shelf_save, bosses_versions, bosses_world, bosses_world_put};
 pub use recipes::{recipes_file, recipes_kit, recipes_shelf, recipes_shelf_save, recipes_versions, recipes_world, recipes_world_put};
 pub use decor::{decor_file, decor_inside, decor_kit, decor_put, decor_shelf, decor_shelf_save, decor_versions};
-pub use capes::{capes_shelf, capes_shelf_save};
+pub use capes::{capes_optifine, capes_shelf, capes_shelf_save};
 pub use fireworks::{fireworks_kit, fireworks_shelf, fireworks_shelf_save};
 pub use gear::{gear_kit, gear_shelf, gear_shelf_save};
 pub use inked::{inked_kit, inked_rare, inked_shelf, inked_shelf_save};
@@ -218,8 +224,12 @@ pub use world_call::{
     world_call_answer, world_call_befriend, world_call_auto, world_call_enter, world_call_invite, world_call_knock, world_call_leave, world_call_remove, world_call_start, world_call_running,
     world_call_state, world_call_stop, world_call_way,
 };
-pub use net::{proxy_test, user_agent_test};
+pub use net::{proxy_state, watch_proxy, proxy_test, user_agent_test};
 pub use log_window::log_window_open;
+pub use home::apply_limits;
+pub use sandbox::{sandbox_change, sandbox_folder_add, sandbox_state};
+pub use space::{space_clean, space_report};
+pub use sync::{sync_apart, sync_prefs, sync_set};
 pub use solo::{solo_links_set, solo_portable_set, solo_state};
 
 pub fn remember_shortcut_launch() {
@@ -261,7 +271,7 @@ pub use commands::{
     instances_category_delete, instances_category_remove_row, instances_browse_list,
     instances_browse_reveal, instances_browse_upload, instances_browse_upload_abort, instances_browse_open,
     servers_search, servers_details,
-    instance_screenshots, instance_screenshot_delete, instance_worlds, instance_world_copies, instance_world_restore, parent_gate_get, parent_gate_set, kid_reveal_if_idle, instance_mods, content_groups_load, content_groups_save, instance_pack_load, instance_mod_set_enabled, instance_mod_links, instance_mods_remove, instance_mod_duplicates, instance_mod_duplicate_remove, instance_pack_list, instance_pack_set_enabled, instance_pack_remove, instance_watch, instances_create_copy, instances_delete,
+    instance_screenshots, instance_screenshot_delete, instance_worlds, instance_world_copies, instance_world_restore, parent_gate_get, parent_gate_set, kid_reveal_if_idle, instance_mods, content_groups_load, content_groups_save, instance_pack_load, instance_mod_set_enabled, instance_mod_links, instance_mods_remove, instance_mod_duplicates, instance_mod_duplicate_remove, instance_pack_list, instance_pack_set_enabled, instance_pack_remove, instance_watch, instances_create_copy, instances_delete, instances_delete_many, instances_world_counts,
     instances_favorite_add, instances_favorite_remove, instances_launch_row, instances_list,
     instances_rename,
     java_check_default, java_install_runtime, java_install_vendor, java_list_bundled_runtimes,
@@ -272,7 +282,7 @@ pub use commands::{
     launcher_version_installed, minecraft_apply_official_version_update,
     minecraft_decline_official_version_update, minecraft_fetch_versions, minecraft_install_vanilla,
     minecraft_launch_vanilla, system_gpus, system_memory,
-    accounts_list, accounts_login, accounts_login_cancel, accounts_remove, accounts_ely_login,
+    accounts_list, accounts_login, accounts_login_cancel, accounts_login_code, accounts_remove, accounts_ely_login,
     boost_install, boost_plan, boost_remove, content_install, gone_answer, content_enable_resource_pack, games_running_now, games_close_all, content_installed, content_installed_details, content_remove, content_search, content_target,
     modpack_install, modpack_install_file, modpack_versions, datapack_plan, datapack_install, content_categories,
     content_game_versions, content_project, content_project_versions, content_version_changelogs, content_download_file, open_link,
