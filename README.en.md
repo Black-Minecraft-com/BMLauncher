@@ -32,6 +32,25 @@ Hi! This is BM Launcher, a launcher for Minecraft: Java Edition made by players 
 
 If someone asks for money for BM Launcher, it is not us.
 
+## Play with friends without Radmin or Hamachi
+
+You do not need Radmin VPN, Hamachi, your own server or open ports in the router. All you need is BM Launcher on your computer and on your friend's.
+
+1. **Open your world to LAN.** The launcher copies a link by itself.
+2. **Send the link to your friend.** They paste it into their launcher.
+3. **Press "Let in".** The launcher sets up the same instance with the same mods for your friend and starts the game right in your world.
+
+Add a friend to your list, and you do not even need the link:
+
+- **"Play together".** Pick a friend, and the launcher starts the instance, waits for the world and invites them itself.
+- **Calls.** Talk right in the launcher, just the two of you or as a group. The microphone is off until you turn it on.
+- **Mods keep up by themselves.** Changed something in the instance? Your friend downloads only what is new and keeps their worlds and settings.
+- **You can see who is online.** And when you want some quiet, press the "Do not disturb" bell.
+
+![The window for inviting a friend, with the link ready](docs/images/en/friend.webp)
+
+The world stays on your computer, and you let each guest in yourself. All of this is free. [How to play with friends, step by step](docs/en/friends.md)
+
 ## Safe for kids
 
 Make a desktop shortcut for your child, and you set the rules:
@@ -79,7 +98,7 @@ Every instance has its own folder, so versions and mods do not get mixed up. Tur
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/en/crash.webp" alt="Pixel explains which mod is missing"><br><b>Crash repair.</b> Pixel finds the cause in the log and offers a button to fix it.</td>
-<td width="50%"><img src="docs/images/en/friend.webp" alt="Window for inviting a friend to a world"><br><b>Playing with a friend.</b> Send a link, and your friend is in your world. You do not need a server.</td>
+<td width="50%"><img src="docs/images/en/backups.webp" alt="World copies in the launcher"><br><b>World copies.</b> They go to your cloud, your server or another drive. If something breaks, you get the world back.</td>
 </tr>
 </table>
 
@@ -104,6 +123,7 @@ The cosmetics mod has its own repository: [BM Cosmetics](https://github.com/Blac
 ## Read more
 
 - [Features](docs/en/features.md)
+- [Playing with friends](docs/en/friends.md)
 - [For parents](docs/en/kids.md)
 - [Privacy and security](docs/en/privacy.md)
 - [Where files come from](docs/en/files.md)

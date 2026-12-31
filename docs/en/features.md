@@ -56,7 +56,7 @@ Banners and shields, coloured text, recipes, enchanted gear, a totem, paintings,
 
 Open your world to LAN, and the launcher copies a link for your friend. It sets up the same instance on their side. You let each guest in yourself. No separate server is needed: the world runs on your computer while the game and the launcher are open.
 
-You can call friends right from the launcher. The microphone is off at first. There is no text chat.
+You can call friends right from the launcher. The microphone is off at first. There is no text chat. You do not need Radmin VPN or Hamachi. [All about playing with friends, step by step](friends.md).
 
 The connection is direct by default, so you can both find out each other's IP address. You can hide the addresses, but the game will be slower. [More about this](privacy.md#friends-and-playing-by-link).
 
