@@ -33,6 +33,7 @@
 
 <style>
 	.check {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: 9px;
