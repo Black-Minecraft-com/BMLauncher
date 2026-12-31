@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hiddenAccounts } from '../accounts/hiddenAccounts.svelte.ts';
 	import LogPixel from '#lib/ui/logs/LogPixel.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { AppWindow, ChevronDown, ChevronUp, Copy, Eraser, FolderOpen, Search, Share2 } from '@lucide/svelte';
@@ -233,7 +234,7 @@
 
 	async function copyShown() {
 		try {
-			await navigator.clipboard.writeText(doc.shownText(picked));
+			await navigator.clipboard.writeText(hiddenAccounts.clean(doc.shownText(picked)));
 			copied = true;
 			setTimeout(() => (copied = false), 1600);
 		} catch (e) {

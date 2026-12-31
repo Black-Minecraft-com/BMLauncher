@@ -8,6 +8,7 @@
 	import SkinStage from '../SkinStage.svelte';
 	import { skinUi } from '../skinUi.svelte.ts';
 	import CapeNotice from './CapeNotice.svelte';
+	import { hiddenAccounts } from '#lib/ui/accounts/hiddenAccounts.svelte.ts';
 	import type { SkinsPage } from './skinsPage.svelte.ts';
 	import StageActions from './StageActions.svelte';
 	import TrialNotice from './TrialNotice.svelte';
@@ -24,7 +25,7 @@
 		<h1 class="stage__title">{t('skins.title')}</h1>
 		{#if tab === 'cosmetics'}<SurpriseButton />{/if}
 	</div>
-	<div class="stage__name" class:nick={!!(page.shelf.profile?.name ?? page.shelf.account?.name)}>{page.shelf.displayName}</div>
+	<div class="stage__name" class:nick={!!(page.shelf.profile?.name ?? page.shelf.account?.name)}>{hiddenAccounts.shown(page.shelf.displayName)}</div>
 	{#if tab === 'cosmetics' && wardrobe.worn.length}
 		<p class="stage__worn" transition:fly={{ y: -4, duration: 160 }}>{wardrobe.worn.map(itemName).join(' · ')}</p>
 	{/if}

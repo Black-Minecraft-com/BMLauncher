@@ -44,6 +44,7 @@ export type HomePersistDto = {
 	launchAfterInstall?: boolean;
 	deleteWait?: boolean;
 	streamerMode?: boolean;
+	hiddenAccounts?: string[];
 	hideBmBadge?: boolean;
 	proxy?: ProxyPrefsDto;
 	userAgent?: string | null;

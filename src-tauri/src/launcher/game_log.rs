@@ -474,7 +474,7 @@ pub fn anonymize(text: &str) -> String {
     crate::launcher::log_mask::mask(&out)
 }
 
-fn replace_ignore_ascii_case(hay: &str, needle: &str, with: &str) -> String {
+pub(crate) fn replace_ignore_ascii_case(hay: &str, needle: &str, with: &str) -> String {
     let lower = hay.to_ascii_lowercase();
     let n = needle.to_ascii_lowercase();
     let mut out = String::with_capacity(hay.len());
@@ -519,7 +519,7 @@ pub async fn upload(service: &str, text: &str) -> Result<String, String> {
     if text.trim().is_empty() {
         return Err("Лог пустой — отправлять нечего".into());
     }
-    let body = anonymize(text);
+    let body = crate::launcher::hidden_accounts::mask(anonymize(text));
     let c = client()?;
     match service {
         "mclogs" => {

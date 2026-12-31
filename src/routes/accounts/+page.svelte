@@ -38,7 +38,7 @@
 	<div class="frame">
 		<div class="frame__glow" aria-hidden="true"></div>
 		<div class="card">
-			<AccountList {rows} onpick={(row) => store.pick(row)} onremove={(row) => (removing = row)} onabout={() => (aboutOpen = true)} />
+			<AccountList {rows} onpick={(row) => store.pick(row)} onremove={(row) => (removing = row)} onhide={(row, on) => void store.hide(row, on)} onabout={() => (aboutOpen = true)} />
 
 			<section class="main">
 				<VaultNotice />

@@ -2,6 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { ArrowDown } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { hiddenAccounts } from '../accounts/hiddenAccounts.svelte.ts';
 	import { isShown, pieces, type LevelGroup, type LogDoc } from './logDoc';
 
 	const ROW = 19;
@@ -161,7 +162,7 @@
 				<div class="row lvl{r.level}" class:row--hit={r.k === hitRow}>
 					<span class="row__no">{r.i + 1}</span>
 					<span class="row__text"
-						>{#each pieces(doc.lines[r.i], needle, nickNeedle) as p, j (j)}{#if p.mark === 'nick'}<span class="nick">{p.text}</span
+						>{#each pieces(hiddenAccounts.clean(doc.lines[r.i]), needle, nickNeedle) as p, j (j)}{#if p.mark === 'nick'}<span class="nick">{p.text}</span
 								>{:else if p.mark === 'hit'}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span
 					>
 				</div>

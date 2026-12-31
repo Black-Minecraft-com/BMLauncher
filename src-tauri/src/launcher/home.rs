@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
+use crate::launcher::hidden_accounts;
 use crate::launcher::haul::gate;
 use crate::launcher::nick_gen;
 use crate::launcher::paths;
@@ -89,6 +90,8 @@ pub struct HomePersist {
     #[serde(default)]
     pub streamer_mode: bool,
     #[serde(default)]
+    pub hidden_accounts: Vec<String>,
+    #[serde(default)]
     pub hide_bm_badge: bool,
     #[serde(default)]
     pub proxy: crate::launcher::net::ProxyPrefs,
@@ -152,6 +155,7 @@ impl Default for HomePersist {
             launch_after_install: true,
             delete_wait: true,
             streamer_mode: false,
+            hidden_accounts: Vec::new(),
             hide_bm_badge: false,
             proxy: crate::launcher::net::ProxyPrefs::default(),
             user_agent: None,
@@ -329,6 +333,10 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         .get("streamerMode")
         .map(|s| s.trim().eq_ignore_ascii_case("true"))
         .unwrap_or(false);
+    let hidden_accounts = map
+        .get("hiddenAccounts")
+        .map(|s| s.split(',').map(str::trim).filter(|k| hidden_accounts::known_key(k)).map(str::to_string).collect())
+        .unwrap_or_default();
     let hide_bm_badge = map
         .get("hideBmBadge")
         .map(|s| s.trim().eq_ignore_ascii_case("true"))
@@ -385,6 +393,7 @@ fn persist_from_map(map: HashMap<String, String>) -> HomePersist {
         launch_after_install,
         delete_wait,
         streamer_mode,
+        hidden_accounts,
         hide_bm_badge,
         proxy,
         user_agent,
@@ -501,6 +510,9 @@ fn persist_to_properties_lines(h: &HomePersist) -> Vec<String> {
     }
     if h.streamer_mode {
         lines.push("streamerMode=true".into());
+    }
+    if !h.hidden_accounts.is_empty() {
+        lines.push(format!("hiddenAccounts={}", h.hidden_accounts.join(",")));
     }
     if h.hide_bm_badge {
         lines.push("hideBmBadge=true".into());
@@ -654,6 +666,7 @@ pub fn save_home_keeping_storage(state: &HomePersist) -> Result<(), String> {
     let disk = load_home()?;
     s.minecraft_directory = disk.minecraft_directory.clone();
     s.streamer_mode = disk.streamer_mode;
+    s.hidden_accounts = disk.hidden_accounts.clone();
     keep_answers(&mut s, &disk);
     save_home(&s)
 }
@@ -673,6 +686,15 @@ pub fn remember_closing(tray: bool) -> Result<(), String> {
     let mut h = load_home()?;
     h.close_to_tray = tray;
     h.close_chosen = true;
+    save_home(&h)
+}
+
+pub fn set_account_hidden(key: &str, on: bool) -> Result<(), String> {
+    let mut h = load_home()?;
+    h.hidden_accounts.retain(|k| k != key);
+    if on {
+        h.hidden_accounts.push(key.to_string());
+    }
     save_home(&h)
 }
 
@@ -766,6 +788,14 @@ mod tests {
         changed.close_to_tray = false;
         keep_answers(&mut changed, &disk);
         assert!(!changed.close_to_tray);
+    }
+
+    #[test]
+    fn hidden_accounts_survive_a_restart() {
+        let mut home = persist_from_map(HashMap::new());
+        assert!(home.hidden_accounts.is_empty());
+        home.hidden_accounts = vec!["nick:Cool_Cat".into(), "acc:0f-aa".into()];
+        assert_eq!(reload(&home).hidden_accounts, home.hidden_accounts);
     }
 
     #[test]

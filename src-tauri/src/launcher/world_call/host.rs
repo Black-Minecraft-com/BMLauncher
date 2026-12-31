@@ -59,6 +59,7 @@ pub enum Place {
 #[serde(rename_all = "camelCase")]
 pub struct GuestView {
     pub id: String,
+    pub friend: Option<String>,
     pub nick: String,
     pub place: Place,
     pub line: Option<wire::Line>,
@@ -95,6 +96,7 @@ struct Inner {
     admitted: HashSet<EndpointId>,
     trusted: HashSet<EndpointId>,
     passes: HashMap<EndpointId, String>,
+    friends: HashMap<EndpointId, String>,
     shown_out: HashSet<String>,
     shelf: Option<PathBuf>,
     guests: HashMap<EndpointId, Guest>,
@@ -178,6 +180,7 @@ impl Host {
                 admitted: HashSet::new(),
                 trusted: HashSet::new(),
                 passes: HashMap::new(),
+                friends: HashMap::new(),
                 shown_out: HashSet::new(),
                 shelf: None,
                 guests: HashMap::new(),
@@ -262,7 +265,7 @@ impl Host {
         let mut guests: Vec<(u64, GuestView)> = inner
             .guests
             .iter()
-            .map(|(id, g)| (g.visit, GuestView { id: id.to_string(), nick: g.nick.clone(), place: g.place, line: wire::line_now(&g.connection).filter(|_| g.place == Place::Here) }))
+            .map(|(id, g)| (g.visit, GuestView { id: id.to_string(), friend: inner.friends.get(id).cloned(), nick: g.nick.clone(), place: g.place, line: wire::line_now(&g.connection).filter(|_| g.place == Place::Here) }))
             .collect();
         guests.sort_by_key(|(visit, _)| *visit);
         HostView {
@@ -310,13 +313,16 @@ impl Host {
         self.lock().shelf = Some(mods);
     }
 
-    pub fn trust(&self, door: &str, guest: &str) -> bool {
+    pub fn trust(&self, door: &str, guest: &str, friend: &str) -> bool {
         let mine = self.endpoint.id().to_string() == door || self.direct.get().is_some_and(|d| d.id().to_string() == door);
         let mut inner = self.lock();
         let known = inner.admitted.iter().find(|id| id.to_string() == guest).copied();
         match known.filter(|_| mine && !self.is_stopped()) {
             Some(id) => {
                 inner.trusted.insert(id);
+                inner.friends.insert(id, friend.into());
+                drop(inner);
+                self.tell();
                 true
             }
             None => false,
@@ -339,10 +345,12 @@ impl Host {
         }
         inner.passes.retain(|id, of| of != friend || *id == guest);
         inner.passes.insert(guest, friend.into());
+        inner.friends.insert(guest, friend.into());
     }
 
     pub fn forget(&self, friend: &str) {
         let mut inner = self.lock();
+        inner.friends.retain(|_, of| of != friend);
         let gone: Vec<EndpointId> = inner.passes.iter().filter(|(_, of)| *of == friend).map(|(id, _)| *id).collect();
         let home = inner.admitted.iter().chain(&inner.trusted).find(|id| id.to_string() == friend).copied();
         for id in gone.into_iter().chain(home) {

@@ -10,7 +10,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::launcher::deep_link;
 use crate::launcher::kid_guard::{self, KidRules};
-use crate::launcher::{launcher_log, paths, WindowKeeper};
+use crate::launcher::{farewell, launcher_log, paths, WindowKeeper};
 
 const APP_ICO: &[u8] = include_bytes!("../../icons/icon.ico");
 const DRAGON_ICO: &[u8] = include_bytes!("../../icons/dragon/icon.ico");
@@ -84,16 +84,20 @@ pub fn parse_launch_args(args: &[String]) -> Option<LaunchRequest> {
 pub fn remember_from_process_args() {
     let args: Vec<String> = std::env::args().collect();
     if let Some(url) = deep_link::url_from_args(&args) {
-        if hand_off(None, Some(&url)) {
+        if hand_off(&Handoff::link(&url)) {
             std::process::exit(0);
         }
         deep_link::remember(&url);
         return;
     }
     let Some(req) = parse_launch_args(&args) else {
+        if !cfg!(debug_assertions) && args.len() < 2 && hand_off(&Handoff::show()) {
+            launcher_log::append_line("Запуск: лаунчер уже открыт, показываю его окно");
+            std::process::exit(0);
+        }
         return;
     };
-    if hand_off(Some(&req), None) {
+    if hand_off(&Handoff::game(&req)) {
         std::process::exit(0);
     }
     launcher_log::append_line(&format!("Ярлык: запущен с параметрами, сборка {}", req.row_id));
@@ -115,15 +119,32 @@ struct Listener {
     token: String,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 struct Handoff {
     token: String,
     #[serde(default)]
     request: Option<LaunchRequest>,
     #[serde(default)]
     deep_link: Option<String>,
+    #[serde(default)]
+    show: bool,
 }
 
+impl Handoff {
+    fn link(url: &str) -> Self {
+        Self { deep_link: Some(url.to_string()), ..Self::default() }
+    }
+
+    fn game(request: &LaunchRequest) -> Self {
+        Self { request: Some(request.clone()), ..Self::default() }
+    }
+
+    fn show() -> Self {
+        Self { show: true, ..Self::default() }
+    }
+}
+
+const ALIVE: Duration = Duration::from_secs(2);
 const LISTENER_FILE: &str = "shortcut-listener.json";
 
 fn listener_file() -> Result<PathBuf, String> {
@@ -136,7 +157,7 @@ fn drop_old_listener_file() {
     }
 }
 
-fn hand_off(request: Option<&LaunchRequest>, deep_link: Option<&str>) -> bool {
+fn hand_off(what: &Handoff) -> bool {
     let Ok(raw) = listener_file().and_then(|p| std::fs::read_to_string(p).map_err(|e| e.to_string())) else {
         return false;
     };
@@ -150,8 +171,9 @@ fn hand_off(request: Option<&LaunchRequest>, deep_link: Option<&str>) -> bool {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
     let msg = Handoff {
         token: listener.token,
-        request: request.cloned(),
-        deep_link: deep_link.map(str::to_string),
+        request: what.request.clone(),
+        deep_link: what.deep_link.clone(),
+        show: what.show,
     };
     let Ok(line) = serde_json::to_string(&msg) else {
         return false;
@@ -191,6 +213,19 @@ pub fn start_listener(app: AppHandle) {
     });
 }
 
+fn answers(app: &AppHandle) -> bool {
+    let (told, heard) = std::sync::mpsc::channel();
+    let asked = app.run_on_main_thread(move || {
+        let _ = told.send(());
+    });
+    if asked.is_err() || heard.recv_timeout(ALIVE).is_err() {
+        launcher_log::append_line("Запуск: просили показать окно, но лаунчер занят — пусть откроется новый");
+        return false;
+    }
+    WindowKeeper::reveal(app);
+    true
+}
+
 fn accept(app: &AppHandle, stream: TcpStream, token: &str) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
     let mut line = String::new();
@@ -210,6 +245,12 @@ fn accept(app: &AppHandle, stream: TcpStream, token: &str) {
         let _ = (&stream).write_all(b"ok\n");
         WindowKeeper::reveal(app);
         let _ = app.emit(deep_link::EVENT, ());
+        return;
+    }
+    if msg.show {
+        if !cfg!(debug_assertions) && !farewell::leaving() && answers(app) {
+            let _ = (&stream).write_all(b"ok\n");
+        }
         return;
     }
     let Some(req) = msg.request else {
@@ -646,6 +687,14 @@ mod tests {
         assert_eq!(req.row_id, "1.21.1");
         assert_eq!(req.account.as_deref(), Some("nick:Teal_Otter"));
         assert_eq!(req.server.as_deref(), Some("mc.example.net"));
+    }
+
+    #[test]
+    fn an_older_launcher_ignores_a_plain_start() {
+        let sent = serde_json::to_value(Handoff::show()).unwrap();
+        assert!(sent["request"].is_null() && sent["deep_link"].is_null());
+        let old: Handoff = serde_json::from_str("{\"token\":\"t\",\"deep_link\":\"bmlauncher://x\"}").unwrap();
+        assert!(!old.show && old.deep_link.is_some());
     }
 
     #[test]

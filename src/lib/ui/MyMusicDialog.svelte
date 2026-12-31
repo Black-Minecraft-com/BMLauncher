@@ -28,7 +28,7 @@
 		}
 	}
 
-	const titleOf = (piece: Piece) => (piece.liked ? t('music.live.name', { no: piece.liked.no }) : piece.title);
+	const titleOf = (piece: Piece) => (!piece.liked ? piece.title : piece.liked.no ? t('music.live.name', { no: piece.liked.no }) : t(`music.tune.${piece.liked.tune.id}`));
 
 	function remove(piece: Piece) {
 		void guarded(async () => {

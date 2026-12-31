@@ -7,12 +7,15 @@ use tauri::AppHandle;
 
 use super::commands;
 use super::lan::Watcher;
+use super::panel;
 use crate::launcher::install_control;
 use crate::launcher::instances;
 use crate::launcher::launcher_log;
+use crate::launcher::sandbox;
 use crate::launcher::world_cloud;
 
 const REST: Duration = Duration::from_secs(1);
+const NEAR_EVERY: Duration = Duration::from_secs(3);
 const LISTEN: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -53,6 +56,7 @@ pub async fn world_call_auto(app: AppHandle, on: bool, texts: Texts) {
     *hold(&SETTINGS) = Some(Settings { on, texts });
     if !STARTED.swap(true, Ordering::SeqCst) {
         tokio::spawn(watch(app));
+        tokio::spawn(greet());
     }
 }
 
@@ -80,6 +84,23 @@ async fn heard_world() -> Option<u16> {
         }
     };
     tokio::time::timeout(LISTEN, listen).await.ok()
+}
+
+fn greet_games() {
+    for (row_id, dir) in install_control::running_places() {
+        if commands::can_host(&row_id) && !sandbox::wanted(&row_id) {
+            let _ = panel::say_near(&dir);
+        }
+    }
+}
+
+async fn greet() {
+    loop {
+        tokio::time::sleep(NEAR_EVERY).await;
+        if install_control::game_running() && is_on() && commands::allowed().is_ok() {
+            let _ = tokio::task::spawn_blocking(greet_games).await;
+        }
+    }
 }
 
 async fn watch(app: AppHandle) {

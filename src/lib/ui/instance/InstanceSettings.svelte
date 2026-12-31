@@ -176,16 +176,19 @@
 			label: t('instance.settings.accountCurrent'),
 			note: library.account ? t('shortcut.accountCurrentNote', { name: nickTag(library.account.name) }) : ''
 		},
-		...library.accounts.map((a) => ({ value: `ms:${a.uuid}`, label: nickTag(a.name), note: a.kind === 'ely' ? 'Ely.by' : t('servers.licensed') })),
-		...library.offlineNicks().map((n) => ({ value: `nick:${n}`, label: nickTag(n), note: t('servers.offline') }))
+		...library.people().map((a) => ({
+			value: a.uuid ? `ms:${a.uuid}` : `nick:${a.name}`,
+			label: nickTag(a.name),
+			note: a.kind === 'offline' ? t('servers.offline') : a.kind === 'ely' ? 'Ely.by' : t('servers.licensed')
+		}))
 	]);
 
 	const javaPath = $derived(prefs?.javaPath ?? (prefs?.javaAuto ? AUTO : ''));
 	const javaOptions = $derived([
-		{ value: '', label: t('settings.java.inherit'), note: home?.useCustomJava && home.customJavaExecutable ? home.customJavaExecutable : t('instance.settings.javaAuto') },
+		{ value: '', label: t('settings.java.inherit'), ...(home?.useCustomJava && home.customJavaExecutable ? { path: home.customJavaExecutable } : { note: t('instance.settings.javaAuto') }) },
 		{ value: AUTO, label: t('instance.settings.javaAuto'), note: t('instance.settings.javaAutoNote') },
 		...javas.map((j) => ({ value: j.javaExecutable, label: `Java ${j.major}`, note: j.version ?? j.vendor })),
-		...(javaPath && javaPath !== AUTO && !javas.some((j) => j.javaExecutable === javaPath) ? [{ value: javaPath, label: javaPath }] : []),
+		...(javaPath && javaPath !== AUTO && !javas.some((j) => j.javaExecutable === javaPath) ? [{ value: javaPath, label: t('settings.java.custom'), path: javaPath }] : []),
 		{ value: OTHER, label: t('instance.settings.javaOther') }
 	]);
 

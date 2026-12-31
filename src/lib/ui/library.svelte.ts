@@ -3,8 +3,12 @@ import type { HomePersistDto } from '#lib/packages/home/index.ts';
 import { InstancesFacade, type InstanceCategoryDto, type InstanceListRowDto } from '#lib/packages/instances/index.ts';
 import { applyStreamer } from './streamer.svelte';
 import { activeAccount, listMicrosoftAccounts, OFFLINE_ALLOWED, type ActiveAccount, type MicrosoftAccount } from './account';
+import { inMyOrder } from './accounts/accountOrder.svelte.ts';
+import { hiddenAccounts } from './accounts/hiddenAccounts.svelte.ts';
 
 export const PERSIST_EVENT = 'blau-home-persist-updated';
+
+export type AccountChoice = { key: string; name: string; kind: 'microsoft' | 'ely' | 'offline'; uuid?: string };
 
 class Library {
 	rows = $state<InstanceListRowDto[]>([]);
@@ -49,6 +53,7 @@ class Library {
 		if (home) {
 			this.home = home;
 			applyStreamer(!!home.streamerMode);
+			hiddenAccounts.sync(home.hiddenAccounts ?? [], accounts);
 		}
 		this.accounts = accounts;
 		this.ready = true;
@@ -63,6 +68,13 @@ class Library {
 		this.home = next;
 		await invoke('home_save', { state: next }).catch(() => {});
 		window.dispatchEvent(new Event(PERSIST_EVENT));
+	}
+
+	people(): AccountChoice[] {
+		return inMyOrder<AccountChoice>([
+			...this.accounts.map((a) => ({ key: `acc:${a.uuid}`, name: a.name, kind: a.kind, uuid: a.uuid })),
+			...this.offlineNicks().map((nick) => ({ key: `nick:${nick}`, name: nick, kind: 'offline' as const }))
+		]);
 	}
 
 	offlineNicks(): string[] {

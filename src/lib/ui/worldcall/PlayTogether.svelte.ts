@@ -5,6 +5,7 @@ import { displayName, splitVersionId } from '../home/describe.ts';
 import { library } from '../library.svelte.ts';
 import { shortcutLauncher } from '../shortcut/shortcutLaunch.svelte.ts';
 import { addressBook, type Person } from './AddressBook.svelte.ts';
+import { friendsInside } from './guestFriend.ts';
 import { worldHosting } from './worldCall.svelte.ts';
 
 class PlayTogether {
@@ -21,7 +22,12 @@ class PlayTogether {
 	}
 
 	get called() {
-		return this.results.filter((one) => one.message === 'friends.sent').map((one) => one.name).join(', ');
+		return this.results.some((one) => one.message === 'friends.sent');
+	}
+
+	get coming() {
+		const inside = friendsInside(worldHosting.view?.guests ?? [], addressBook.contacts);
+		return this.results.filter((one) => one.message === 'friends.sent' && !inside.has(one.id)).map((one) => one.name).join(', ');
 	}
 
 	get missed() {

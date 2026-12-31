@@ -20,9 +20,9 @@ export class JavaDefault {
 	}
 
 	get options() {
-		const choices = this.installations.map(item => ({ value: item.path, label: item.label, note: item.path }));
+		const choices = this.installations.map(item => ({ value: item.path, label: item.label, path: item.path }));
 		if (this.path && !choices.some(item => item.value === this.path)) {
-			choices.push({ value: this.path, label: t('settings.java.custom'), note: this.path });
+			choices.push({ value: this.path, label: t('settings.java.custom'), path: this.path });
 		}
 		return [
 			{ value: '', label: t('instance.settings.javaAuto'), note: t('instance.settings.javaAutoNote') },
@@ -37,8 +37,8 @@ export class JavaDefault {
 
 	optionsFor(major: number) {
 		const path = this.pathFor(major);
-		const choices = this.installations.filter(item => item.major === major).map(item => ({ value: item.path, label: item.label, note: item.path }));
-		if (path && !choices.some(item => item.value === path)) choices.push({ value: path, label: t('settings.java.custom'), note: path });
+		const choices = this.installations.filter(item => item.major === major).map(item => ({ value: item.path, label: item.label, path: item.path }));
+		if (path && !choices.some(item => item.value === path)) choices.push({ value: path, label: t('settings.java.custom'), path });
 		return [
 			{ value: '', label: t('settings.java.byMajorNone') },
 			...choices,

@@ -1,3 +1,4 @@
+import { hiddenAccounts } from './accounts/hiddenAccounts.svelte.ts';
 import { logUi } from './uiLog';
 
 const KEY = 'streamer-mode';
@@ -49,7 +50,7 @@ export function nickParts(text: string): NickPart[] {
 	let last = 0;
 	for (const m of text.matchAll(TAGGED)) {
 		if (m.index > last) parts.push({ text: text.slice(last, m.index), nick: false });
-		parts.push({ text: m[1], nick: true });
+		parts.push({ text: hiddenAccounts.shown(m[1]), nick: true });
 		last = m.index + m[0].length;
 	}
 	if (last < text.length) parts.push({ text: text.slice(last), nick: false });
@@ -57,5 +58,5 @@ export function nickParts(text: string): NickPart[] {
 }
 
 export function plainNicks(text: string): string {
-	return text.replace(TAGGED, '$1');
+	return text.replace(TAGGED, (_, name: string) => hiddenAccounts.shown(name));
 }

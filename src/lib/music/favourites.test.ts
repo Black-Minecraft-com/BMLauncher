@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compose } from './compose.ts';
-import { MOST_FAVOURITES, MOST_PAST, Past, readFavourites, readTune, sameTune, withTune, type Favourite } from './favourites.ts';
+import { MOST_FAVOURITES, MOST_PAST, Past, readFavourites, readReady, readTune, readyTunes, sameTune, withTune, type Favourite } from './favourites.ts';
 
 test('любая сочинённая мелодия сохраняется и читается без потерь', () => {
 	for (let seed = 0; seed < 3000; seed++) {
@@ -51,6 +51,15 @@ test('испорченная запись не ломает остальные',
 	const broken = { ...good, no: 2, tune: { ...good.tune, a: { chords: [1], lead: [] } } };
 	assert.deepEqual(readFavourites(JSON.stringify([null, broken, good, 'x', good])), [good]);
 	for (const text of [null, '', '{', '{}', '5']) assert.deepEqual(readFavourites(text), []);
+});
+
+test('готовые мелодии тоже бывают любимыми, а незнакомые записи не мешают', () => {
+	assert.deepEqual(readReady('["cart","live","nope",5,"cart"]'), ['cart']);
+	for (const text of [null, '', '{', '{}', '5']) assert.deepEqual(readReady(text), []);
+	const [cart, ...rest] = readyTunes(['cart']);
+	assert.equal(cart.tune.id, 'cart');
+	assert.equal(cart.id, 'tune-cart');
+	assert.equal(rest.length, 0);
 });
 
 test('назад помнит последние мелодии и не растёт без конца', () => {

@@ -4,6 +4,8 @@ import { navigateApp } from '#lib/navigateApp.ts';
 import { createHomeScreen, type HomePersistDto } from '#lib/packages/home/index.ts';
 import { listMicrosoftAccounts, OFFLINE_ALLOWED, type MicrosoftAccount } from '../account.ts';
 import { errorText, rawError } from '../home/describe.ts';
+import { hiddenAccounts } from './hiddenAccounts.svelte.ts';
+import { inMyOrder } from './accountOrder.svelte.ts';
 import { PERSIST_EVENT } from '../library.svelte.ts';
 
 export type AccountRow = { key: string; name: string; kind: 'microsoft' | 'ely' | 'offline'; uuid?: string; active: boolean };
@@ -25,7 +27,7 @@ export class AccountsStore {
 		if (OFFLINE_ALLOWED && home) {
 			for (const nick of home.nicks) list.push({ key: `nick:${nick}`, name: nick, kind: 'offline', active: !selected && home.selectedNick === nick });
 		}
-		return list;
+		return inMyOrder(list);
 	});
 
 	pick(row: AccountRow) {
@@ -33,7 +35,18 @@ export class AccountsStore {
 		else if (row.uuid) void this.save({ selectedAccount: row.uuid });
 	}
 
-	remove(row: AccountRow) {
+	async hide(row: AccountRow, on: boolean) {
+		this.error = null;
+		try {
+			await hiddenAccounts.set(row, on);
+			window.dispatchEvent(new Event(PERSIST_EVENT));
+		} catch (e) {
+			this.error = errorText(e);
+		}
+	}
+
+	async remove(row: AccountRow) {
+		if (hiddenAccounts.has(row.key)) await this.hide(row, false);
 		if (row.kind === 'offline') this.#removeNick(row.name);
 		else if (row.uuid) void this.#removeAccount(row.uuid);
 	}

@@ -29,6 +29,15 @@ class FriendProfiles {
 		this.loaded = true;
 	}
 
+	get quiet(): boolean {
+		return this.mine.presence === 'quiet';
+	}
+
+	async hush(on: boolean) {
+		await this.load();
+		await this.save({ ...this.mine, presence: on ? 'quiet' : 'online' });
+	}
+
 	async read(id: string) {
 		const version = this.peers[id]?.version ?? '';
 		try {

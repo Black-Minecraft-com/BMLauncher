@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t as tr } from '#lib/i18n/index.svelte.ts';
 	import { ArrowLeft } from '@lucide/svelte';
+	import { catalogSource, setCatalogSource } from '../catalogSource.svelte.ts';
 	import SourceSwitch from '../SourceSwitch.svelte';
 	import type { ProjectType } from '../types.ts';
 	import { CATALOG_TABS } from './tabs.ts';
@@ -15,7 +16,10 @@
 
 <header class="head">
 	{#if pinned}
-		<button type="button" class="back" onclick={() => onclose?.(type)}><ArrowLeft size={15} /> {tr('content.backToCollection')}</button>
+		<div class="way">
+			<button type="button" class="back" onclick={() => onclose?.(type)}><ArrowLeft size={15} /> {tr('content.backToCollection')}</button>
+			<SourceSwitch value={catalogSource.value} onpick={setCatalogSource} />
+		</div>
 	{:else}
 		<SourceSwitch value={screen.search.source} onpick={(next) => screen.pickSource(next)} />
 	{/if}
@@ -32,6 +36,13 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 14px;
+	}
+
+	.way {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
 	}
 
 	.back {

@@ -269,6 +269,7 @@
 	.scroll > div + div,
 	.scroll :global(.settings-group + .settings-group),
 	.scroll :global(.settings-group + .group),
+	.scroll :global(.settings-group + div:has(> .settings-group)),
 	.scroll :global(.group + .settings-group),
 	.scroll :global(.panic + .settings-group),
 	.scroll :global(.group + .group) {

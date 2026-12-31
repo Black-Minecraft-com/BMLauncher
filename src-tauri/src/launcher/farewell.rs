@@ -12,6 +12,14 @@ pub fn restarting() {
     RESTARTING.store(true, Ordering::SeqCst);
 }
 
+pub fn staying() {
+    RESTARTING.store(false, Ordering::SeqCst);
+}
+
+pub fn leaving() -> bool {
+    RESTARTING.load(Ordering::SeqCst) || HURRIED.load(Ordering::SeqCst)
+}
+
 fn ends_for_good() -> bool {
     !RESTARTING.load(Ordering::SeqCst)
 }

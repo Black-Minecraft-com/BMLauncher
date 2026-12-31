@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hiddenAccounts } from '#lib/ui/accounts/hiddenAccounts.svelte.ts';
 	import { hint } from '#lib/packages/hint/index.ts';
 	import type { InstanceListRowDto } from '#lib/packages/instances/index.ts';
 
@@ -88,7 +89,7 @@
 		<p class="inst-card__meta">
 			{row.kind === 'primary' ? 'Основная' : 'Копия'}
 			{#if row.nick}
-				<span class="inst-card__nick"> · <span class="nick">{row.nick}</span></span>
+				<span class="inst-card__nick"> · <span class="nick">{hiddenAccounts.shown(row.nick)}</span></span>
 			{/if}
 		</p>
 	</div>

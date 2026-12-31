@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { hiddenAccounts } from '../accounts/hiddenAccounts.svelte.ts';
 	import BackLink from './BackLink.svelte';
 	import { onMount } from 'svelte';
-	import { Check, Copy, KeyRound, UserPlus, X } from '@lucide/svelte';
+	import { Bell, BellOff, Check, Copy, KeyRound, UserPlus, X } from '@lucide/svelte';
 	import { voice } from './VoiceCall.svelte.ts';
 	import { tip } from '#lib/ui/tooltip.ts';
 	import { profiles } from './FriendProfiles.svelte.ts';
@@ -26,7 +27,10 @@
 	{#if !book.adding}
 		<div class="contact mine friend-color" data-tone={profiles.mine.theme}>
 			<button class="person" aria-label={t('profile.title')} onclick={edit}>
-				<Identity name={book.name || t('profile.title')} profile={profiles.mine} online={book.presence !== 'offline'} />
+				<Identity name={hiddenAccounts.shown(book.name) || t('profile.title')} profile={profiles.mine} online={book.presence !== 'offline'} />
+			</button>
+			<button class="plus" class:plus--on={profiles.quiet} aria-pressed={profiles.quiet} aria-label={t('profile.quiet')} use:tip={{ text: t('profile.quiet'), side: 'left' }} onclick={() => void profiles.hush(!profiles.quiet).catch(() => (book.message = 'friends.storage'))}>
+				{#if profiles.quiet}<BellOff size={17} />{:else}<Bell size={17} />{/if}
 			</button>
 		</div>
 	{/if}
@@ -57,7 +61,7 @@
 		{#if !book.name}
 			<p>{t('friends.nick')}</p>
 		{:else}
-			<p>{t('friends.as', { name: book.name })}</p>
+			<p>{t('friends.as', { name: hiddenAccounts.shown(book.name) })}</p>
 			<form class="row" onsubmit={(event) => { event.preventDefault(); if (book.input.trim()) void book.request(); }}>
 				<input aria-label={t('friends.code')} placeholder={t('friends.code')} bind:value={book.input} maxlength="160" autocomplete="off" spellcheck="false" disabled={!!book.busy} />
 				<button disabled={!!book.busy || !book.input.trim()}>{t('friends.send')}</button>
@@ -129,4 +133,5 @@
 	.request { background: var(--ui-accent-tint); border-radius: 12px; padding: 12px; }
 	p { margin: 7px 0; line-height: 1.4; }
 	img { display: block; margin: 8px auto; max-width: 100%; border-radius: 8px; }
+	.mine .plus--on { background: var(--ui-accent); color: var(--ui-on-accent); }
 </style>

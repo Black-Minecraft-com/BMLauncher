@@ -30,3 +30,14 @@ test('в каждом тёмном фоне карточка видна, а ме
 		assert.ok(contrast(of('text-muted'), of('surface')) >= 4.5, `${fur.id}: мелкие буквы не читаются`);
 	}
 });
+
+test('раздел настроек в обёртке не прилипает к предыдущему', () => {
+	const dialog = readFileSync(new URL('./SettingsDialog.svelte', import.meta.url), 'utf8');
+	assert.match(dialog, /\.settings-group \+ div:has\(> \.settings-group\)[^{}]*\{\s*margin-top: 26px;/);
+});
+
+test('длинный путь не вылезает за край подсказки', () => {
+	const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+	const start = css.indexOf('.ui-tip {');
+	assert.match(css.slice(start, css.indexOf('}', start)), /overflow-wrap: anywhere;/);
+});

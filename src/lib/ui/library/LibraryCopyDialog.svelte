@@ -8,6 +8,7 @@
 	import PixelSays from '#lib/ui/PixelSays.svelte';
 	import ProxyFix from '#lib/ui/ProxyFix.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import { hiddenAccounts } from '#lib/ui/accounts/hiddenAccounts.svelte.ts';
 	import { streamer } from '#lib/ui/streamer.svelte.ts';
 	import type { CopyMode, LibraryDialogs } from './LibraryDialogs.svelte.ts';
 
@@ -60,7 +61,7 @@
 		</label>
 		<label class="ui-label">
 			{t('instances.nick')}
-			<input class="ui-input" placeholder={(!streamer.on && homeNick) || t('instances.nickPlaceholder')} bind:value={form.nick} />
+			<input class="ui-input" placeholder={(!streamer.on && !hiddenAccounts.covers(homeNick) && homeNick) || t('instances.nickPlaceholder')} bind:value={form.nick} />
 		</label>
 		{#if dialogs.error}<div class="ui-error">{dialogs.error}<ProxyFix text={dialogs.error} /></div>{/if}
 		{#snippet actions()}

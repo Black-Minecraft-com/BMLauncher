@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::launcher::launcher_log;
+use crate::launcher::{launcher_log, window_front};
 
 pub const PREFIX: &str = "logs-";
 
@@ -51,9 +51,7 @@ pub fn open(app: &AppHandle, row_id: &str) -> Result<(), String> {
     }
     let label = label_for(row_id);
     if let Some(w) = app.get_webview_window(&label) {
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
+        window_front::bring(&w);
         return Ok(());
     }
     let url = format!("logwindow?row={}", encode(row_id));
@@ -80,6 +78,7 @@ pub fn open(app: &AppHandle, row_id: &str) -> Result<(), String> {
         })?;
     let _ = w.set_zoom(1.2);
     crate::launcher::hide_browser_keys(&w);
+    window_front::round_corners(&w);
     launcher_log::append_line(&format!("Окно логов: открыл для {row_id}"));
     Ok(())
 }

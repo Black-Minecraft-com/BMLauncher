@@ -5,10 +5,13 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import Checkbox from '../Checkbox.svelte';
 	import { addressBook as book } from './AddressBook.svelte.ts';
+	import { friendsInside } from './guestFriend.ts';
 	import { together } from './PlayTogether.svelte.ts';
+	import { worldHosting } from './worldCall.svelte.ts';
 
 	const picked = new SvelteSet<string>();
-	const free = $derived(book.contacts.filter((one) => book.online[one.id] && !together.friends.some((known) => known.id === one.id)));
+	const inside = $derived(friendsInside(worldHosting.view?.guests ?? [], book.contacts));
+	const free = $derived(book.contacts.filter((one) => book.online[one.id] && !inside.has(one.id) && !together.friends.some((known) => known.id === one.id)));
 	const chosen = $derived(free.filter((one) => picked.has(one.id)));
 
 	onMount(() => void book.check());

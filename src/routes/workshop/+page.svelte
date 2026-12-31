@@ -36,7 +36,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 		gap: 20px;
-		max-width: 1080px;
 	}
 
 	.tool {

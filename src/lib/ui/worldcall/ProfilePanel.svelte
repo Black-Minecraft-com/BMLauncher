@@ -2,6 +2,7 @@
 	import BackLink from './BackLink.svelte';
 	import { Camera, Check, X } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { hiddenAccounts } from '../accounts/hiddenAccounts.svelte.ts';
 	import { tip } from '../tooltip';
 	import { addressBook as book } from './AddressBook.svelte.ts';
 	import { modes, ProfileEditor } from './FriendProfiles.svelte.ts';
@@ -22,7 +23,7 @@
 		picker.value = '';
 	}} />
 	<div class="friend-color preview" data-tone={editor.draft.theme}>
-		<Identity name={book.name || t('profile.title')} profile={editor.draft} />
+		<Identity name={hiddenAccounts.shown(book.name) || t('profile.title')} profile={editor.draft} />
 		<button class="tool" aria-label={t('profile.photo')} use:tip={{ text: t('profile.photo'), side: 'top' }} disabled={editor.busy} onclick={() => picker.click()}><Camera size={17} /></button>
 		{#if editor.draft.avatar}
 			<button class="tool" aria-label={t('profile.clear')} use:tip={{ text: t('profile.clear'), side: 'top' }} onclick={() => editor.draft.avatar = ''}><X size={17} /></button>

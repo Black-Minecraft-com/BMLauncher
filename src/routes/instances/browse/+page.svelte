@@ -16,8 +16,6 @@
 	import { trouble } from '#lib/ui/trouble/trouble.svelte.ts';
 	import TroubleMark from '#lib/ui/trouble/TroubleMark.svelte';
 	import InstanceFiles from '#lib/ui/instance/InstanceFiles.svelte';
-	import SourceSwitch from '#lib/ui/catalog/SourceSwitch.svelte';
-	import { catalogSource, setCatalogSource } from '#lib/ui/catalog/catalogSource.svelte.ts';
 	import InstanceContent from '#lib/ui/instance/InstanceContent.svelte';
 	import type { ContentKind } from '#lib/ui/instance/contentUpdates.svelte.ts';
 	import { watchInstanceContent } from '#lib/ui/instance/packWatch.ts';
@@ -262,9 +260,6 @@
 						</h1>
 					{:else}
 						<h1 class="head__title">{label}</h1>
-					{/if}
-					{#if tab === 'content' && catalogKind}
-						<SourceSwitch value={catalogSource.value} onpick={setCatalogSource} />
 					{/if}
 				</div>
 				{#if row}

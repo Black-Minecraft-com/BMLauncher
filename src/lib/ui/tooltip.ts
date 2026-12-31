@@ -1,3 +1,4 @@
+import { pathPieces } from './pathPieces';
 import { nickParts } from './streamer.svelte';
 import { slap } from './tilt';
 
@@ -38,14 +39,18 @@ function place(tip: HTMLElement, anchor: HTMLElement, side: Side) {
 	tip.style.top = `${Math.round(top)}px`;
 }
 
+function breakable(text: string): Node[] {
+	return pathPieces(text).flatMap((piece, i) => (i ? [document.createElement('wbr'), document.createTextNode(piece)] : [document.createTextNode(piece)]));
+}
+
 function fill(target: HTMLElement, text: string) {
 	target.replaceChildren(
-		...nickParts(text).map((p) => {
-			if (!p.nick) return document.createTextNode(p.text);
+		...nickParts(text).flatMap((p): Node[] => {
+			if (!p.nick) return breakable(p.text);
 			const span = document.createElement('span');
 			span.className = 'nick';
 			span.textContent = p.text;
-			return span;
+			return [span];
 		})
 	);
 }

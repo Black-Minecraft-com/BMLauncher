@@ -7,6 +7,7 @@ use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::launcher::hidden_accounts;
 use crate::launcher::discord::config;
 use crate::launcher::discord::server::Place;
 use crate::launcher::home::{self, HomePersist};
@@ -502,7 +503,14 @@ fn current_nick(home: &HomePersist) -> Option<String> {
     non_empty(home.selected_nick.as_deref()).map(str::to_string)
 }
 
+fn guarded(home: &HomePersist, snap: &Snapshot) -> HomePersist {
+    let playing = snap.session.as_ref().and_then(|s| non_empty(Some(&s.player)).map(str::to_string));
+    let secret = playing.or_else(|| current_nick(home)).is_some_and(|name| hidden_accounts::secret(home, &name));
+    HomePersist { streamer_mode: home.streamer_mode || secret, ..home.clone() }
+}
+
 fn build_activity(home: &HomePersist, snap: &Snapshot) -> Value {
+    let home = &guarded(home, snap);
     match &snap.session {
         Some(s) if s.hidden => Value::Null,
         Some(s) => {
@@ -682,6 +690,24 @@ mod discord_presence_tests {
         assert!(!v.to_string().contains("mc.example.org"));
         assert!(!v.to_string().contains("Alex"));
         assert!(!v.to_string().contains("Steve"));
+    }
+
+    #[test]
+    fn hidden_account_never_reaches_discord() {
+        let home = HomePersist {
+            selected_nick: Some("Steve".into()),
+            selected_version_id: Some("1.21".into()),
+            discord_show_server: true,
+            hidden_accounts: vec!["nick:Alex".into()],
+            ..HomePersist::default()
+        };
+        assert!(build_activity(&home, &snap(None)).to_string().contains("Steve"));
+        let mut g = game("1.21", "alex");
+        g.place = Some(Place::Named("mc.example.org".into()));
+        let v = build_activity(&home, &snap(Some(g))).to_string();
+        assert!(!v.contains("alex") && !v.contains("Steve") && !v.contains("mc.example.org"));
+        let home = HomePersist { hidden_accounts: vec!["nick:Steve".into()], ..home };
+        assert!(!build_activity(&home, &snap(None)).to_string().contains("Steve"));
     }
 
     fn wait_for(what: &str, ok: impl Fn(&Value) -> bool) -> Value {

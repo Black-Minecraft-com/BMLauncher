@@ -6,7 +6,7 @@
 	import { MOST_FAVOURITES } from '#lib/music/favourites.ts';
 	import { FASTEST, SLOWEST, USUAL } from '#lib/music/speed.ts';
 	import { mine } from '#lib/music/mine.svelte.ts';
-	import { music } from '#lib/music/music.svelte.ts';
+	import { music, type Shelf } from '#lib/music/music.svelte.ts';
 	import Segments from './Segments.svelte';
 	import Slider from './Slider.svelte';
 	import Switch from './Switch.svelte';
@@ -21,9 +21,9 @@
 	let left = $state(0);
 	let bottom = $state(0);
 
-	const tune = $derived(music.now?.live);
+	const tune = $derived(music.now?.made);
 	const liked = $derived(tune ? mine.liked(tune) : null);
-	const playing = $derived(liked ? t('music.live.name', { no: liked.no }) : music.now && (music.now.tune ? t(`music.tune.${music.now.tune}`) : music.now.title));
+	const playing = $derived(liked?.no ? t('music.live.name', { no: liked.no }) : music.now && (music.now.tune ? t(`music.tune.${music.now.tune}`) : music.now.title));
 	let full = $state(false);
 
 	function like() {
@@ -33,6 +33,7 @@
 		else full = !mine.like(tune);
 	}
 
+	const shelves = $derived<Shelf[]>(['ours', ...(mine.own.length ? ['mine' as const] : []), ...(mine.favourites.length ? ['liked' as const] : [])]);
 	const live = $derived(music.source === 'live');
 
 	function place() {
@@ -102,13 +103,10 @@
 				onchange={(v) => music.setSpeed(v)}
 			/>
 		{/if}
-		{#if mine.pieces.length}
-			<Segments
-				items={[{ id: 'ours', label: t('songs.ours') }, { id: 'mine', label: t('songs.mine') }]}
-				value={music.source === 'mine' ? 'mine' : 'ours'}
-				label={t('songs.which')}
-				onpick={(id) => music.choose(id === 'mine' ? 'mine' : 'ours')}
-			/>
+		{#if shelves.length > 1}
+			<div class="shelves">
+				<Segments items={shelves.map((id) => ({ id, label: t(`songs.${id}`) }))} value={music.shelf} label={t('songs.which')} onpick={(id) => music.choose(id)} />
+			</div>
 		{/if}
 		{#if music.playing && playing}<div class="now">{t('settings.music.now', { name: playing })}</div>{/if}
 		{#if !music.trying}
@@ -135,7 +133,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		width: 248px;
+		width: 272px;
 		padding: 14px;
 		border-radius: var(--ui-radius-lg);
 		background: var(--ui-surface);
@@ -151,6 +149,17 @@
 
 	.line b {
 		color: var(--ui-text-strong);
+	}
+
+	.shelves :global(.segments) {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.shelves :global(.segment) {
+		flex: 1 1 auto;
+		justify-content: center;
+		padding: 6px 8px;
 	}
 
 	.keys {

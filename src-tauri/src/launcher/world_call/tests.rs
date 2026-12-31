@@ -13,6 +13,7 @@ use super::link::{self, Way};
 use super::gifts::{Basket, Gift};
 use super::pack_settings;
 use super::recipe::{Recipe, RecipeMod};
+use super::refresh::{origin_of, Changes, Plan};
 use super::wire;
 
 fn recipe() -> Recipe {
@@ -25,6 +26,7 @@ fn recipe() -> Recipe {
         missing: vec!["mine.jar".into()],
         pack: None,
         gifts: Vec::new(),
+        origin: None,
     }
 }
 
@@ -203,10 +205,12 @@ async fn mods_go_only_to_a_friend_and_arrive_whole() {
 
     let guest = host.view().guests[0].id.clone();
     let door = endpoint.id().to_string();
-    assert!(!host.trust("чужая дверь", &guest));
-    assert!(!host.trust(&door, "чужой гость"));
+    assert!(!host.trust("чужая дверь", &guest, "friend"));
+    assert!(!host.trust(&door, "чужой гость", "friend"));
     assert!(visit.receive(&basket, &wanted, &quiet).await.is_err());
-    assert!(host.trust(&door, &guest));
+    assert_eq!(host.view().guests[0].friend, None);
+    assert!(host.trust(&door, &guest, "friend"));
+    assert_eq!(host.view().guests[0].friend.as_deref(), Some("friend"));
     assert!(visit.receive(&basket, &[gift("secret.jar", b"not in the list")], &quiet).await.is_err());
 
     std::fs::write(basket.part(&physics), &body[..2_000_000]).unwrap();
@@ -538,6 +542,98 @@ fn only_known_shops_are_trusted() {
     assert!(with("https://mediafilez.forgecdn.net/files/1/2/a.jar"));
     assert!(!with("https://edge.forgecdn.net.evil.example/a.jar"));
     assert!(!with("http://edge.forgecdn.net/a.jar"));
+}
+
+fn jar(id: &str, version: &str) -> Vec<u8> {
+    let about = format!("{{\"schemaVersion\":1,\"id\":\"{id}\",\"version\":\"{version}\"}}");
+    archive(&[("fabric.mod.json", &about)])
+}
+
+fn listed(file: &str, body: &[u8]) -> RecipeMod {
+    let known = gift(file, body);
+    RecipeMod { file: file.into(), sha1: known.sha1, url: format!("https://cdn.modrinth.com/data/x/{file}"), size: known.size }
+}
+
+#[test]
+fn friends_build_changes_in_place() {
+    let folder = Folder::new("refresh");
+    let mods = folder.0.join("mods");
+    std::fs::create_dir_all(&mods).unwrap();
+    let (stays, old, own, leaves, fresh) = (jar("stays", "1"), jar("tree", "1"), jar("own", "1"), jar("leaves", "1"), jar("tree", "2"));
+    for (file, body) in [("stays.jar", &stays), ("leaves.jar", &leaves), ("tree-1.jar", &old), ("own.jar", &own)] {
+        std::fs::write(mods.join(file), body).unwrap();
+    }
+    let before = [listed("stays.jar", &stays), listed("leaves.jar", &leaves)];
+    let mut now = recipe();
+    now.mods = vec![listed("stays.jar", &stays), listed("tree-2.jar", &fresh)];
+    let plan = Plan::make(&folder.0, &before, &now).unwrap();
+    assert_eq!(plan.changes(), Changes { add: 1, remove: 1 });
+
+    assert!(plan.apply(&folder.0, &now).is_err());
+    assert!(mods.join("leaves.jar").is_file(), "без докачанных модов ничего не трогаем");
+
+    std::fs::create_dir_all(Plan::incoming(&folder.0)).unwrap();
+    std::fs::write(Plan::staged(&folder.0, &plan.bring[0]), &fresh).unwrap();
+    plan.apply(&folder.0, &now).unwrap();
+    let mut left: Vec<String> = std::fs::read_dir(&mods).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+    left.sort();
+    assert_eq!(left, ["own.jar", "stays.jar", "tree-1.jar.disabled", "tree-2.jar"]);
+    assert_eq!(plan.ours, now.mods);
+    assert_eq!(Plan::make(&folder.0, &plan.ours, &now).unwrap().changes(), Changes { add: 0, remove: 0 });
+}
+
+#[test]
+fn same_pack_at_a_friend_is_recognised_by_its_mods() {
+    let folder = Folder::new("twin");
+    let (a, b) = (jar("a", "1"), jar("b", "1"));
+    std::fs::write(folder.0.join("renamed.jar"), &a).unwrap();
+    let mut now = recipe();
+    now.mods = vec![listed("a.jar", &a), listed("b.jar", &b)];
+    assert!(!now.lies_whole_in(&folder.0));
+    std::fs::write(folder.0.join("b.jar"), &b).unwrap();
+    assert!(now.lies_whole_in(&folder.0));
+    std::fs::write(folder.0.join("b.jar"), jar("b", "2")).unwrap();
+    assert!(!now.lies_whole_in(&folder.0));
+    std::fs::write(folder.0.join("b.jar"), &b).unwrap();
+    std::fs::write(folder.0.join("extra.jar"), jar("extra", "1")).unwrap();
+    assert!(!now.lies_whole_in(&folder.0));
+}
+
+#[test]
+fn friends_own_copy_is_never_removed() {
+    let folder = Folder::new("own-copy");
+    let mods = folder.0.join("mods");
+    std::fs::create_dir_all(&mods).unwrap();
+    let body = jar("map", "1");
+    std::fs::write(mods.join("my-map.jar"), &body).unwrap();
+    let mut now = recipe();
+    now.mods = vec![listed("map.jar", &body)];
+    let plan = Plan::make(&folder.0, &[], &now).unwrap();
+    assert!(plan.bring.is_empty() && plan.ours.is_empty());
+    now.mods.clear();
+    assert!(Plan::make(&folder.0, &plan.ours, &now).unwrap().drop.is_empty());
+}
+
+#[test]
+fn build_keeps_its_mark_but_never_tells_the_seed() {
+    let folder = Folder::new("origin");
+    let first = origin_of(&folder.0, "row").unwrap();
+    assert_eq!(origin_of(&folder.0, "row"), Some(first.clone()));
+    assert_ne!(origin_of(&folder.0, "copy"), Some(first.clone()));
+    assert_ne!(std::fs::read_to_string(folder.0.join(".blau/world-origin")).unwrap(), first);
+    let mut sent = recipe();
+    sent.origin = Some("../evil".into());
+    assert_eq!(sent.checked().unwrap().origin, None);
+}
+
+#[test]
+fn game_knows_the_launcher_is_near() {
+    let dir = std::env::temp_dir().join(format!("bm-near-{}", std::process::id()));
+    super::panel::say_near(&dir).unwrap();
+    let folder = dir.join(".blau").join("friends");
+    let shown = std::fs::read_to_string(folder.join("near.json")).unwrap();
+    assert!(shown.starts_with("{\"beat\":") && !folder.join("state.json").exists());
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	export type SelectOption<V> = { value: V; label: string; note?: string; disabled?: boolean };
+	export type SelectOption<V> = { value: V; label: string; note?: string; path?: string; disabled?: boolean };
 </script>
 
 <script lang="ts" generics="T extends string | number">
@@ -7,6 +7,7 @@
 	import { tick } from 'svelte';
 	import type { Action } from 'svelte/action';
 	import NickText from './NickText.svelte';
+	import { pathPieces } from './pathPieces';
 
 
 	let {
@@ -119,6 +120,10 @@
 	}
 </script>
 
+{#snippet pathLine(path: string)}
+	<span class="select__path">{#each pathPieces(path) as piece, i (i)}{#if i}<wbr />{/if}<NickText text={piece} />{/each}</span>
+{/snippet}
+
 <svelte:window onpointerdown={onPointer} onresize={close} onscrollcapture={onScroll} />
 
 <button
@@ -136,6 +141,7 @@
 	<span class="select__value" class:select__value--empty={!current}>
 		<NickText text={current ? current.label : placeholder} />
 		{#if current?.note}<span class="select__note"><NickText text={current.note} /></span>{/if}
+		{#if current?.path}{@render pathLine(current.path)}{/if}
 	</span>
 	<ChevronDown size={15} class={open ? 'select__chev select__chev--open' : 'select__chev'} />
 </button>
@@ -168,6 +174,7 @@
 				<span class="select__label">
 					<NickText text={o.label} />
 					{#if o.note}<span class="select__note"><NickText text={o.note} /></span>{/if}
+					{#if o.path}{@render pathLine(o.path)}{/if}
 				</span>
 				{#if o.value === value}<Check size={14} />{/if}
 			</button>
@@ -288,6 +295,16 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.select__path {
+		display: block;
+		margin-top: 2px;
+		color: var(--ui-text-muted);
+		font-size: 12px;
+		line-height: 1.35;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.select__note {

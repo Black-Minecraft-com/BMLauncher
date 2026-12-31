@@ -150,6 +150,7 @@ struct Pending {
 struct State {
     retired: bool,
     call: Option<voice::Slot>,
+    hush: Option<(String, Instant)>,
     offers: BTreeMap<String, (Instant, String)>,
     book: Book,
     invitation: Option<Invitation>,
@@ -261,6 +262,7 @@ impl Friends {
                     state: Mutex::new(State {
                         retired: false,
                         call: None,
+                        hush: None,
                         offers: BTreeMap::new(),
                         book,
                         pending: None,
@@ -436,7 +438,7 @@ impl Friends {
             }
             Request::Mods { door, guest } => {
                 let friend = self.state.lock().await.book.contacts.contains_key(&id);
-                if friend && super::world_call::trust(&door, &guest) {
+                if friend && super::world_call::trust(&door, &guest, &id) {
                     Reply::Mine
                 } else {
                     Reply::No
@@ -711,6 +713,7 @@ mod tests {
             state: Mutex::new(State {
                 retired: false,
                 call: None,
+                hush: None,
                 book,
                 offers: BTreeMap::new(),
                 invitation: None,
@@ -986,6 +989,41 @@ mod tests {
         })
         .await
         .unwrap();
+        host.endpoint.close().await;
+        guest.endpoint.close().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn declined_call_rings_only_once() {
+        let _turn = ONE_TALK.lock().await;
+        let (host, guest) = (local().await, local().await);
+        let (mine, theirs) = (host.endpoint.id().to_string(), guest.endpoint.id().to_string());
+        host.state.lock().await.book.contacts.insert(theirs, "Guest".into());
+        guest.state.lock().await.book.contacts.insert(mine, "Host".into());
+        let addr = address(&host.endpoint);
+        let (caller, to) = (guest.clone(), addr.clone());
+        let call = tokio::spawn(async move { caller.call(to, "one".into(), false, earpiece().0).await });
+        let token = timeout(WAIT, async {
+            loop {
+                if let Some(caller) = host.state.lock().await.call.as_ref().and_then(voice::Slot::ringing) {
+                    break caller.token;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        host.state.lock().await.finish(&token);
+        for _ in 0..200 {
+            assert!(host.state.lock().await.call.is_none());
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(timeout(WAIT, call).await.unwrap().unwrap().unwrap_err(), voice::BUSY);
+        assert!(matches!(guest.exchange(addr.clone(), Request::Call).await, Ok(Reply::No)));
+        host.state.lock().await.hush = None;
+        host.state.lock().await.book.profile.presence = profile::Presence::Quiet;
+        assert_eq!(guest.call(addr, "two".into(), false, earpiece().0).await.unwrap_err(), voice::BUSY);
+        assert!(host.state.lock().await.call.is_none());
         host.endpoint.close().await;
         guest.endpoint.close().await;
     }

@@ -1,4 +1,4 @@
-import type { Section, Tune } from './tunes.ts';
+import { TUNES, type Section, type Tune, type TuneId } from './tunes.ts';
 
 export type Favourite = { id: string; no: number; tune: Tune };
 
@@ -44,6 +44,17 @@ export function readFavourites(text: string | null): Favourite[] {
 		return [];
 	}
 }
+
+export function readReady(text: string | null): TuneId[] {
+	try {
+		const list: unknown = JSON.parse(text ?? '[]');
+		return Array.isArray(list) ? TUNES.map((tune) => tune.id).filter((id) => list.includes(id)) : [];
+	} catch {
+		return [];
+	}
+}
+
+export const readyTunes = (ids: readonly TuneId[]): Favourite[] => TUNES.filter((tune) => ids.includes(tune.id)).map((tune) => ({ id: `tune-${tune.id}`, no: 0, tune }));
 
 export function withTune(list: readonly Favourite[], raw: Tune): readonly Favourite[] | null {
 	const tune = readTune(raw);

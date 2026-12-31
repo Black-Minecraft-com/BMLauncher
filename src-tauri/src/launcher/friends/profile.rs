@@ -28,6 +28,10 @@ impl Profile {
         self.presence == Presence::Offline
     }
 
+    pub(super) fn closed(&self) -> bool {
+        self.presence != Presence::Online
+    }
+
     pub(super) fn apply(&self) {
         QUIET.store(self.presence == Presence::Quiet, Ordering::Relaxed);
     }
@@ -101,6 +105,8 @@ pub async fn friends_profile_save(mut profile: Profile) -> Result<Profile, Strin
     profile.apply();
     if profile.offline() {
         state.offers.clear();
+    }
+    if profile.closed() {
         if state
             .call
             .as_ref()

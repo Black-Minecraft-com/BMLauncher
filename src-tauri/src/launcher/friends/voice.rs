@@ -6,7 +6,10 @@ use iroh::{
 };
 use serde::Serialize;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use tauri::ipc::Channel;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -15,6 +18,8 @@ use tokio::{
 };
 
 const RING: Duration = Duration::from_secs(45);
+const HUSH: Duration = Duration::from_secs(15);
+const PUZZLED: Duration = Duration::from_secs(3);
 const MOVE: Duration = Duration::from_secs(12);
 const DIAL: Duration = Duration::from_secs(84);
 pub(super) const MAX_FRAME: usize = 1275;
@@ -94,12 +99,16 @@ impl State {
         answer: Option<Answer>,
     ) -> Result<(Arc<Hub>, String), String> {
         let name = self.book.contacts.get(&peer).ok_or(FAILED)?.clone();
-        if self.call.is_some() || (answer.is_some() && self.book.profile.offline()) {
+        if self.call.is_some() || (answer.is_some() && (self.book.profile.closed() || self.hushed(&peer))) {
             return Err(BUSY.into());
         }
         let hub = Hub::new();
         self.call = Some(Slot { peer, name: name.clone(), token, direct, answer, hub: hub.clone() });
         Ok((hub, name))
+    }
+
+    fn hushed(&self, peer: &str) -> bool {
+        self.hush.as_ref().is_some_and(|(friend, until)| friend == peer && *until > Instant::now())
     }
 
     pub(super) fn hang_up_on(&mut self, friend: &str) {
@@ -368,9 +377,13 @@ impl Friends {
             let _ = timeout(WAIT, send.stopped()).await;
             return;
         };
+        let mut left = false;
         let events = tokio::select! {
             _ = hub.done() => None,
-            _ = recv.read_u8() => None,
+            _ = recv.read_u8() => {
+                left = true;
+                None
+            }
             result = timeout(RING, accepted) => result.ok().and_then(Result::ok),
         };
         if let Some((events, hidden)) = events {
@@ -383,8 +396,13 @@ impl Friends {
                 line.run(&hub, &peer, &name).await;
             }
         } else {
+            if !left {
+                self.state.lock().await.hush = Some((peer, Instant::now() + HUSH));
+            }
+            self.settle_call(&token, &hub).await;
             let _ = wire::send(&mut send, &Reply::No).await;
             let _ = send.finish();
+            let _ = timeout(WAIT, send.stopped()).await;
         }
         self.settle_call(&token, &hub).await;
     }
@@ -423,6 +441,7 @@ impl Friends {
         wire::send(&mut send, &request)
             .await
             .map_err(|_| FAILED)?;
+        let asked = Instant::now();
         match wire::receive::<Reply>(&mut recv, 8192).await {
             Ok(Reply::Answered) => Ok(Some(Line::plain(connection, send, recv, party))),
             Ok(Reply::Direct { addr, token }) if matches!(request, Request::Talk | Request::Party { direct: true }) => {
@@ -435,7 +454,7 @@ impl Friends {
                     None => Line::plain(connection, send, recv, party),
                 }))
             }
-            Err(_) => Ok(None),
+            Err(_) if asked.elapsed() < PUZZLED => Ok(None),
             _ => Err(BUSY.into()),
         }
     }

@@ -12,6 +12,7 @@ use crate::launcher::jobs;
 use crate::launcher::launcher_log;
 use crate::launcher::log_window;
 use crate::launcher::tray;
+use crate::launcher::window_front;
 use crate::launcher::window_rest;
 
 const MAIN_WINDOW: &str = "main";
@@ -155,12 +156,10 @@ impl WindowKeeper {
                 launcher_log::append_line("Окно: не нашёл главное окно, показать не могу");
                 return;
             };
-            let ok = w.show().is_ok();
-            let _ = w.unminimize();
-            let _ = w.set_focus();
+            let ok = window_front::bring(&w);
             window_rest::look(&handle);
             if !ok {
-                launcher_log::append_line("Окно: Windows не дал показать лаунчер");
+                launcher_log::append_line("Окно: система не дала показать лаунчер");
             }
         });
         if let Err(e) = shown {

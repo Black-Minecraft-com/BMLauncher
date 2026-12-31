@@ -8,6 +8,7 @@ pub(super) mod link;
 mod pack_settings;
 mod panel;
 mod recipe;
+mod refresh;
 pub(super) mod wire;
 #[cfg(test)]
 mod tests;

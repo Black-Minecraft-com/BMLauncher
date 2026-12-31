@@ -98,6 +98,10 @@ pub fn games_running() -> usize {
     RUNNING.lock().map(|g| g.len()).unwrap_or(0)
 }
 
+pub fn running_places() -> Vec<(String, PathBuf)> {
+    RUNNING.lock().map(|g| g.iter().map(|r| (r.row_id.clone(), r.game_dir.clone())).collect()).unwrap_or_default()
+}
+
 pub fn running_pids() -> Vec<u32> {
     RUNNING.lock().map(|g| g.iter().map(|r| r.pid).collect()).unwrap_or_default()
 }

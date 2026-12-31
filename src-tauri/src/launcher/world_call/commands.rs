@@ -12,6 +12,7 @@ use super::host::{Host, HostView};
 use super::lan::Watcher;
 use super::link::{self, Way};
 use super::recipe;
+use super::refresh::Changes;
 use super::wire;
 use crate::launcher::friends::Friends;
 use crate::launcher::install_control;
@@ -34,6 +35,7 @@ pub struct InviteView {
     pub missing: Vec<String>,
     pub gifts: Vec<Gift>,
     pub has_build: bool,
+    pub changes: Option<Changes>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +66,10 @@ pub fn is_hosting() -> bool {
     host().is_ok()
 }
 
+pub fn can_host(row_id: &str) -> bool {
+    host().map_or(true, |h| h.row_id() == row_id)
+}
+
 #[cfg(test)]
 pub static ONE_HOST: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -72,8 +78,8 @@ pub fn pretend(made: Option<Arc<Host>>) {
     *hold(&HOST) = made;
 }
 
-pub fn trust(door: &str, guest: &str) -> bool {
-    kid_guard::transfer_allowed() && host().is_ok_and(|h| h.trust(door, guest))
+pub fn trust(door: &str, guest: &str, friend: &str) -> bool {
+    kid_guard::transfer_allowed() && host().is_ok_and(|h| h.trust(door, guest, friend))
 }
 
 pub fn open_label() -> Option<String> {
@@ -215,6 +221,7 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
     } else {
         Visit::knock(wire::endpoint_as(way, key_for(&code)).await?, id.into(), secret, &nick).await?
     };
+    let (has_build, changes) = made.standing().await;
     let recipe = &made.recipe;
     let view = InviteView {
         name: recipe.name.clone(),
@@ -224,7 +231,8 @@ pub async fn world_call_knock(code: String, nick: String) -> Result<InviteView, 
         size: recipe.mods.iter().fold(0, |sum, m| sum.saturating_add(m.size)),
         missing: recipe.hopeless(),
         gifts: made.wanted().await,
-        has_build: made.has_build(),
+        has_build,
+        changes,
     };
     let old = hold(&VISIT).replace(made);
     if let Some(old) = old {

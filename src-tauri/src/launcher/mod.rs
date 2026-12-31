@@ -52,6 +52,7 @@ mod game_log;
 mod log_editor;
 mod log_mask;
 mod forge_runtime_classpath;
+pub mod hidden_accounts;
 mod home;
 mod net;
 mod backdrop;
@@ -147,8 +148,10 @@ mod game_focus;
 mod left_games;
 mod retreat;
 mod whole_file;
+mod window_front;
 mod window_keeper;
 mod window_rest;
+mod window_seat;
 mod world_backup;
 mod world_call;
 mod world_twin;
@@ -258,6 +261,8 @@ pub use songs::{songs_add, songs_list, songs_read, songs_remove};
 pub use claws::{app_icon_choose, app_icon_state, set_default as set_window_icon};
 pub use window_keeper::WindowKeeper;
 pub use window_rest::look as window_look;
+pub use window_front::{bring as bring_window, place as place_window, round_corners};
+pub use window_seat::note as note_window;
 
 pub fn meet_left_games(app: &tauri::AppHandle) {
     left_games::meet_again(app);

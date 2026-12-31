@@ -439,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "blau_launcher"
-version = "1.10.0"
+version = "1.10.1"
 dependencies = [
  "ammonia",
  "arboard",
@@ -451,6 +451,7 @@ dependencies = [
  "fastnbt",
  "flate2",
  "futures-util",
+ "gtk",
  "iroh",
  "libc",
  "md-5",

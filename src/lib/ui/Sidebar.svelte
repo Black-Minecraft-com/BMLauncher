@@ -18,7 +18,8 @@
 	import { pseudo } from '#lib/skins/pseudo/pseudo.svelte.ts';
 	import { appHref, navigateApp } from '#lib/navigateApp.ts';
 	import { NAV_ITEMS } from './nav';
-	import { library } from './library.svelte';
+	import { library, type AccountChoice } from './library.svelte';
+	import { hiddenAccounts } from './accounts/hiddenAccounts.svelte.ts';
 	import MusicCard from './MusicCard.svelte';
 	import MyMusicDialog from './MyMusicDialog.svelte';
 	import MusicButton from './MusicButton.svelte';
@@ -26,8 +27,10 @@
 	import { openFolder } from './folders';
 	import { openSettings, settingsDialog } from './settingsState.svelte';
 	import { createDialog } from './create/createDialog.svelte.ts';
-	import { streamer } from './streamer.svelte';
+	import { nickTag, streamer } from './streamer.svelte';
 	import { navOrder } from './navOrder.svelte';
+	import { DragOrder } from './dragOrder.svelte.ts';
+	import { setAccountOrder } from './accounts/accountOrder.svelte.ts';
 	import { accAvatar } from './accAvatar.svelte';
 	import { quickButton, quickLauncher, quickPlay, quickRow } from './quickPlay.svelte';
 	import { sidebarFold, setSidebarFolded } from './sidebarFold.svelte';
@@ -58,6 +61,9 @@
 	let cardTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const account = $derived(library.account);
+	const isMine = (p: AccountChoice) => (p.uuid ? account?.uuid === p.uuid : account?.kind === 'offline' && account.name === p.name);
+	const people = $derived(library.people());
+	const peopleDrag = new DragOrder(() => people.map((p) => p.key), setAccountOrder);
 	const currentRow = $derived(page.url.pathname === '/' ? page.url.searchParams.get('row') : null);
 	const playRow = $derived(quickButton.hidden || page.url.pathname === '/' || !library.account ? null : quickRow());
 	const playBusy = $derived(quickLauncher.busy || launchingNow($activeWork));
@@ -178,7 +184,7 @@
 
 <nav class="side" class:side--narrow={narrow} class:side--pulled={!!pull} style:width={pull ? `${pull.width}px` : null} aria-label={t('nav.sections')}>
 	<div class="acc" class:acc--noface={accAvatar.hidden} bind:this={root}>
-		<button type="button" class="acc__card" aria-haspopup="menu" aria-expanded={open} use:tip={named(open ? '' : (account?.name ?? t('account.notSignedIn')))} onclick={() => (open = !open)}>
+		<button type="button" class="acc__card" aria-haspopup="menu" aria-expanded={open} use:tip={named(open ? '' : (account ? nickTag(account.name) : t('account.notSignedIn')))} onclick={() => (open = !open)}>
 			<span class="acc__face">
 				{#if account?.kind === 'microsoft' && account.uuid}
 					<AccountHead account={{ uuid: account.uuid, name: account.name, kind: 'microsoft' }} current size={36} radius={8} />
@@ -187,7 +193,7 @@
 				{/if}
 			</span>
 			<span class="acc__who">
-				<span class="acc__name" class:nick={!!account}>{account?.name ?? t('account.notSignedIn')}</span>
+				<span class="acc__name" class:nick={!!account}>{account ? hiddenAccounts.shown(account.name) : t('account.notSignedIn')}</span>
 				<span class="acc__kind">
 					{#if streamer.on}<span class="acc__streamer" use:tip={{ text: t('settings.streamer.title'), side: 'bottom' }}><EyeOff size={12} /></span>{/if}
 					{#if account}<span class="acc__mark"><AccountMark kind={account.kind} silent /></span>{/if}
@@ -197,23 +203,27 @@
 			<ChevronDown size={16} class={open ? 'acc__chev acc__chev--open' : 'acc__chev'} />
 		</button>
 		{#if open}
-			<div class="acc__menu" role="menu" style:top="{menuAt.top}px" style:left="{menuAt.left}px" transition:fly={{ y: -4, duration: 140 }}>
-				{#each library.accounts as a (a.uuid)}
-					<button type="button" class="acc__item" onclick={() => pick({ uuid: a.uuid })}>
+			<div class="acc__menu" class:acc__menu--dragging={!!peopleDrag.held} role="menu" style:top="{menuAt.top}px" style:left="{menuAt.left}px" transition:fly={{ y: -4, duration: 140 }}>
+				{#each people as a (a.key)}
+					{@const mine = isMine(a)}
+					<button
+						type="button"
+						class="acc__item"
+						class:acc__item--held={peopleDrag.held === a.key}
+						use:peopleDrag.row={a.key}
+						animate:flip={{ duration: 180 }}
+						onclick={() => pick(a.uuid ? { uuid: a.uuid } : { nick: a.name })}
+					>
 						{#if !accAvatar.hidden}
-							<AccountHead account={a} current={account?.uuid === a.uuid} size={22} radius={5} />
+							{#if a.kind !== 'offline' && a.uuid}
+								<AccountHead account={{ uuid: a.uuid, name: a.name, kind: a.kind }} current={mine} size={22} radius={5} />
+							{:else}
+								<SkinHead url={skinUrlForNick(a.name)} size={22} radius={5} />
+							{/if}
 						{/if}
-						<span class="acc__nick nick">{a.name}</span>
+						<span class="acc__nick nick">{hiddenAccounts.shown(a.name)}</span>
 						<AccountMark kind={a.kind} />
-						<span class="acc__tick">{#if account?.uuid === a.uuid}<Check size={14} />{/if}</span>
-					</button>
-				{/each}
-				{#each library.offlineNicks() as nick (nick)}
-					<button type="button" class="acc__item" onclick={() => pick({ nick })}>
-						{#if !accAvatar.hidden}<SkinHead url={skinUrlForNick(nick)} size={22} radius={5} />{/if}
-						<span class="acc__nick nick">{nick}</span>
-						<AccountMark kind="offline" />
-						<span class="acc__tick">{#if account?.kind === 'offline' && account.name === nick}<Check size={14} />{/if}</span>
+						<span class="acc__tick">{#if mine}<Check size={14} />{/if}</span>
 					</button>
 				{/each}
 				<div class="acc__sep"></div>
@@ -487,6 +497,16 @@
 		font-size: 13px;
 		text-align: left;
 		cursor: pointer;
+	}
+
+	.acc__item--held {
+		background: var(--ui-surface-hover);
+	}
+
+	.acc__menu--dragging,
+	.acc__menu--dragging :global(*) {
+		cursor: grabbing;
+		user-select: none;
 	}
 
 	.acc__item:hover {

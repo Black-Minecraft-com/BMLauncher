@@ -19,6 +19,7 @@
 	const giftSize = $derived(formatSize(gifts.reduce((sum, g) => sum + g.size, 0)));
 	const bond = $derived(worldVisit.bond);
 	const ready = $derived(!!invite?.hasBuild && !worldVisit.giving);
+	const changes = $derived(invite?.changes ?? null);
 	const friends = $derived(addressBook.contacts.length);
 	let known = -1;
 	$effect(() => {
@@ -30,6 +31,7 @@
 	const says = $derived.by(() => {
 		if (step === 'direct') return t('worldCall.join.direct');
 		if (step === 'knocking') return t('worldCall.join.knocking');
+		if (step === 'offer' && changes) return t('worldCall.join.offerUpdate', { add: changes.add, remove: changes.remove });
 		if (step === 'offer') return t(ready ? 'worldCall.join.offerReady' : 'worldCall.join.offer');
 		if (step === 'entering') return t('worldCall.join.entering');
 		if (step === 'done') return worldVisit.through ? t('worldCall.join.throughList') : t('worldCall.join.done');
@@ -97,7 +99,7 @@
 		{:else if step === 'direct'}
 			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldVisit.knock(true)}>{t('worldCall.join.directGo')}</button>
 		{:else if step === 'offer'}
-			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldVisit.enter()}>{t(ready ? 'worldCall.join.enterReady' : 'worldCall.join.enter')}</button>
+			<button type="button" class="ui-btn ui-btn--accent" onclick={() => void worldVisit.enter()}>{t(changes ? 'worldCall.join.enterUpdate' : ready ? 'worldCall.join.enterReady' : 'worldCall.join.enter')}</button>
 		{/if}
 		<button type="button" class="ui-btn" onclick={() => worldVisit.close()}>{step === 'done' ? t('deepLink.card.close') : t('deepLink.card.notNow')}</button>
 	{/snippet}

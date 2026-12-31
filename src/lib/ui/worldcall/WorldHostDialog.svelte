@@ -1,13 +1,16 @@
 <script lang="ts">
-	import { Check, Copy, X } from '@lucide/svelte';
+	import { Check, Copy, Phone, X } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { formatSize } from '../export/types.ts';
 	import Modal from '../Modal.svelte';
 	import PixelSays from '../PixelSays.svelte';
 	import Switch from '../Switch.svelte';
 	import { tip } from '../tooltip.ts';
+	import { addressBook } from './AddressBook.svelte.ts';
 	import FriendsGather from './FriendsGather.svelte';
+	import { guestFriend } from './guestFriend.ts';
 	import { together } from './PlayTogether.svelte.ts';
+	import { voice } from './VoiceCall.svelte.ts';
 	import { lineText, worldHosting } from './worldCall.svelte.ts';
 
 	const view = $derived(worldHosting.view);
@@ -15,19 +18,21 @@
 	const guests = $derived(view?.guests.filter((g) => g.place !== 'knocking') ?? []);
 	const called = $derived(together.called);
 	const byLink = $derived(!together.waiting && !together.sending && !called);
-	const open = $derived(view?.phase === 'ready' && view.open);
+	const open = $derived(worldHosting.opened);
+	const here = $derived(guests.filter((g) => g.place === 'here').map((g) => g.nick).join(', '));
 	const waiting = $derived(!!view && !open && view.phase !== 'failed');
 	const says = $derived.by(() => {
 		if (!view) return worldHosting.busy ? t('worldCall.host.starting') : t('worldCall.host.closed');
 		if (view.phase === 'failed') return t('worldCall.host.failed');
 		if (view.phase === 'preparing') return t('worldCall.host.preparing');
 		if (!view.open) return t('worldCall.host.openWorld');
-		if (called) return t('friends.called', { name: called });
+		if (together.coming) return t('friends.called', { name: together.coming });
+		if (here) return `${here}: ${t('worldCall.guest.here')}`;
 		return view.handed && !worldHosting.hidden ? t('worldCall.host.handed') : t('worldCall.host.ready');
 	});
 </script>
 
-<Modal title={t(byLink ? 'worldCall.host.title' : 'friends.play')} onclose={() => (worldHosting.shown = false)}>
+<Modal title={t(byLink ? 'worldCall.host.title' : 'friends.play')} folds={!!view || worldHosting.busy} onclose={() => worldHosting.hide()}>
 	<PixelSays>{says}</PixelSays>
 	{#if together.waiting && !open}<p class="call">{t('friends.willCall', { name: together.names })}</p>{/if}
 	{#each together.missed as miss (miss.id)}
@@ -56,9 +61,19 @@
 	{#if guests.length}
 		<ul class="guests">
 			{#each guests as guest (guest.id)}
+				{@const friend = guestFriend(guest, addressBook.contacts)}
+				{@const talking = !!friend && (voice.current?.person.id === friend.id || voice.party.some((one) => one.friend === friend.id))}
 				<li class="guest">
 					<span class="guest__nick">{guest.nick}</span>
 					<span class="guest__place">{guest.place === 'here' ? (guest.line ? lineText(guest.line) : t('worldCall.guest.here')) : t('worldCall.guest.away')}</span>
+					{#if talking}
+						<span class="guest__talk" aria-hidden="true"><Phone size={15} /></span>
+					{:else if friend && (voice.phase === 'idle' || voice.phase === 'live')}
+						{@const label = voice.phase === 'live' ? t('voice.add') : t('voice.call', { name: friend.name })}
+						<button type="button" class="ui-icon-btn" aria-label={label} use:tip={{ text: label, side: 'left' }} onclick={() => (voice.phase === 'live' ? void voice.add(friend) : voice.ask(friend))}>
+							<Phone size={15} />
+						</button>
+					{/if}
 					<button
 						type="button"
 						class="ui-icon-btn"
@@ -149,6 +164,12 @@
 	.guest__nick {
 		color: var(--ui-text-strong);
 		font-weight: 600;
+	}
+
+	.guest__talk {
+		display: flex;
+		padding: 7px;
+		color: #33bb88;
 	}
 
 	.guest__place {

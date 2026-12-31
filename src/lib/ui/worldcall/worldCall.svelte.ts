@@ -22,7 +22,7 @@ function readAuto(): boolean {
 
 export type WorldLine = { relay: boolean; ping: number };
 
-export type HostGuest = { id: string; nick: string; place: 'knocking' | 'here' | 'away'; line: WorldLine | null };
+export type HostGuest = { id: string; friend: string | null; nick: string; place: 'knocking' | 'here' | 'away'; line: WorldLine | null };
 
 const LINE_EVERY_MS = 3000;
 
@@ -54,6 +54,7 @@ export type InviteView = {
 	missing: string[];
 	gifts: Gift[];
 	hasBuild: boolean;
+	changes: { add: number; remove: number } | null;
 };
 
 type EntryView = { rowId: string; address: string; throughList: boolean; noInternet: boolean };
@@ -68,14 +69,31 @@ class WorldHosting {
 	error = $state<string | null>(null);
 	busy = $state(false);
 	#rowId = '';
+	#expecting = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 
 	get knocking(): HostGuest | null {
 		return this.view?.guests.find((g) => g.place === 'knocking') ?? null;
 	}
 
+	get opened(): boolean {
+		return this.view?.phase === 'ready' && this.view.open;
+	}
+
 	take(view: HostView | null) {
 		this.view = view;
+		if (!view) this.#expecting = false;
+		else if (this.#expecting && (this.opened || view.phase === 'failed')) this.unfold();
+	}
+
+	hide() {
+		this.shown = false;
+		this.#expecting = (!!this.view || this.busy) && !this.opened;
+	}
+
+	unfold() {
+		this.#expecting = false;
+		this.shown = true;
 	}
 
 	async open(rowId: string) {
@@ -143,6 +161,7 @@ class WorldHosting {
 		await this.#try(() => invoke('world_call_stop'));
 		this.view = null;
 		this.shown = false;
+		this.#expecting = false;
 	}
 
 	async #try(work: () => Promise<unknown>) {
@@ -181,7 +200,11 @@ class WorldVisit {
 	}
 
 	async befriend() {
-		if (!this.invite?.gifts.length || this.bond === 'looking' || this.bond === 'friend') return;
+		if (this.invite && !this.invite.gifts.length) {
+			void invoke('world_call_befriend').catch(() => undefined);
+			return;
+		}
+		if (!this.invite || this.bond === 'looking' || this.bond === 'friend') return;
 		const turn = this.#turn;
 		this.bond = 'looking';
 		const name = await invoke<string | null>('world_call_befriend').catch(() => null);

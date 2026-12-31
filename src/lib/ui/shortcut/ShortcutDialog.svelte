@@ -75,12 +75,11 @@
 			label: t('shortcut.accountCurrent'),
 			note: current ? t('shortcut.accountCurrentNote', { name: nickTag(current.name) }) : ''
 		},
-		...library.accounts.map((a) => ({
-			value: `ms:${a.uuid}`,
+		...library.people().map((a) => ({
+			value: a.uuid ? `ms:${a.uuid}` : `nick:${a.name}`,
 			label: nickTag(a.name),
-			note: a.kind === 'ely' ? 'Ely.by' : t('servers.licensed')
-		})),
-		...library.offlineNicks().map((n) => ({ value: `nick:${n}`, label: nickTag(n), note: t('servers.offline') }))
+			note: a.kind === 'offline' ? t('servers.offline') : a.kind === 'ely' ? 'Ely.by' : t('servers.licensed')
+		}))
 	]);
 	const recent = $derived(recentServers.list.filter((r) => !!r.server.address).slice(0, 6));
 

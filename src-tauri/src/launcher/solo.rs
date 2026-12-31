@@ -110,8 +110,11 @@ pub fn update(app: &AppHandle, bytes: &[u8]) -> Result<(), String> {
 }
 
 fn relaunch(app: &AppHandle, exe: &Path) -> Result<(), String> {
-    std::process::Command::new(exe).spawn().map_err(|e| e.to_string())?;
     farewell::restarting();
+    if let Err(e) = std::process::Command::new(exe).spawn() {
+        farewell::staying();
+        return Err(e.to_string());
+    }
     app.exit(0);
     Ok(())
 }

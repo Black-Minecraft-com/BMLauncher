@@ -5,10 +5,12 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { X } from '@lucide/svelte';
+	import { Minus, X } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import { foldToCorner } from './foldCorner';
 	import MacClose from './MacClose.svelte';
 	import { MAC } from './platform';
+	import { tip } from './tooltip';
 
 	let {
 		title,
@@ -21,7 +23,8 @@
 		fit = false,
 		locked = false,
 		above = false,
-		outside = false
+		outside = false,
+		folds = false
 	}: {
 		title: string;
 		onclose: () => void;
@@ -34,16 +37,27 @@
 		locked?: boolean;
 		above?: boolean;
 		outside?: boolean;
+		folds?: boolean;
 	} = $props();
 
-	function tryClose() {
-		if (!locked) onclose();
+	let dialog = $state<HTMLElement>();
+	let folding = $state(false);
+
+	async function tryClose() {
+		if (locked || folding) return;
+		if (folds && dialog) {
+			folding = true;
+			await foldToCorner(dialog);
+			if (!dialog) return;
+		}
+		onclose();
 	}
 
 	const self = {};
 
 	onMount(() => {
 		open.push(self);
+		if (folds && dialog) void foldToCorner(dialog, true);
 		return () => {
 			const i = open.indexOf(self);
 			if (i >= 0) open.splice(i, 1);
@@ -62,6 +76,7 @@
 <div
 	class="overlay"
 	class:overlay--above={above}
+	class:overlay--folding={folding}
 	transition:fade={{ duration: 100 }}
 	role="presentation"
 	onpointerdown={(e) => {
@@ -69,6 +84,8 @@
 	}}
 >
 	<div
+		bind:this={dialog}
+		inert={folding}
 		class="dialog"
 		class:dialog--wide={wide}
 		class:dialog--huge={huge}
@@ -86,11 +103,15 @@
 	>
 		{#if !bare}
 		<div class="dialog__head" class:dialog__head--mac={MAC}>
-			{#if MAC && !locked}
+			{#if MAC && !locked && !folds}
 				<MacClose onclick={onclose} />
 			{/if}
 			<h2 class="dialog__title">{title}</h2>
-			{#if !locked && !MAC}
+			{#if !locked && folds}
+				<button type="button" class="ui-icon-btn dialog__close" aria-label={t('import.hide')} use:tip={{ text: t('import.hide'), side: 'left' }} onclick={tryClose}>
+					<Minus size={16} />
+				</button>
+			{:else if !locked && !MAC}
 				<button type="button" class="ui-icon-btn dialog__close" aria-label={t('common.close')} onclick={onclose}>
 					<X size={16} />
 				</button>
@@ -114,6 +135,11 @@
 		justify-content: center;
 		padding: 20px;
 		background: rgb(8 4 7 / 0.66);
+	}
+
+	.overlay--folding {
+		background: transparent;
+		transition: background-color 0.35s ease;
 	}
 
 	.overlay--above {

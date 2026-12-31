@@ -248,8 +248,10 @@ pub fn get(uuid: &str) -> Option<StoredAccount> {
 pub fn upsert(account: StoredAccount) -> Result<(), String> {
     let _g = guard();
     update(|file| {
-        file.accounts.retain(|a| a.uuid != account.uuid);
-        file.accounts.push(account);
+        match file.accounts.iter_mut().find(|a| a.uuid == account.uuid) {
+            Some(known) => *known = account,
+            None => file.accounts.push(account),
+        }
     })?;
     crate::launcher::discord::refresh();
     Ok(())

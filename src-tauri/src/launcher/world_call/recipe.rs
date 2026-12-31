@@ -17,6 +17,7 @@ use crate::launcher::pack_export::lookup::Catalog;
 
 use super::gifts::{self, Gift};
 use super::pack_settings::known_id;
+use super::refresh;
 
 const MODRINTH: &str = "https://cdn.modrinth.com/";
 const SOURCES: [&str; 3] = [MODRINTH, "https://edge.forgecdn.net/", "https://mediafilez.forgecdn.net/"];
@@ -45,6 +46,8 @@ pub struct Recipe {
     pub pack: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gifts: Vec<Gift>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
 }
 
 fn dependency_key(loader: &str) -> Option<&'static str> {
@@ -80,13 +83,13 @@ pub fn plain_text(text: &str, limit: usize) -> String {
     kept.trim().to_string()
 }
 
-struct LocalMod {
-    file: String,
-    sha1: String,
+pub(super) struct LocalMod {
+    pub(super) file: String,
+    pub(super) sha1: String,
     size: u64,
 }
 
-fn local_mods(dir: &Path) -> Result<Vec<LocalMod>, String> {
+pub(super) fn local_mods(dir: &Path) -> Result<Vec<LocalMod>, String> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Ok(Vec::new()) };
     let mut out = Vec::new();
     for entry in entries.flatten() {
@@ -168,6 +171,7 @@ impl Recipe {
             missing,
             pack: modpack::installed_version(&row.game_dir),
             gifts,
+            origin: refresh::origin_of(&row.game_dir, row_id),
         }
         .checked()
     }
@@ -176,6 +180,7 @@ impl Recipe {
         self.name = plain_text(&self.name, MAX_NAME);
         self.missing = self.missing.iter().take(MAX_MODS).map(|m| plain_text(m, 200)).collect();
         self.pack = self.pack.filter(|id| known_id(id));
+        self.origin = self.origin.filter(|id| id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()));
         let loader_ok = match (&self.loader, &self.loader_version) {
             (None, _) => self.mods.is_empty(),
             (Some(l), Some(v)) => dependency_key(l).is_some() && version_like(v),
@@ -235,10 +240,37 @@ impl Recipe {
         json!({ "formatVersion": 1, "game": "minecraft", "versionId": "1", "name": self.name, "files": files, "dependencies": deps })
     }
 
+    pub fn lies_whole_in(&self, mods: &Path) -> bool {
+        let Ok(entries) = std::fs::read_dir(mods) else { return false };
+        let jars = entries
+            .flatten()
+            .filter(|e| e.path().is_file())
+            .filter_map(|e| Some((e.file_name().into_string().ok()?, e.metadata().ok()?.len())))
+            .filter(|(file, _)| file.to_ascii_lowercase().ends_with(".jar") && !cosmetics::is_our_mod(file));
+        let mut sizes: Vec<u64> = jars.map(|(_, size)| size).collect();
+        let mut wanted: Vec<(String, u64)> =
+            self.mods.iter().map(|m| (m.sha1.to_lowercase(), m.size)).chain(self.gifts.iter().map(|g| (g.sha1.to_lowercase(), g.size))).collect();
+        let mut expected: Vec<u64> = wanted.iter().map(|(_, size)| *size).collect();
+        sizes.sort_unstable();
+        expected.sort_unstable();
+        if sizes != expected {
+            return false;
+        }
+        let Ok(here) = local_mods(mods) else { return false };
+        let mut here: Vec<(String, u64)> = here.into_iter().map(|m| (m.sha1.to_lowercase(), m.size)).collect();
+        here.sort();
+        wanted.sort();
+        here == wanted
+    }
+
+    pub fn stack(&self) -> String {
+        format!("{}|{:?}|{:?}", self.minecraft, self.loader, self.loader_version)
+    }
+
     pub fn digest(&self) -> String {
         let mut lines: Vec<String> = self.mods.iter().map(|m| format!("{}={}", m.file, m.sha1.to_lowercase())).collect();
         lines.sort();
-        let head = format!("{}|{:?}|{:?}", self.minecraft, self.loader, self.loader_version);
+        let head = self.stack();
         content::hex(&Sha1::digest(format!("{head}\n{}", lines.join("\n")).as_bytes()))
     }
 }

@@ -1,15 +1,27 @@
 <script lang="ts">
+	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
-	import { Check, Info, Trash2 } from '@lucide/svelte';
+	import { Check, Eye, EyeOff, GripVertical, Info, Trash2 } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import AccountHead from '#lib/skins/AccountHead.svelte';
 	import { skinUrlForNick } from '#lib/skins/current.svelte.ts';
 	import SkinHead from '#lib/skins/SkinHead.svelte';
+	import { DragOrder } from '../dragOrder.svelte.ts';
 	import { tip } from '../tooltip.ts';
+	import { setAccountOrder } from './accountOrder.svelte.ts';
+	import { hiddenAccounts } from './hiddenAccounts.svelte.ts';
 	import type { AccountRow } from './accountsStore.svelte.ts';
 	import AccountMark from './AccountMark.svelte';
 
-	let { rows, onpick, onremove, onabout }: { rows: AccountRow[]; onpick: (row: AccountRow) => void; onremove: (row: AccountRow) => void; onabout: () => void } = $props();
+	let { rows, onpick, onremove, onhide, onabout }: { rows: AccountRow[]; onpick: (row: AccountRow) => void; onremove: (row: AccountRow) => void; onhide: (row: AccountRow, on: boolean) => void; onabout: () => void } = $props();
+
+	const drag = new DragOrder(() => rows.map((row) => row.key), setAccountOrder);
+
+	function onGripKey(e: KeyboardEvent, key: string) {
+		if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+		e.preventDefault();
+		drag.step(key, e.key === 'ArrowUp' ? -1 : 1);
+	}
 </script>
 
 <aside class="side">
@@ -19,9 +31,22 @@
 		<button type="button" class="about" onclick={onabout}><Info size={13} /> {t('accounts.about')}</button>
 	</p>
 	{#if rows.length > 0}
-		<ul class="accs">
+		<ul class="accs" class:accs--dragging={!!drag.held}>
 			{#each rows as row (row.key)}
-				<li class="acc" class:acc--active={row.active} in:fly={{ y: 6, duration: 220 }}>
+				{@const hidden = hiddenAccounts.has(row.key)}
+				<li class="acc" class:acc--active={row.active} class:acc--held={drag.held === row.key} use:drag.row={row.key} animate:flip={{ duration: 180 }} in:fly={{ y: 6, duration: 220 }}>
+					{#if rows.length > 1}
+						<button
+							type="button"
+							class="grip"
+							data-grip
+							aria-label={t('settings.navOrder.drag')}
+							use:tip={{ text: drag.held ? '' : t('settings.navOrder.drag'), side: 'left' }}
+							onkeydown={(e) => onGripKey(e, row.key)}
+						>
+							<GripVertical size={16} />
+						</button>
+					{/if}
 					<button type="button" class="acc__pick" onclick={() => onpick(row)}>
 						{#if row.kind !== 'offline' && row.uuid}
 							<AccountHead account={{ uuid: row.uuid, name: row.name, kind: row.kind }} current={row.active} size={40} radius={9} />
@@ -29,7 +54,7 @@
 							<SkinHead url={skinUrlForNick(row.name)} size={40} radius={9} />
 						{/if}
 						<span class="acc__who">
-							<span class="acc__name nick">{row.name}</span>
+							<span class="acc__name nick">{hiddenAccounts.shown(row.name)}</span>
 							<span class="kind kind--{row.kind}">
 								<AccountMark kind={row.kind} silent />
 								{row.kind === 'microsoft' ? t('accounts.kind.licensed') : row.kind === 'ely' ? 'Ely.by' : t('accounts.kind.offline')}
@@ -39,8 +64,18 @@
 					</button>
 					<button
 						type="button"
+						class="ui-icon-btn"
+						aria-pressed={hidden}
+						aria-label={t(hidden ? 'accounts.show' : 'accounts.hide')}
+						use:tip={{ text: t(hidden ? 'accounts.show' : 'accounts.hide'), side: 'left' }}
+						onclick={() => onhide(row, !hidden)}
+					>
+						{#if hidden}<EyeOff size={15} />{:else}<Eye size={15} />{/if}
+					</button>
+					<button
+						type="button"
 						class="ui-icon-btn danger"
-						aria-label={t('accounts.signOutOf', { name: row.name })}
+						aria-label={t('accounts.signOutOf', { name: hiddenAccounts.shown(row.name) })}
 						use:tip={{ text: row.kind === 'offline' ? t('common.delete') : t('accounts.signOut'), side: 'left' }}
 						onclick={() => onremove(row)}
 					>
@@ -130,6 +165,37 @@
 	.acc--active:hover {
 		background: var(--ui-accent-tint);
 		box-shadow: inset 0 0 0 2px var(--ui-accent);
+	}
+
+	.acc--held,
+	.acc--held:hover {
+		background: var(--ui-surface-hover);
+	}
+
+	.accs--dragging,
+	.accs--dragging :global(*) {
+		cursor: grabbing;
+		user-select: none;
+	}
+
+	.grip {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 24px;
+		height: 36px;
+		margin: 0 -12px 0 4px;
+		padding: 0;
+		border: 0;
+		border-radius: 7px;
+		background: transparent;
+		color: var(--ui-text-muted);
+		cursor: grab;
+		touch-action: none;
+	}
+
+	.grip:hover {
+		color: var(--ui-text-strong);
 	}
 
 	.acc__pick {

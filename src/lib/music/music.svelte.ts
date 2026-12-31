@@ -7,7 +7,7 @@ import { listenTo, onCheer } from './beat.ts';
 import { compose } from './compose.ts';
 import { Past, readTune } from './favourites.ts';
 import { GameWatch } from './gameWatch.ts';
-import { mine } from './mine.svelte.ts';
+import { mine, type Piece } from './mine.svelte.ts';
 import { moodAt } from './mood.ts';
 import { scoreOf, type Score } from './score.ts';
 import { MELODIC } from './noteBlocks.ts';
@@ -32,9 +32,10 @@ const LOOK = 5000;
 const SKIP = 0.4;
 const CHEER_ROOT = 72;
 
-export type Source = 'ours' | 'live' | 'mine';
+export type Source = 'ours' | 'live' | 'mine' | 'liked';
+export type Shelf = Exclude<Source, 'live'>;
 
-export type Playing = { id: string; tune: TuneId | null; title: string; live?: Tune };
+export type Playing = { id: string; tune: TuneId | null; title: string; made?: Tune };
 
 function keep(key: string, value: string | null) {
 	try {
@@ -52,7 +53,7 @@ function savedVolume(): number {
 
 function savedSource(): Source {
 	const saved = globalThis.localStorage?.getItem(CHOICE);
-	return saved === '1' ? 'mine' : saved === 'live' ? 'live' : 'ours';
+	return saved === '1' ? 'mine' : saved === 'live' || saved === 'liked' ? saved : 'ours';
 }
 
 function savedLast(): Tune | null {
@@ -97,6 +98,15 @@ class Music {
 		return this.#playing;
 	}
 
+	get shelf(): Shelf {
+		if (this.source === 'mine' && mine.own.length) return 'mine';
+		return (this.source === 'mine' || this.source === 'liked') && mine.favourites.length ? 'liked' : 'ours';
+	}
+
+	get #list(): readonly Piece[] {
+		return this.shelf === 'mine' ? mine.own : this.shelf === 'liked' ? mine.favourites : [];
+	}
+
 	get trying(): boolean {
 		return !!this.#trial;
 	}
@@ -122,7 +132,7 @@ class Music {
 
 	#from(source: Source) {
 		this.source = source;
-		keep(CHOICE, source === 'mine' ? '1' : source === 'live' ? 'live' : null);
+		keep(CHOICE, source === 'mine' ? '1' : source === 'ours' ? null : source);
 	}
 
 	choose(source: Source) {
@@ -158,10 +168,11 @@ class Music {
 	}
 
 	play(id: string) {
-		const at = mine.pieces.findIndex((p) => p.id === id);
+		const liked = mine.favourites.findIndex((p) => p.id === id);
+		const at = liked < 0 ? mine.own.findIndex((p) => p.id === id) : liked;
 		if (at < 0) return;
 		this.#nextOwn = at;
-		this.#from('mine');
+		this.#from(liked < 0 ? 'mine' : 'liked');
 		this.set(true);
 		this.skip();
 	}
@@ -313,8 +324,9 @@ class Music {
 		if (this.#loading) return;
 		if (this.#trial) return this.#score(this.#trial, { id: '', tune: null, title: this.#trial.name }, after);
 		if (this.loop && this.#again) return this.#again(after);
-		if (this.source === 'mine' && mine.pieces.length) {
-			const piece = mine.pieces[this.#nextOwn++ % mine.pieces.length];
+		const list = this.#list;
+		if (list.length) {
+			const piece = list[this.#nextOwn++ % list.length];
 			const { song, liked } = piece;
 			if (song) void this.learn();
 			return this.#start((at) => {
@@ -344,7 +356,7 @@ class Music {
 	}
 
 	#tune(tune: Tune, id: string, after: number) {
-		this.#score(scoreOf(tune, moodAt(new Date())), { id, tune: tune.id, title: '', live: tune.id === 'live' ? tune : undefined }, after);
+		this.#score(scoreOf(tune, moodAt(new Date())), { id, tune: tune.id, title: '', made: tune }, after);
 	}
 
 	#score(score: Score, now: Playing, after: number) {

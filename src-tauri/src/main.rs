@@ -85,6 +85,7 @@ fn main() {
             home_load,
             home_save,
             streamer_mode_set,
+            launcher::hidden_accounts::account_hide,
             minecraft_apply_official_version_update,
             minecraft_decline_official_version_update,
             minecraft_fetch_versions,
@@ -446,6 +447,9 @@ fn main() {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(_) | tauri::WindowEvent::Resized(_)) {
                 launcher::window_look(window.app_handle());
             }
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)) {
+                launcher::note_window(window.app_handle());
+            }
         })
         .setup(|app| {
             launcher::pulse::start();
@@ -475,20 +479,13 @@ fn main() {
             if let Some(w) = app.get_webview_window("main") {
                 launcher::hide_browser_keys(&w);
                 let _ = w.set_zoom(1.2);
-                if let Ok(Some(monitor)) = w.current_monitor() {
-                    let scale = monitor.scale_factor();
-                    let area = monitor.work_area().size.to_logical::<f64>(scale);
-                    let width = (area.width * 0.86).clamp(1000.0, 1720.0).min(area.width);
-                    let height = (area.height * 0.88).clamp(640.0, 1080.0).min(area.height);
-                    let _ = w.set_size(tauri::LogicalSize::new(width, height));
-                    let _ = w.center();
-                }
+                launcher::round_corners(&w);
+                launcher::place_window(&w);
                 if launcher::kid_cold_quiet() {
                     launcher::launcher_log_line("Детский ярлык: запускаю игру тихо, лаунчер не показываю");
                     launcher::window_look(app.handle());
                 } else {
-                    let _ = w.show();
-                    let _ = w.set_focus();
+                    launcher::bring_window(&w);
                 }
             }
             Ok(())
