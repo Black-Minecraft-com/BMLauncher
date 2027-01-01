@@ -145,6 +145,9 @@ impl WindowKeeper {
     }
 
     pub fn reveal(app: &AppHandle) {
+        if super::startup::wake(app, false) {
+            return;
+        }
         if QUIT_WHEN_IDLE.swap(false, Ordering::SeqCst) {
             discord::refresh();
         }

@@ -19,7 +19,32 @@ const long: Strand = {
 	loose: 0.42
 };
 
-const NUMBERS = '0.6036 -4.0230 5.4233 2.0453 -0.2919 5.4000 3.7620 4.4190 4.9311';
+const NUMBERS = '0.00120 -4.01759 5.70738 0.53640 -0.06549 5.40000 1.84379 4.58797 3.98718';
+
+function peakAngle(sim: HairSim) {
+	let peak = 0;
+	sim.pose(1, (_, x, y, z) => (peak = Math.max(peak, Math.abs(x), Math.abs(y), Math.abs(z))));
+	return peak;
+}
+
+test('bones stay still for ten seconds', () => {
+	const sim = new HairSim([long]);
+	for (let i = 0; i < 400; i++) {
+		sim.step([0, 0, 0]);
+		assert.ok(peakAngle(sim) < 1e-6);
+	}
+});
+
+test('a head turn settles in a second', () => {
+	const sim = new HairSim([long]);
+	sim.carry([0.8, 0, -0.6, 0, 1, 0, 0.6, 0, 0.8]);
+	sim.step([0, 0, 0]);
+	assert.ok(peakAngle(sim) > 0.05);
+	for (let i = 2; i <= 80; i++) {
+		sim.step([0, 0, 0]);
+		if (i >= 40) assert.ok(peakAngle(sim) < 0.004);
+	}
+});
 
 function points(sim: HairSim): number[] {
 	return sim.locks[0].now.flat();

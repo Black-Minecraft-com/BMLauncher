@@ -559,10 +559,51 @@ fn finish(
 }
 
 fn launcher_activity(home: &HomePersist, texts: &PresenceTexts, nick: Option<&str>) -> Value {
-    let version = non_empty(home.selected_version_id.as_deref());
+    let selected = non_empty(home.selected_version_id.as_deref()).and_then(|row| {
+        let prefs = crate::launcher::instance_prefs::InstancePrefsStore::get(row);
+        if prefs.discord_hidden {
+            return None;
+        }
+        let copy = crate::launcher::instances::copy_info(row).ok().flatten();
+        resolve_selection(row, copy, prefs.custom_name)
+    });
+    selected_activity(home, texts, nick, selected)
+}
+
+fn resolve_selection(row: &str, copy: Option<(String, String)>, custom: Option<String>) -> Option<(String, String)> {
+    let internal = |id: &str| id.len() == 17 && id.starts_with('c') && id[1..].bytes().all(|c| c.is_ascii_hexdigit());
+    let (source, label) = match copy {
+        Some(pair) => pair,
+        None if internal(row) => return None,
+        None => (row.to_string(), custom.unwrap_or_default()),
+    };
+    if internal(source.trim()) || source.trim().is_empty() {
+        return None;
+    }
+    let name = if label.trim() == row || label.trim() == source || internal(label.trim()) { String::new() } else { label };
+    Some((source, name))
+}
+
+fn selected_activity(home: &HomePersist, texts: &PresenceTexts, nick: Option<&str>, selected: Option<(String, String)>) -> Value {
+    let version = selected.as_ref().map(|(source, _)| source.trim());
+    let game = version.map(|id| crate::launcher::cosmetics_mod::split_version(id).map_or(id, |(base, _)| base));
+    let display = game.zip(version).map(|(base, source)| match modloader_from_version_id(source) {
+        Some(loader) if base != source => format!("{base} · {loader}"),
+        _ => source.to_owned(),
+    });
+    let details = selected.as_ref().zip(game)
+        .filter(|_| home.discord_show_launcher_version && !home.streamer_mode)
+        .and_then(|((_, name), base)| {
+            let name = name.trim();
+            let title = name.strip_suffix(&format!(" ({base})")).unwrap_or(name).trim();
+            if title.is_empty() || title == base {
+                return None;
+            }
+            clip(&format!("{} · {title}", texts.in_launcher), MAX_TEXT)
+        });
     let state = state_line(
         texts,
-        version.filter(|_| home.discord_show_launcher_version),
+        display.as_deref().filter(|_| home.discord_show_launcher_version),
         nick.filter(|_| home.discord_show_launcher_nick),
     );
     let mut assets = activity::Assets::new()
@@ -574,7 +615,7 @@ fn launcher_activity(home: &HomePersist, texts: &PresenceTexts, nick: Option<&st
         }
     }
     let since = LAUNCHER_SINCE_MS.load(Ordering::SeqCst);
-    finish(&texts.in_launcher, state, assets, if since > 0 { since } else { now_ms() }, texts)
+    finish(details.as_deref().unwrap_or(&texts.in_launcher), state, assets, if since > 0 { since } else { now_ms() }, texts)
 }
 
 fn playing_activity(home: &HomePersist, texts: &PresenceTexts, s: &PlaySession, nick: Option<&str>) -> Value {
@@ -612,6 +653,28 @@ mod discord_presence_tests {
 
     fn game(version: &str, player: &str) -> PlaySession {
         PlaySession { pid: 1, version_id: version.into(), player: player.into(), hidden: false, started_ms: 1_700_000_000_000, visit: 0, place: None }
+    }
+
+    #[test]
+    fn launcher_shows_the_pack_and_loader_instead_of_a_copy_id() {
+        let row = "c0123456789abcdef";
+        let copy = Some(("26.4.1-fabric".into(), "Fabulously Optimized (26.4.1)".into()));
+        let selected = resolve_selection(row, copy, None);
+        let texts = snap(None).texts;
+        let mut home = HomePersist::default();
+        let status = selected_activity(&home, &texts, None, selected.clone());
+        assert_eq!(status["details"], "В лаунчере · Fabulously Optimized");
+        assert_eq!(status["state"], "Версия: 26.4.1 · Fabric");
+        assert_eq!(status["assets"]["small_text"], "Fabric");
+        assert!(!status.to_string().contains(row));
+        home.streamer_mode = true;
+        assert_eq!(selected_activity(&home, &texts, None, selected.clone())["details"], "В лаунчере");
+        home.streamer_mode = false;
+        home.discord_show_launcher_version = false;
+        let hidden = selected_activity(&home, &texts, None, selected);
+        assert_eq!(hidden["details"], "В лаунчере");
+        assert!(hidden["state"].is_null());
+        assert!(resolve_selection(row, None, None).is_none());
     }
 
     #[test]

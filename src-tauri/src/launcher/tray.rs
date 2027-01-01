@@ -21,14 +21,14 @@ const GO_EVENT: &str = "tray-go";
 const MAX_RECENT: usize = 6;
 const MAX_LABEL_CHARS: usize = 48;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrayRecent {
     pub row_id: String,
     pub label: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrayMenuSpec {
     pub open: String,
@@ -143,14 +143,31 @@ fn current_spec() -> TrayMenuSpec {
     SPEC.lock().ok().and_then(|g| g.clone()).unwrap_or_default()
 }
 
+static PENDING: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+#[tauri::command]
+pub fn tray_pending() -> Option<(String, String)> {
+    PENDING.lock().ok()?.take()
+}
+
+fn dispatch(app: &AppHandle, event: &str, value: &str) {
+    if super::startup::sleeping() {
+        if let Ok(mut pending) = PENDING.lock() {
+            *pending = Some((event.to_owned(), value.to_owned()));
+        }
+        WindowKeeper::reveal(app);
+    } else {
+        WindowKeeper::reveal(app);
+        let _ = app.emit(event, value.to_owned());
+    }
+}
+
 fn play(app: &AppHandle, row_id: &str) {
-    WindowKeeper::reveal(app);
-    let _ = app.emit(PLAY_EVENT, row_id.to_string());
+    dispatch(app, PLAY_EVENT, row_id);
 }
 
 fn go(app: &AppHandle, place: &str) {
-    WindowKeeper::reveal(app);
-    let _ = app.emit(GO_EVENT, place);
+    dispatch(app, GO_EVENT, place);
 }
 
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
@@ -182,7 +199,27 @@ fn on_icon_event(app: &AppHandle, event: TrayIconEvent) {
     }
 }
 
+fn cache_path() -> Option<std::path::PathBuf> {
+    Some(super::paths::launcher_settings_dir().ok()?.join("login-tray.json"))
+}
+
+pub fn cache_login(enabled: bool) {
+    let Some(path) = cache_path() else { return };
+    if !enabled {
+        let _ = std::fs::remove_file(path);
+    } else if let Ok(data) = serde_json::to_vec(&current_spec()) {
+        let _ = std::fs::write(path, data);
+    }
+}
+
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
+    if super::startup::sleeping() {
+        let saved = cache_path().and_then(|p| std::fs::read(p).ok())
+            .and_then(|data| serde_json::from_slice::<TrayMenuSpec>(&data).ok());
+        if let (Some(spec), Ok(mut slot)) = (saved, SPEC.lock()) {
+            *slot = Some(spec.sanitized());
+        }
+    }
     let menu = current_spec().build_menu(app, install_control::game_running())?;
     let builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("BM Launcher")
@@ -204,6 +241,9 @@ pub fn sync(app: &AppHandle, spec: TrayMenuSpec) -> Result<(), String> {
     let spec = spec.sanitized();
     if let Ok(mut guard) = SPEC.lock() {
         *guard = Some(spec.clone());
+    }
+    if super::startup::login_options().ok().flatten().is_some_and(|options| options.enabled) {
+        cache_login(true);
     }
     rebuild(app, &spec)
 }
@@ -231,6 +271,21 @@ pub fn set_visible(app: &AppHandle, visible: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn login_menu_keeps_localized_labels_and_the_last_game() {
+        let menu = TrayMenuSpec {
+            open: "Open".into(),
+            last: Some("world".into()),
+            recent: vec![TrayRecent { row_id: "world".into(), label: "Мой мир".into() }],
+            ..TrayMenuSpec::default()
+        };
+        let bytes = serde_json::to_vec(&menu).unwrap();
+        let loaded = serde_json::from_slice::<TrayMenuSpec>(&bytes).unwrap().sanitized();
+        assert_eq!(loaded.open, "Open");
+        assert_eq!(loaded.recent[0].label, "Мой мир");
+        assert_eq!(loaded.middle(false), Middle::Play("world".into()));
+    }
 
     #[test]
     fn middle_button_never_starts_a_second_game() {

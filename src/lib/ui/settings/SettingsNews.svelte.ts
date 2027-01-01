@@ -1,7 +1,10 @@
 import { t } from '#lib/i18n/index.svelte.ts';
+import { solo } from '#lib/ui/storage/solo.svelte.ts';
 
 class SettingsNews {
 	private readonly entries = [
+		{ tab: 'launcher', section: 'window', key: 'login-tray', hint: 'settings.window.login' },
+		{ tab: 'look', section: 'sidebar', key: 'sidebar-figure', hint: 'settings.sidebar.hideFigure' },
 		{ tab: 'java', section: 'installed', key: 'java-default', hint: 'settings.java.newTip' }
 	];
 	private seen = $state<Record<string, boolean>>({});
@@ -16,9 +19,18 @@ class SettingsNews {
 		}
 	}
 
+	private unread(entry: { key: string }) {
+		if (entry.key === 'login-tray' && solo.state?.portable) return false;
+		return !this.seen[entry.key];
+	}
+
+	get any() {
+		return this.entries.some(entry => this.unread(entry));
+	}
+
 	hint(tab: string, section?: string) {
 		const item = this.entries.find(entry =>
-			entry.tab === tab && (!section || section === entry.section) && !this.seen[entry.key]
+			entry.tab === tab && (!section || section === entry.section) && this.unread(entry)
 		);
 		return item ? t(item.hint) : '';
 	}

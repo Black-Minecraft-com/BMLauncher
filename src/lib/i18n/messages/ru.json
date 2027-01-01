@@ -1600,6 +1600,8 @@
 	"servers.link.discord": "Discord",
 	"servers.link.wiki": "Вики",
 	"servers.link.store": "Магазин",
+	"settings.window.login": "Запускать BM Launcher в фоне при входе в систему",
+	"settings.window.loginDiscord": "Показывать статус в Discord ещё до открытия окна",
 	"settings.window.title": "Окно лаунчера",
 	"settings.window.tray": "При закрытии окна сворачиваться в трей",
 	"settings.window.trayHint": "Лаунчер останется рядом с часами — оттуда его можно открыть или сразу запустить сборку.",
@@ -2595,6 +2597,8 @@
 	"settings.navOrder.reset": "Сбросить",
 	"settings.navOrder.hide": "Убрать из левого меню",
 	"settings.navOrder.show": "Вернуть в левое меню",
+	"settings.sidebar.hideFigure": "Заменить 3D-модель маленькой кнопкой скина",
+
 	"settings.sidebar.hideAvatar": "Скрыть аватар в выборе аккаунта",
 	"settings.sidebar.hideAvatarHint": "Наверху левого меню и в списке аккаунтов останутся только ники. В узком окне мордочка всё равно видна — иначе кнопка была бы пустой.",
 	"logs.popout": "Открыть в отдельном окне",

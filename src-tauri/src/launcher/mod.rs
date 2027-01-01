@@ -132,7 +132,8 @@ mod fireworks;
 mod decor;
 mod gear;
 mod inked;
-mod tray;
+pub mod startup;
+pub mod tray;
 mod claws;
 mod sandbox;
 mod space;
@@ -252,6 +253,9 @@ pub fn launcher_log_line(line: &str) {
 
 pub fn start_shortcut_listener(app: tauri::AppHandle) {
     shortcuts::start_listener(app);
+}
+
+pub fn renew_shortcut_icons() {
     std::thread::spawn(shortcuts::renew_icons);
 }
 

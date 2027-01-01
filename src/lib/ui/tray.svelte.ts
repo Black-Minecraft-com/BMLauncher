@@ -30,6 +30,11 @@ class TrayBridge {
 			.then(({ listen }) => {
 				void listen<string>('tray-play', (ev) => void this.play(ev.payload));
 				void listen<string>('tray-go', (ev) => this.go(ev.payload));
+				void invoke<[string, string] | null>('tray_pending').then((pending) => {
+					if (!pending) return;
+					if (pending[0] === 'tray-play') void this.play(pending[1]);
+					else this.go(pending[1]);
+				}).catch(() => {});
 			})
 			.catch(() => {});
 	}

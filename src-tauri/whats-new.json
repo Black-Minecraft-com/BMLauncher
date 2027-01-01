@@ -1,94 +1,140 @@
 {
 	"ru": [
-		"Окно: больше не улетает вверх, когда выделяешь много сборок",
-		"Приятные мелочи: зелёный гребень теперь зовётся «Червокез»"
+		"Окно: Хочешь, чтобы лаунчер ждал тебя в трее? Включи автозапуск в настройках окна. Показывать ли статус в Discord до открытия окна, решаешь отдельно",
+		"Окно: Мешает персонаж слева? В разделе «Меню и главная» замени его маленькой кнопкой скина. Точки в настройках подскажут, где искать новое",
+		"Волосы: Переработали все 19 причёсок. Стоишь на месте — волосы не шевелятся. Побежал или повернул голову — пряди мягко качнутся и улягутся",
+		"Discord: Выбрал сборку? Друзья увидят её название, версию Minecraft и загрузчик вместо набора букв и цифр"
 	],
 	"en": [
-		"Window: it no longer jumps up when you select many instances",
-		"Nice little things: the green crest is now called “Wormhawk”"
+		"Window: In Launcher window, you can start BM Launcher in the background when you sign in. You choose separately whether to show your Discord activity before opening the window",
+		"Window: Want more room on the left? Replace the character with a small skin button in Menu and Home. Dots in Settings point to new options",
+		"Hair: All 19 hairstyles got a makeover. Hair stays still when you do. Run or turn your head and the strands sway together, then settle",
+		"Discord: Discord now shows the instance name, Minecraft version and mod loader instead of a string of letters and numbers"
 	],
 	"uk": [
-		"Вікно: більше не злітає вгору, коли виділяєш багато збірок",
-		"Приємні дрібниці: зелений гребінь тепер зветься «Черв'ірокез»"
+		"Вікно: У розділі «Вікно лаунчера» можна ввімкнути фоновий запуск під час входу в систему. Окремо обери, чи показувати статус у Discord до відкриття вікна",
+		"Вікно: Персонаж зліва заважає? У розділі «Меню та головна» заміни його маленькою кнопкою скіна. Крапки в налаштуваннях підкажуть, де шукати нове",
+		"Зачіски: Переробили всі 19 зачісок. Коли стоїш, волосся нерухоме. Побіжиш або повернеш голову — пасма м’яко гойднуться й уляжуться",
+		"Discord: У Discord замість набору літер і цифр тепер видно назву збірки, версію Minecraft і завантажувач"
 	],
 	"be": [
-		"Акно: больш не ўзлятае ўверх, калі вылучаеш шмат зборак",
-		"Прыемныя дробязі: зялёны грэбень цяпер завецца «Чарв'ірокез»"
+		"Акно: У раздзеле «Акно лаўнчара» можна ўключыць фонавы запуск пры ўваходзе ў сістэму. Асобна вырашы, ці паказваць статус у Discord да адкрыцця акна",
+		"Акно: Перашкаджае персанаж злева? Замяні яго маленькай кнопкай скіна ў наладах меню. Кропкі падкажуць, дзе шукаць новыя налады",
+		"Валасы: Перарабілі ўсе 19 прычосак. Калі стаіш, валасы нерухомыя. Пабяжыш ці павернеш галаву — пасмы мякка гайдануцца і ўлягуцца",
+		"Discord: У Discord замест набору літар і лічбаў цяпер відаць назву зборкі, версію Minecraft і загрузчык"
 	],
 	"de": [
-		"Fenster: Es springt nicht mehr nach oben, wenn du viele Instanzen auswählst",
-		"Kleine Freuden: Der grüne Kamm heißt jetzt „Wurmokese“"
+		"Fenster: In den Fenstereinstellungen kannst du BM Launcher bei der Anmeldung im Hintergrund starten lassen. Ob Discord schon vor dem Öffnen des Fensters deinen Status zeigt, bestimmst du separat",
+		"Fenster: Stört dich die Figur links? Ersetze sie in den Menüeinstellungen durch eine kleine Skin-Schaltfläche. Punkte markieren neue Einstellungen",
+		"Frisuren: Alle 19 Frisuren wurden überarbeitet. Im Stand ruhen die Haare. Wenn du läufst oder den Kopf drehst, schwingen die Strähnen sanft mit und kommen wieder zur Ruhe",
+		"Discord: Discord zeigt jetzt den Namen der Instanz, die Minecraft-Version und den Modloader statt einer langen Zeichenfolge"
 	],
 	"fr": [
-		"Fenêtre: elle ne saute plus vers le haut quand tu sélectionnes beaucoup d'instances",
-		"Petits plaisirs: la crête verte s'appelle maintenant « Verroquois »"
+		"Fenêtre: Dans les réglages de la fenêtre, tu peux lancer BM Launcher en arrière-plan à l’ouverture de session. Tu choisis séparément si Discord affiche ton statut avant l’ouverture de la fenêtre",
+		"Fenêtre: Le personnage à gauche te gêne ? Remplace-le par un petit bouton de skin dans les réglages du menu. Des points indiquent les nouvelles options",
+		"Coiffures: Les 19 coiffures ont été retravaillées. À l’arrêt, les cheveux restent immobiles. Quand tu cours ou tournes la tête, les mèches se balancent doucement puis retombent",
+		"Discord: Discord affiche désormais le nom de l’instance, la version de Minecraft et le chargeur de mods à la place d’une suite de lettres et de chiffres"
 	],
 	"es": [
-		"Ventana: ya no salta hacia arriba al seleccionar muchas instancias",
-		"Pequeños detalles: la cresta verde ahora se llama «Gusanoqués»"
+		"Ventana: En los ajustes de la ventana puedes hacer que BM Launcher se inicie en segundo plano al iniciar sesión. Tú decides si Discord muestra tu estado antes de abrir la ventana",
+		"Ventana: ¿Te estorba el personaje de la izquierda? Cámbialo por un botón pequeño de skin en los ajustes del menú. Los puntos señalan las opciones nuevas",
+		"Peinados: Hemos retocado los 19 peinados. Si no te mueves, el pelo tampoco. Al correr o girar la cabeza, los mechones se balancean suavemente y vuelven a su sitio",
+		"Discord: Discord ahora muestra el nombre de la instancia, la versión de Minecraft y el cargador de mods en lugar de una serie de letras y números"
 	],
 	"it": [
-		"Finestra: non salta più verso l'alto quando selezioni molte istanze",
-		"Piccole gioie: la cresta verde ora si chiama «Vermohawk»"
+		"Finestra: Nelle impostazioni della finestra puoi avviare BM Launcher in background all’accesso. Scegli a parte se mostrare lo stato su Discord prima di aprire la finestra",
+		"Finestra: Il personaggio a sinistra ti dà fastidio? Nelle impostazioni del menu puoi sostituirlo con un piccolo pulsante per la skin. I puntini indicano le nuove opzioni",
+		"Acconciature: Abbiamo rivisto tutte e 19 le acconciature. Quando ti fermi, anche i capelli si fermano. Se corri o giri la testa, le ciocche oscillano dolcemente e tornano a posto",
+		"Discord: Discord ora mostra il nome dell’istanza, la versione di Minecraft e il mod loader al posto di una sequenza di lettere e numeri"
 	],
 	"pt": [
-		"Janela: não pula mais para cima quando você seleciona muitas instâncias",
-		"Pequenas coisas boas: a crista verde agora se chama “Minhocano”"
+		"Janela: Nas configurações da janela, você pode iniciar o BM Launcher em segundo plano ao entrar no sistema. Você escolhe separadamente se quer mostrar o status no Discord antes de abrir a janela",
+		"Janela: O personagem à esquerda atrapalha? Troque por um pequeno botão de skin nas configurações do menu. Os pontos indicam as opções novas",
+		"Penteados: Refizemos os 19 penteados. Quando você para, o cabelo também para. Ao correr ou virar a cabeça, as mechas balançam de leve e voltam ao lugar",
+		"Discord: O Discord agora mostra o nome da instância, a versão do Minecraft e o carregador de mods em vez de uma sequência de letras e números"
 	],
 	"pl": [
-		"Okno: nie ucieka już do góry, gdy zaznaczasz wiele instancji",
-		"Miłe drobiazgi: zielony grzebień nazywa się teraz „Robakokez”"
+		"Okno: W ustawieniach okna możesz włączyć uruchamianie BM Launchera w tle po zalogowaniu. Osobno zdecydujesz, czy Discord ma pokazywać status przed otwarciem okna",
+		"Okno: Postać po lewej przeszkadza? W ustawieniach menu zastąp ją małym przyciskiem skórki. Kropki wskazują nowe opcje",
+		"Fryzury: Poprawiliśmy wszystkie 19 fryzur. Gdy stoisz, włosy się nie ruszają. Gdy biegniesz lub obracasz głowę, pasma lekko falują i wracają na miejsce",
+		"Discord: Discord pokazuje teraz nazwę instancji, wersję Minecrafta i program ładujący mody zamiast ciągu liter i cyfr"
 	],
 	"sv": [
-		"Fönster: det hoppar inte längre uppåt när du markerar många instanser",
-		"Små trevligheter: den gröna kammen heter nu ”Maskohikan”"
+		"Fönster: I fönsterinställningarna kan du låta BM Launcher starta i bakgrunden när du loggar in. Du väljer separat om Discord ska visa din status innan du öppnar fönstret",
+		"Fönster: Är figuren till vänster i vägen? Byt ut den mot en liten skinknapp i menyinställningarna. Prickar visar var det finns nya inställningar",
+		"Frisyrer: Alla 19 frisyrer har gjorts om. När du står still är håret stilla. När du springer eller vrider på huvudet svajar håret mjukt och lägger sig igen",
+		"Discord: Discord visar nu instansens namn, Minecraft-versionen och moddladdaren i stället för en rad bokstäver och siffror"
 	],
 	"lv": [
-		"Logs: tas vairs nelec uz augšu, kad atzīmē daudz instanču",
-		"Patīkamas sīkumi: zaļo sekstīti tagad sauc „Tārpokēzs”"
+		"Logs: Loga iestatījumos vari ieslēgt BM Launcher palaišanu fonā, piesakoties sistēmā. Atsevišķi izvēlies, vai Discord rādīs tavu statusu jau pirms loga atvēršanas",
+		"Logs: Traucē tēls kreisajā pusē? Izvēlnes iestatījumos aizstāj to ar mazu apvalka pogu. Punktiņi norāda uz jaunajiem iestatījumiem",
+		"Matu frizūras: Pārveidojām visas 19 frizūras. Kad stāvi, mati nekustas. Skrienot vai pagriežot galvu, šķipsnas viegli sašūpojas un atkal nostājas vietā",
+		"Discord: Discord tagad burtu un ciparu virknes vietā rāda komplekta nosaukumu, Minecraft versiju un modu ielādētāju"
 	],
 	"vi": [
-		"Cửa sổ: không còn bị nhảy lên khi bạn chọn nhiều bản dựng",
-		"Điều nhỏ xinh: mào tóc xanh lá giờ có tên là “Giunhican”"
+		"Cửa sổ: Trong cài đặt cửa sổ, bạn có thể cho BM Launcher chạy nền khi đăng nhập. Bạn có thể chọn riêng việc hiển thị trạng thái Discord trước khi mở cửa sổ",
+		"Cửa sổ: Nhân vật bên trái chiếm chỗ? Hãy thay bằng nút trang phục nhỏ trong cài đặt menu. Các dấu chấm giúp bạn tìm tùy chọn mới",
+		"Kiểu tóc: Cả 19 kiểu tóc đều được làm lại. Khi bạn đứng yên, tóc cũng đứng yên. Khi bạn chạy hoặc quay đầu, các lọn tóc khẽ đung đưa rồi trở về vị trí cũ",
+		"Discord: Discord giờ hiển thị tên bản chơi, phiên bản Minecraft và trình tải mod thay cho chuỗi chữ và số"
 	],
 	"ja": [
-		"ウィンドウ: インスタンスをたくさん選択しても、画面が上にずれなくなりました",
-		"ちょっといいこと: 緑のとさかの名前が「ミミズヒカン」になりました"
+		"ウィンドウ: ウィンドウ設定で、ログイン時に BM Launcher をバックグラウンドで起動できます。ウィンドウを開く前に Discord にステータスを表示するかどうかも個別に選べます",
+		"ウィンドウ: 左のキャラクターが邪魔なら、メニュー設定で小さなスキンボタンに切り替えられます。新しい設定は丸印が目印です",
+		"ヘアスタイル: 全19種類の髪型を作り直しました。立ち止まると髪も止まり、走ったり顔を向けたりすると髪がふわっと揺れて元に戻ります",
+		"Discord: Discord に英数字の羅列ではなく、インスタンス名、Minecraft のバージョン、Mod ローダーが表示されます"
 	],
 	"zh": [
-		"窗口: 选择很多实例时，窗口不会再往上跳了",
-		"小确幸: 绿色鸡冠头现在叫“蚯蚓莫西干”"
+		"窗口: 在窗口设置中可让 BM Launcher 在登录系统时于后台启动。还可以单独选择是否在打开窗口前就显示 Discord 状态",
+		"窗口: 左边的角色挡住了视线？在菜单设置中把它换成小皮肤按钮。跟着小圆点就能找到新增的设置",
+		"发型: 重新制作了全部 19 款发型。站着不动时头发也会静止，跑步或转头时发束会轻轻摆动，然后自然落下",
+		"Discord: Discord 现在会显示实例名称、Minecraft 版本和模组加载器，不再是一串字母和数字"
 	],
 	"zh-Hant": [
-		"視窗: 選取很多實例時，視窗不會再往上跳了",
-		"小確幸: 綠色雞冠頭現在叫「蚯蚓莫西干」"
+		"視窗: 在視窗設定中可讓 BM Launcher 在登入系統時於背景啟動。還能單獨選擇是否在開啟視窗前就顯示 Discord 狀態",
+		"視窗: 左邊的角色擋住畫面了嗎？到選單設定把它換成小型外觀按鈕。跟著小圓點就能找到新增的設定",
+		"髮型: 重新製作了全部 19 款髮型。站著不動時頭髮也會靜止，跑步或轉頭時髮束會輕輕擺動，再自然落下",
+		"Discord: Discord 現在會顯示實例名稱、Minecraft 版本和模組載入器，不再是一串英文字母和數字"
 	],
 	"kk": [
-		"Терезе: көп құрастыруды белгілегенде енді жоғары секірмейді",
-		"Жағымды ұсақ-түйек: жасыл айдар енді «Wormhawk» деп аталады"
+		"Терезе: Терезе баптауларында жүйеге кіргенде BM Launcher қолданбасын фонда іске қосуды қосуға болады. Терезе ашылғанға дейін Discord-та күйіңді көрсетуді бөлек таңдайсың",
+		"Терезе: Сол жақтағы кейіпкер кедергі келтіре ме? Мәзір баптауларында оны шағын скин түймесімен ауыстыр. Нүктелер жаңа баптауларды көрсетеді",
+		"Шаш үлгілері: 19 шаш үлгісінің бәрін қайта жасадық. Орныңда тұрғанда шаш қозғалмайды. Жүгіргенде немесе басыңды бұрғанда шаш сәл тербеліп, орнына түседі",
+		"Discord: Discord енді әріптер мен сандар тізбегінің орнына жинақ атауын, Minecraft нұсқасын және мод жүктеушісін көрсетеді"
 	],
 	"tt": [
-		"Тәрәзә: күп җыелманы сайлаганда инде өскә сикерми",
-		"Күңелле вак-төяк: яшел кикрик хәзер «Wormhawk» дип атала"
+		"Тәрәзә: Тәрәзә көйләүләрендә системага кергәндә BM Launcher программасын фонда эшләтеп җибәрүне кабыза аласың. Тәрәзәне ачканчы Discord статусын күрсәтергәме икәнен аерым сайла",
+		"Тәрәзә: Сул яктагы персонаж комачаулыймы? Меню көйләүләрендә аны кечкенә скин төймәсенә алыштыр. Нокталар яңа көйләүләрне табарга ярдәм итә",
+		"Чәч: 19 чәч рәвешенең барысын да яңадан эшләдек. Тыныч кына торганда чәч селкенми. Йөгергәндә яки башыңны борганда чәч бераз тирбәлә дә урынына ята",
+		"Discord: Discord хәзер хәрефләр һәм саннар тезмәсе урынына җыелма исемен, Minecraft версиясен һәм мод йөкләгечен күрсәтә"
 	],
 	"tr": [
-		"Pencere: çok sayıda kurulum seçtiğinde artık yukarı kaymıyor",
-		"Küçük güzellikler: yeşil ibiğin adı artık “Wormhawk”"
+		"Pencere: Pencere ayarlarından oturum açtığında BM Launcher’ın arka planda başlamasını sağlayabilirsin. Pencereyi açmadan önce Discord durumunun gösterilip gösterilmeyeceğini ayrıca seçebilirsin",
+		"Pencere: Soldaki karakter yer mi kaplıyor? Menü ayarlarından onu küçük bir görünüm düğmesiyle değiştir. Noktalar yeni ayarları gösterir",
+		"Saçlar: 19 saç modelinin tamamını yeniledik. Durduğunda saçların da duruyor. Koştuğunda veya başını çevirdiğinde saç tutamları hafifçe sallanıp yerine oturuyor",
+		"Discord: Discord artık harf ve rakam dizisi yerine paket adını, Minecraft sürümünü ve mod yükleyicisini gösteriyor"
 	],
 	"ko": [
-		"창: 빌드를 많이 선택해도 더 이상 위로 밀려 올라가지 않아요",
-		"소소한 즐거움: 초록색 볏 머리의 이름이 이제 ‘Wormhawk’예요"
+		"창: 창 설정에서 로그인할 때 BM Launcher를 백그라운드로 시작할 수 있어요. 창을 열기 전부터 Discord에 활동을 표시할지도 따로 선택할 수 있어요",
+		"창: 왼쪽 캐릭터가 거슬리나요? 메뉴 설정에서 작은 스킨 버튼으로 바꿔 보세요. 새 설정에는 점이 표시돼요",
+		"헤어스타일: 헤어스타일 19종을 모두 새로 다듬었어요. 가만히 서 있으면 머리카락도 멈추고 달리거나 고개를 돌리면 부드럽게 흔들리다 제자리로 돌아와요",
+		"Discord: Discord에 영문과 숫자가 뒤섞인 ID 대신 인스턴스 이름, Minecraft 버전, 모드 로더가 표시돼요"
 	],
 	"cs": [
-		"Okno: už neuskakuje nahoru, když označíš hodně instancí",
-		"Milé drobnosti: zelený hřeben se teď jmenuje „Wormhawk“"
+		"Okno: V nastavení okna můžeš zapnout spouštění BM Launcheru na pozadí po přihlášení. Zvlášť si zvolíš, jestli má Discord ukazovat stav už před otevřením okna",
+		"Okno: Překáží ti postava vlevo? V nastavení nabídky ji nahraď malým tlačítkem skinu. Tečky tě navedou k novým volbám",
+		"Účesy: Přepracovali jsme všech 19 účesů. Když stojíš, vlasy se nehýbou. Při běhu nebo otočení hlavy se prameny lehce zhoupnou a zase se ustálí",
+		"Discord: Discord teď místo změti písmen a číslic ukazuje název instance, verzi Minecraftu a zavaděč modů"
 	],
 	"hu": [
-		"Ablak: már nem ugrik fel, ha sok példányt jelölsz ki",
-		"Apró örömök: a zöld taraj neve mostantól „Wormhawk”"
+		"Ablak: Az ablak beállításainál bekapcsolhatod, hogy a BM Launcher bejelentkezéskor elinduljon a háttérben. Külön választhatsz, hogy a Discord már az ablak megnyitása előtt mutassa-e az állapotodat",
+		"Ablak: Útban van a bal oldali karakter? A menü beállításainál lecserélheted egy kis kinézetgombra. Pontok jelzik az új beállításokat",
+		"Frizurák: Mind a 19 frizurát átdolgoztuk. Ha egy helyben állsz, a hajad sem mozog. Futáskor vagy fejfordításkor a tincsek lágyan meglendülnek, majd visszasimulnak",
+		"Discord: A Discord most betűk és számok helyett a példány nevét, a Minecraft verzióját és a modbetöltőt mutatja"
 	],
 	"nl": [
-		"Venster: het springt niet meer omhoog als je veel instanties selecteert",
-		"Fijne kleinigheden: de groene kam heet nu ‘Wormhawk’"
+		"Venster: In de vensterinstellingen kun je BM Launcher bij het aanmelden op de achtergrond laten starten. Je kiest apart of Discord je status al laat zien voordat je het venster opent",
+		"Venster: Staat het personage links in de weg? Vervang het in de menu-instellingen door een kleine skinknop. Stipjes wijzen je de weg naar nieuwe opties",
+		"Kapsels: Alle 19 kapsels zijn vernieuwd. Als je stilstaat, blijft je haar ook stil. Als je rent of je hoofd draait, bewegen de lokken zachtjes mee en vallen ze weer op hun plek",
+		"Discord: Discord toont nu de naam van de instantie, de Minecraft-versie en de modloader in plaats van een reeks letters en cijfers"
 	]
 }

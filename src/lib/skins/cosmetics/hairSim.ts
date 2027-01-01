@@ -5,22 +5,15 @@ export const STEP = 1 / 40;
 const NECK = 24;
 const CARRY = 0.8;
 const TRAIL = 0.9;
-const LAG = 0.42;
+const LAG = 0.24;
 const LIMIT = 56;
 const CALM = 0.38;
-const ROOT = 0.55;
 const FOLLOW = 0.7;
 const YIELD = 0.3;
-const RISE = 0.04;
+const RISE = 0.14;
 const HEAD_GAP = 0.9;
 const BODY_GAP = 0.6;
-const BREEZE = 0.115;
-const RIPPLE = 0.8;
 const GAIN = 2.2;
-const FLAP = 0.85;
-const BEAT = 10;
-const SURGE = 0.32;
-const ROLL = 0.12;
 const KINK = 0.42;
 const SNAP = 0.85;
 const FORCE = 2.5;
@@ -111,10 +104,9 @@ class Lock {
 		}
 	}
 
-	step(wind: number[], torso: number[], time: number) {
+	step(wind: number[], torso: number[]) {
 		const { freq, damp, loose } = this.strand;
 		this.give();
-		const gale = Math.hypot(wind[0], wind[2]);
 		const shove = [0, 0, 0];
 		const stuck = [0, 0, 0];
 		let up = this.root;
@@ -124,15 +116,10 @@ class Lock {
 			const keep = Math.max(0, 1 - 2 * (CALM + damp * 0.5) * w);
 			const [p, o, v, r, long] = [this.now[i], this.bend[i], this.pace[i], this.rest[i], this.long[i]];
 			const pull = loose * GAIN * this.share(i);
-			const strength = FLAP * Math.min(1.5, gale);
-			const flap = Math.sin(time * BEAT - i * RIPPLE * 1.6) * strength;
-			const swing = Math.sin(time * BEAT * 0.6 - i * RIPPLE) * strength * 0.6;
-			const surge = 1 + Math.sin(time * 3.1 - i * 0.5) * SURGE;
-			const blow = [wind[0] * surge + Math.sin(time * 1.3 - i * RIPPLE) * BREEZE + swing, wind[1] + flap, wind[2] * surge + Math.sin(time * 0.9 - i * RIPPLE) * BREEZE];
-			const strong = Math.hypot(blow[0], blow[1], blow[2]) * pull;
+			const strong = Math.hypot(wind[0], wind[1], wind[2]) * pull;
 			const soft = strong > 1e-6 ? (this.most * Math.tanh(strong / this.most) * pull) / strong : 0;
 			for (let c = 0; c < 3; c++) {
-				v[c] = v[c] * keep + k * (blow[c] * soft - o[c]);
+				v[c] = v[c] * keep + k * (wind[c] * soft - o[c]);
 				o[c] += v[c];
 			}
 			this.hem(o);
@@ -170,7 +157,7 @@ class Lock {
 	}
 
 	private share(i: number): number {
-		return ROOT + (1 - ROOT) * this.along(i);
+		return Math.min(1, (this.whole / 10) ** 2) * this.along(i);
 	}
 
 	private hem(o: number[]) {
@@ -242,7 +229,6 @@ function arc(from: number[], r: number[], p: number[], up: number[], long: numbe
 
 export class HairSim {
 	readonly locks: Lock[];
-	private time = 0;
 
 	constructor(strands: Strand[]) {
 		this.locks = strands.map((strand) => new Lock(strand));
@@ -257,8 +243,7 @@ export class HairSim {
 	}
 
 	step(wind: number[], torso: number[] = UPRIGHT) {
-		this.time += STEP;
-		this.locks.forEach((lock, i) => lock.step(wind, torso, this.time + i * ROLL));
+		for (const lock of this.locks) lock.step(wind, torso);
 	}
 
 	pose(alpha: number, out: (bone: string, x: number, y: number, z: number) => void) {

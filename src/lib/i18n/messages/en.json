@@ -1600,6 +1600,8 @@
 	"servers.link.discord": "Discord",
 	"servers.link.wiki": "Wiki",
 	"servers.link.store": "Store",
+	"settings.window.login": "Start BM Launcher in the background when I sign in",
+	"settings.window.loginDiscord": "Show Discord activity before I open the launcher window",
 	"settings.window.title": "Launcher window",
 	"settings.window.tray": "Minimize to tray when closing the window",
 	"settings.window.trayHint": "The launcher stays next to the clock — open it or start an instance right from there.",
@@ -2595,6 +2597,8 @@
 	"settings.navOrder.reset": "Reset",
 	"settings.navOrder.hide": "Hide from the left menu",
 	"settings.navOrder.show": "Show in the left menu",
+	"settings.sidebar.hideFigure": "Replace the 3D model with a small skin button",
+
 	"settings.sidebar.hideAvatar": "Hide avatar in account picker",
 	"settings.sidebar.hideAvatarHint": "Only nicknames stay at the top of the sidebar and in the account list. In a narrow window the face still shows, otherwise the button would be empty.",
 	"logs.popout": "Open in a separate window",

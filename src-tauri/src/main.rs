@@ -58,7 +58,9 @@ use launcher::{
 
 fn main() {
     launcher::remember_shortcut_launch();
-    launcher::solo::need_webview();
+    if !launcher::startup::login() {
+        launcher::solo::need_webview();
+    }
     let mut context = tauri::generate_context!();
     launcher::set_window_icon(&mut context);
     tauri::Builder::default()
@@ -325,6 +327,9 @@ fn main() {
             skins_ely,
             skins_face,
             tray_sync,
+            launcher::tray::tray_pending,
+            launcher::startup::login_options,
+            launcher::startup::login_set,
             instance_prefs_get,
             instance_prefs_set_discord,
             instance_prefs_set_update_channel,
@@ -452,49 +457,69 @@ fn main() {
             }
         })
         .setup(|app| {
-            launcher::pulse::start();
-            launcher::watch_proxy(app.handle());
-            launcher::apply_limits();
-            launcher::stock_cosmetics_mod();
-            launcher::sweep_stale_uploads();
-            launcher::log_launcher_started(&app.package_info().version.to_string());
-            launcher::ely::rename_old_helper();
-            launcher::meet_left_games(app.handle());
-            launcher::java_updates::start(app.handle().clone());
-            launcher::self_update::start(app.handle().clone());
-            launcher::solo::start();
-            launcher::world_cloud::start(app.handle().clone());
-            launcher::appimage_desktop::integrate();
-            launcher::start_discord_presence();
-            launcher::start_instance_packs(app.handle().clone());
-            launcher::start_shortcut_listener(app.handle().clone());
-            if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() {
-                tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?
-                    .data_directory(launcher::webview_dir())
-                    .build()?;
+            let login = launcher::startup::login();
+            if login {
+                #[cfg(target_os = "macos")]
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                launcher::startup::sleep();
+            } else {
+                launcher::pulse::start();
             }
+            launcher::start_shortcut_listener(app.handle().clone());
             if let Err(e) = launcher::install_tray(app.handle()) {
                 eprintln!("tray: {e}");
-            }
-            if let Some(w) = app.get_webview_window("main") {
-                launcher::hide_browser_keys(&w);
-                let _ = w.set_zoom(1.2);
-                launcher::round_corners(&w);
-                launcher::place_window(&w);
-                if launcher::kid_cold_quiet() {
-                    launcher::launcher_log_line("Детский ярлык: запускаю игру тихо, лаунчер не показываю");
-                    launcher::window_look(app.handle());
-                } else {
-                    launcher::bring_window(&w);
+                if login {
+                    launcher::startup::wake(app.handle(), false);
                 }
+            }
+            if !login {
+                open_launcher(app.handle(), launcher::kid_cold_quiet())?;
             }
             Ok(())
         })
         .build(context)
         .expect("error while running tauri application")
-        .run(|_, event| match event {
+        .run(|_app, event| match event {
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => launcher::WindowKeeper::reveal(_app),
             tauri::RunEvent::ExitRequested { .. } => launcher::farewell::hurry(),
             tauri::RunEvent::Exit => launcher::farewell::finish(),
             _ => {}
         });
+}
+
+fn open_launcher(app: &tauri::AppHandle, quiet: bool) -> tauri::Result<()> {
+    launcher::renew_shortcut_icons();
+    launcher::watch_proxy(app);
+    launcher::apply_limits();
+    launcher::stock_cosmetics_mod();
+    launcher::sweep_stale_uploads();
+    launcher::log_launcher_started(&app.package_info().version.to_string());
+    launcher::ely::rename_old_helper();
+    launcher::meet_left_games(app);
+    launcher::java_updates::start(app.clone());
+    launcher::self_update::start(app.clone());
+    launcher::solo::start();
+    launcher::world_cloud::start(app.clone());
+    launcher::appimage_desktop::integrate();
+    launcher::start_discord_presence();
+    launcher::start_instance_packs(app.clone());
+    if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() {
+        tauri::WebviewWindowBuilder::from_config(app, &cfg)?
+            .data_directory(launcher::webview_dir())
+            .build()?;
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        launcher::hide_browser_keys(&w);
+        let _ = w.set_zoom(1.2);
+        launcher::round_corners(&w);
+        launcher::place_window(&w);
+        if quiet {
+            launcher::launcher_log_line("Детский ярлык: запускаю игру тихо, лаунчер не показываю");
+            launcher::window_look(app);
+        } else {
+            launcher::bring_window(&w);
+        }
+    }
+    Ok(())
 }

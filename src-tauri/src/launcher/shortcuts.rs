@@ -83,6 +83,12 @@ pub fn parse_launch_args(args: &[String]) -> Option<LaunchRequest> {
 
 pub fn remember_from_process_args() {
     let args: Vec<String> = std::env::args().collect();
+    if super::startup::login() {
+        if hand_off(&Handoff { probe: true, ..Handoff::default() }) {
+            std::process::exit(0);
+        }
+        return;
+    }
     if let Some(url) = deep_link::url_from_args(&args) {
         if hand_off(&Handoff::link(&url)) {
             std::process::exit(0);
@@ -128,6 +134,8 @@ struct Handoff {
     deep_link: Option<String>,
     #[serde(default)]
     show: bool,
+    #[serde(default)]
+    probe: bool,
 }
 
 impl Handoff {
@@ -174,6 +182,7 @@ fn hand_off(what: &Handoff) -> bool {
         request: what.request.clone(),
         deep_link: what.deep_link.clone(),
         show: what.show,
+        probe: what.probe,
     };
     let Ok(line) = serde_json::to_string(&msg) else {
         return false;
@@ -240,6 +249,10 @@ fn accept(app: &AppHandle, stream: TcpStream, token: &str) {
         launcher_log::append_line("Ярлык: пришёл запрос с неверным паролем — пропускаю");
         return;
     }
+    if msg.probe {
+        let _ = (&stream).write_all(b"ok\n");
+        return;
+    }
     if let Some(url) = msg.deep_link {
         deep_link::remember(&url);
         let _ = (&stream).write_all(b"ok\n");
@@ -260,7 +273,9 @@ fn accept(app: &AppHandle, stream: TcpStream, token: &str) {
     let quiet = req.kid.as_ref().is_some_and(|k| k.quiet);
     set_pending(req);
     let _ = (&stream).write_all(b"ok\n");
-    if !quiet {
+    if quiet {
+        super::startup::wake(app, true);
+    } else {
         WindowKeeper::reveal(app);
     }
     let _ = app.emit("shortcut-launch", ());
@@ -694,7 +709,7 @@ mod tests {
         let sent = serde_json::to_value(Handoff::show()).unwrap();
         assert!(sent["request"].is_null() && sent["deep_link"].is_null());
         let old: Handoff = serde_json::from_str("{\"token\":\"t\",\"deep_link\":\"bmlauncher://x\"}").unwrap();
-        assert!(!old.show && old.deep_link.is_some());
+        assert!(!old.show && !old.probe && old.deep_link.is_some());
     }
 
     #[test]

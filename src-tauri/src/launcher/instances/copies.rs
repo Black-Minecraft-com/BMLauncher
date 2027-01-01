@@ -179,12 +179,16 @@ pub fn set_copy_source(row_id: &str, version_id: &str) -> Result<(), String> {
     update_copy(row_id, |c| c.source_version_id = version_id.to_string())
 }
 
-pub fn copy_source(row_id: &str) -> Result<Option<String>, String> {
+pub fn copy_info(row_id: &str) -> Result<Option<(String, String)>, String> {
     Ok(load_manifest()?
         .copies
         .into_iter()
         .find(|c| c.id == row_id)
-        .map(|c| c.source_version_id))
+        .map(|c| (c.source_version_id, c.label)))
+}
+
+pub fn copy_source(row_id: &str) -> Result<Option<String>, String> {
+    Ok(copy_info(row_id)?.map(|(source, _)| source))
 }
 
 pub fn row_label(row_id: &str) -> String {

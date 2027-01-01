@@ -7,6 +7,7 @@
 	import LanguageChips from '#lib/ui/LanguageChips.svelte';
 	import Modal from '#lib/ui/Modal.svelte';
 	import PixelSays from '#lib/ui/PixelSays.svelte';
+	import { LoginSettings } from '#lib/ui/settings/login.svelte.ts';
 	import Switch from '#lib/ui/Switch.svelte';
 	import { solo } from '#lib/ui/storage/solo.svelte.ts';
 	import type { HomePrefs } from './homePrefs.svelte.ts';
@@ -16,6 +17,8 @@
 	let picking = $state(false);
 	let discord = $state(true);
 	let links = $state(true);
+	let startInTray = $state(true);
+	const login = new LoginSettings();
 
 	const language = $derived(shownLocale());
 	const flag = $derived(flagSrc(i18n.shown));
@@ -23,7 +26,13 @@
 
 	onMount(() => void solo.load());
 
-	function go() {
+	$effect(() => {
+		if (prefs.ready && prefs.value.discordAsk) void login.load();
+	});
+
+	async function go() {
+		if (login.busy) return;
+		if (login.options && startInTray !== login.options.enabled && !(await login.save(startInTray))) return;
 		if (asksLinks) void solo.setLinks(links);
 		prefs.answerDiscord(discord);
 	}
@@ -48,6 +57,12 @@
 		<Switch checked={discord} onchange={(v) => (discord = v)} hint={t('home.hello.discordHint')}>
 			{t('home.hello.discord')}
 		</Switch>
+		{#if login.options}
+			<Switch checked={startInTray} disabled={login.busy} onchange={(v) => (startInTray = v)}>
+				{t('settings.window.login')}
+			</Switch>
+		{/if}
+		{#if login.error}<p role="alert">{t('common.failed', { error: login.error })}</p>{/if}
 		{#if solo.warning}
 			<PixelSays>{t(solo.warning)}</PixelSays>
 		{/if}
@@ -57,7 +72,7 @@
 			</Switch>
 		{/if}
 		{#snippet actions()}
-			<button type="button" class="ui-btn ui-btn--accent" onclick={go}>{t('home.hello.go')}</button>
+			<button type="button" class="ui-btn ui-btn--accent" disabled={login.busy} onclick={go}>{t('home.hello.go')}</button>
 		{/snippet}
 	</Modal>
 {/if}

@@ -32,6 +32,8 @@
 	import { DragOrder } from './dragOrder.svelte.ts';
 	import { setAccountOrder } from './accounts/accountOrder.svelte.ts';
 	import { accAvatar } from './accAvatar.svelte';
+	import { settingsNews } from './settings/SettingsNews.svelte.ts';
+	import { sidebarFigure } from '#lib/ui/sidebarFigure.svelte.ts';
 	import { quickButton, quickLauncher, quickPlay, quickRow } from './quickPlay.svelte';
 	import { sidebarFold, setSidebarFolded } from './sidebarFold.svelte';
 	import SidebarEdge from './SidebarEdge.svelte';
@@ -75,7 +77,7 @@
 	const narrow = $derived(tightWindow || (pull?.narrow ?? sidebarFold.folded));
 	const FIGURE_NEEDS = 150;
 	let room = $state(FIGURE_NEEDS);
-	const tightRoom = $derived(room < FIGURE_NEEDS);
+	const tightRoom = $derived(sidebarFigure.hidden || room < FIGURE_NEEDS);
 	const onSkins = $derived(page.url.pathname.startsWith('/skins'));
 	const figure = $derived(!onSkins && !!currentSkin.url && !narrow && !tightRoom);
 	const mainItems = $derived([
@@ -338,6 +340,7 @@
 			type="button"
 			class="nav__item"
 			class:nav__item--active={settingsDialog.open}
+			class:has-news={settingsNews.any}
 			aria-label={t('nav.settings')}
 			use:tip={named(t('nav.settings'))}
 			onclick={() => openSettings()}
@@ -540,6 +543,21 @@
 		margin: 0;
 		padding: 0 3px 0 1px;
 		list-style: none;
+	}
+
+	.has-news {
+		position: relative;
+	}
+
+	.has-news::after {
+		content: '';
+		position: absolute;
+		right: 5px;
+		top: 5px;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--ui-accent);
 	}
 
 	.nav__item {
