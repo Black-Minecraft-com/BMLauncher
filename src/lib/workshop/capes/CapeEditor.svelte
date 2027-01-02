@@ -62,7 +62,7 @@
 
 <div class="editor">
 	<header class="top">
-		<button type="button" class="ui-btn square" aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp(wish ? '/skins' : '/workshop')}><ArrowLeft size={18} /></button>
+		<button type="button" class="ui-btn square" data-pad-back aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp(wish ? '/skins' : '/workshop')}><ArrowLeft size={18} /></button>
 		<input class="name" type="text" maxlength="32" spellcheck="false" aria-label={t('capes.name')} placeholder={t('capes.mine')} value={studio.name} oninput={(e) => studio.rename(e.currentTarget.value)} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 		<span class="gap"></span>
 		<button type="button" class="ui-btn big" disabled={studio.fresh} onclick={() => void studio.save()}><Save size={16} />{t(studio.fresh ? 'banners.saved' : 'common.save')}</button>

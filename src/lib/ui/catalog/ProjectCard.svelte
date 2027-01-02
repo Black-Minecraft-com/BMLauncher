@@ -62,6 +62,7 @@
 {#if tile}
 	<div
 		class="tile"
+		data-pad-project={onview ? hit.projectId : undefined}
 		class:clickable={!!onview}
 		style:animation-delay={`${Math.min(index, 12) * 30}ms`}
 		role="button"
@@ -96,6 +97,7 @@
 {:else}
 	<div
 		class="card"
+		data-pad-project={onview ? hit.projectId : undefined}
 		class:clickable={!!onview}
 		style:animation-delay={`${Math.min(index, 12) * 30}ms`}
 		role="button"

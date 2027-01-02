@@ -190,6 +190,10 @@
 		box-shadow: 0 0 0 2px var(--ui-accent);
 	}
 
+	:global(html[data-pad]) .tile:focus :global(canvas) {
+		box-shadow: none;
+	}
+
 	.tile:active {
 		transform: scale(0.95);
 	}

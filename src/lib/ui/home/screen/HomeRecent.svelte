@@ -53,7 +53,7 @@
 		>
 			<Pin size={16} />
 		</a>
-		<button type="button" class="ui-btn ui-btn--accent item__play" disabled={home.busy} onclick={() => home.playRecent(row)}>
+		<button type="button" class="ui-btn ui-btn--accent item__play" disabled={home.busy} data-pad-play onclick={() => home.playRecent(row)}>
 			<Play size={15} /> {t('common.play')}
 		</button>
 	</li>

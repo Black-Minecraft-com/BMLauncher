@@ -127,7 +127,7 @@
 
 <div class="editor">
 	<header class="top">
-		<button type="button" class="ui-btn square" aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp('/workshop')}><ArrowLeft size={18} /></button>
+		<button type="button" class="ui-btn square" data-pad-back aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp('/workshop')}><ArrowLeft size={18} /></button>
 		<h1>{t('workshop.rounds.title')}</h1>
 		<span class="gap"></span>
 		<button type="button" class="ui-btn ui-btn--accent big" disabled={saving} onclick={() => void keep()}><ImageIcon size={17} />{t('rounds.save')}</button>

@@ -63,7 +63,8 @@
 
 {#snippet card(key: string, name: string, cape: Cape, wish: CapeWish, saved: SavedCape | null)}
 	{@const on = worn === pack(cape)}
-	<div class="cape" class:cape--on={on} role="group" aria-label={name} onpointerenter={() => (over = key)} onpointerleave={() => (over = null)}>
+	<div class="cape" class:cape--on={on} role="group" aria-label={name} onpointerenter={() => (over = key)} onpointerleave={() => (over = null)}
+		onfocusin={() => (over = key)} onfocusout={() => (over = null)}>
 		<button type="button" class="pick" aria-pressed={on} onclick={() => hang(pack(cape))}>
 			<CapeWave capes={[cape]} live={on || over === key} width={78} />
 			<span class="name">{name}</span>
@@ -120,7 +121,8 @@
 	<div class="capes">
 		{#each inGame as { id, name, url } (id)}
 			{@const on = worn === id}
-			<div class="cape" class:cape--on={on} role="group" aria-label={name} onpointerenter={() => (over = id)} onpointerleave={() => (over = null)}>
+			<div class="cape" class:cape--on={on} role="group" aria-label={name} onpointerenter={() => (over = id)} onpointerleave={() => (over = null)}
+				onfocusin={() => (over = id)} onfocusout={() => (over = null)}>
 				<button type="button" class="pick" aria-pressed={on} onclick={() => hang(id)}>
 					<OfficialWave {url} live={on || over === id} width={78} />
 					<span class="name">{name}</span>

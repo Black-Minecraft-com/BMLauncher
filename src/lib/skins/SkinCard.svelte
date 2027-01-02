@@ -100,6 +100,8 @@
 		onclick={onpick}
 		onpointerenter={enter}
 		onpointerleave={leave}
+		onfocus={() => { if (document.documentElement.dataset.pad) enter(); }}
+		onblur={leave}
 		onpointermove={(e) => lookAt(host, e)}
 	>
 		<div class="card__view" bind:this={host}>

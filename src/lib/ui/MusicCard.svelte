@@ -12,7 +12,7 @@
 	import Switch from './Switch.svelte';
 	import { tip } from './tooltip.ts';
 
-	let { anchor, onenter, onleave, onmine }: { anchor: HTMLElement; onenter: () => void; onleave: () => void; onmine: () => void } = $props();
+	let { anchor, onenter, onleave, onmine, onclose }: { anchor: HTMLElement; onenter: () => void; onleave: () => void; onmine: () => void; onclose: () => void } = $props();
 
 	const GAP = 10;
 	const NEAR = 4;
@@ -58,10 +58,15 @@
 	});
 </script>
 
-<svelte:window onresize={place} onpointerup={released} />
+<svelte:window onresize={place} onpointerup={released} onkeydown={e => {
+	if (e.key !== 'Escape' || e.defaultPrevented || !card.contains(document.activeElement)) return;
+	e.preventDefault();
+	onclose();
+}} />
 
 <div
 	class="card"
+	data-music-panel
 	role="group"
 	aria-label={t('settings.music.title')}
 	style:left="{left}px"

@@ -2,6 +2,7 @@
 	import { Plus, Play, X } from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
 	import { playHover } from '../../playHover.svelte.ts';
+	import { padMode } from '../../padMode.svelte.ts';
 	import type { HomeScreenState } from './homeScreen.svelte.ts';
 
 	let { home }: { home: HomeScreenState } = $props();
@@ -9,9 +10,10 @@
 	const ready = $derived(home.prefs.ready);
 	const busy = $derived(home.busy);
 	let over = $state(false);
+	let focused = $state(false);
 
 	$effect(() => {
-		playHover.on = over && ready && !busy;
+		playHover.on = (padMode.family ? focused : over) && ready && !busy;
 	});
 	onDestroy(() => (playHover.on = false));
 </script>
@@ -19,12 +21,15 @@
 <div class="hero__actions">
 	<button
 		type="button"
+		data-pad-primary={!busy && home.nick && (home.hero.row || home.firstGame) ? "" : undefined}
 		class="play ui-ears"
 		class:play--cancel={busy}
 		disabled={!ready || (!busy && !!home.launcher.updatePrompt)}
 		onclick={() => home.primaryAction()}
 		onpointerenter={() => (over = true)}
 		onpointerleave={() => (over = false)}
+		onfocus={() => (focused = true)}
+		onblur={() => (focused = false)}
 	>
 		<span class="ui-ears__skin" aria-hidden="true"></span>
 		{#if busy}

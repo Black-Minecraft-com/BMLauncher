@@ -166,7 +166,7 @@
 {#snippet monitorLead()}<Monitor size={15} />{/snippet}
 {#snippet serverLead()}<Server size={15} />{/snippet}
 
-<aside class="panel">
+<aside class="panel" data-pad-filters>
 	<div class="plain">
 		<Select value={sort} label={t('catalog.sort')} options={SORTS.map((s) => ({ value: s.id, label: t(s.label) }))} onchange={onsort} />
 	</div>

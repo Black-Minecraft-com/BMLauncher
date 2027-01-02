@@ -84,7 +84,7 @@
 		<Star size={16} fill={row.isFavorite ? 'currentColor' : 'none'} />
 	</button>
 	<LibraryRowMenu {row} {categories} {actions} {anchor} />
-	<button type="button" class="ui-btn ui-btn--accent row__play" disabled={busy} onclick={() => actions.play(row)}>
+	<button type="button" class="ui-btn ui-btn--accent row__play" disabled={busy} data-pad-play onclick={() => actions.play(row)}>
 		<Play size={15} /> {t('common.play')}
 	</button>
 </li>

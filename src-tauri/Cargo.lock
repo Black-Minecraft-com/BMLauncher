@@ -439,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "blau_launcher"
-version = "1.10.3"
+version = "1.10.4"
 dependencies = [
  "ammonia",
  "arboard",

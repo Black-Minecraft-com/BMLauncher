@@ -55,12 +55,15 @@
 	onMount(() => java.watch());
 
 	onMount(() => {
+		if (document.documentElement.dataset.pad) {
+			document.querySelector<HTMLElement>('[data-pad-settings-page] .tab--active')?.focus();
+		}
 		void settings.load().then(() => java.load());
 	});
 </script>
 
 <Modal title={t('nav.settings')} onclose={tryClose} huge bare>
-	<div class="page">
+	<div class="page" data-pad-settings-page>
 		<nav class="menu" aria-label={t('settings.sections')}>
 			{#if MAC}<div class="mac"><MacClose onclick={tryClose} /></div>{/if}
 			<div class="list">

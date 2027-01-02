@@ -12,6 +12,7 @@
 	import { APP_NAME } from './nav';
 	import { appIcon } from './appIcon.svelte.ts';
 	import { closeHover, watchMacClose } from './closeHover.svelte.ts';
+	import { padMode } from './padMode.svelte.ts';
 
 	import FriendsMenu from './worldcall/FriendsMenu.svelte';
 
@@ -27,10 +28,10 @@
 	}
 
 	onMount(() => {
-		if (MAC) return watchMacClose();
-		void appIcon.load();
+		const stopMac = MAC ? watchMacClose() : undefined;
+		if (!MAC) void appIcon.load();
 		native = isTauriAvailable();
-		if (!native) return;
+		if (!native) return stopMac;
 		let stop: (() => void) | undefined;
 		let cancelled = false;
 		void (async () => {
@@ -47,6 +48,7 @@
 			}
 		})();
 		return () => {
+			stopMac?.();
 			cancelled = true;
 			stop?.();
 		};
@@ -84,7 +86,7 @@
 	<span class="titlebar__name" data-tauri-drag-region>{APP_NAME}</span>
 	{#if friends}<FriendsMenu />{/if}
 	{#if subtitle}<span class="titlebar__sub" data-tauri-drag-region>{MAC ? '— ' : ''}{subtitle}</span>{/if}
-	{#if native}
+	{#if native && (!MAC || padMode.family)}
 		<div class="titlebar__controls">
 			<button type="button" class="titlebar__btn" aria-label={t('window.minimize')} onclick={minimize}>
 				<Minus size={15} />
@@ -112,6 +114,8 @@
 				class="titlebar__btn titlebar__btn--close"
 				aria-label={t('common.close')}
 				onclick={close}
+				onfocus={() => { if (padMode.family) closeHover.on = true; }}
+				onblur={() => (closeHover.on = false)}
 				onpointerenter={() => (closeHover.on = true)}
 				onpointerleave={() => (closeHover.on = false)}
 			>

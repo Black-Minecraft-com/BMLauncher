@@ -43,7 +43,7 @@
 
 <div class="page">
 	<header class="head">
-		<button type="button" class="ui-icon-btn" aria-label={t('browse.backTip')} use:tip={{ text: t('browse.backTip'), side: 'bottom' }} onclick={leave}>
+		<button type="button" class="ui-icon-btn" data-pad-back aria-label={t('browse.backTip')} use:tip={{ text: t('browse.backTip'), side: 'bottom' }} onclick={leave}>
 			<ArrowLeft size={17} />
 		</button>
 		{#if arrival?.icon}

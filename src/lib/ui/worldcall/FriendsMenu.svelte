@@ -57,7 +57,7 @@
 			{#if worldHosting.knocking || addressBook.pending || addressBook.offer}<i aria-label={t(addressBook.offer ? 'worldCall.join.title' : addressBook.pending ? 'friends.pending' : 'worldCall.knock.title')}></i>{/if}
 		</button>
 		{#if menu.shown}
-			<section class:expanded={addressBook.adding || ['instances','profile'].includes(menu.page)} aria-label={t('worldCall.friends')}>
+			<section data-pad-menu class:expanded={addressBook.adding || ['instances','profile'].includes(menu.page)} aria-label={t('worldCall.friends')}>
 				{#if addressBook.retired}
 					<p>{t('move.restart')}</p>
 				{:else if menu.page === 'profile'}

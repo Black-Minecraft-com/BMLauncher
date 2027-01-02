@@ -101,7 +101,7 @@
 	ondrop={drop}
 >
 	<header class="top">
-		<button type="button" class="ui-btn square" aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp('/workshop')}><ArrowLeft size={18} /></button>
+		<button type="button" class="ui-btn square" data-pad-back aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp('/workshop')}><ArrowLeft size={18} /></button>
 		<h1>{t('workshop.decor.title')}</h1>
 		{#if studio.kit}
 			<span class="gap"></span>

@@ -28,7 +28,7 @@
 	}
 </script>
 
-<div class="gate">
+<div class="gate" data-pad-gate>
 	{#if parentGate.loaded}
 		<form class="card ui-glass" onsubmit={check}>
 			<img class="pixel" src="/shortcut/pixel.png" alt="" width="96" height="96" />

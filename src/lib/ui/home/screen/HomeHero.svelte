@@ -8,7 +8,7 @@
 	import { iconFor, iconForVersion } from '../../library/spareIcon.svelte.ts';
 	import { tiltOf } from '../../tilt.ts';
 	import { tip } from '../../tooltip.ts';
-	import { describeVersion, displayName, formatLastPlayed, formatPlayTime } from '../describe.ts';
+	import { describeVersion, displayName, formatLastPlayed, formatPlayTime, splitVersionId } from '../describe.ts';
 	import TroubleMark from '../../trouble/TroubleMark.svelte';
 	import HeroActions from './HeroActions.svelte';
 	import HeroTools from './HeroTools.svelte';
@@ -18,6 +18,12 @@
 
 	const ready = $derived(home.prefs.ready);
 	const heroRow = $derived(home.hero.row);
+	const title = $derived.by(() => {
+		if (!heroRow) return '';
+		const name = displayName(heroRow);
+		const suffix = ` (${splitVersionId(heroRow.sourceVersionId).game})`;
+		return name.endsWith(suffix) ? name.slice(0, -suffix.length) || name : name;
+	});
 	const pendingVersion = $derived(home.hero.pendingVersion);
 	const look = $derived(heroRow ? null : downloads.lookOf(pendingVersion));
 	const icon = $derived(heroRow ? iconFor(heroRow) : (look?.icon ?? iconForVersion(pendingVersion)));
@@ -49,10 +55,10 @@
 				<a
 					class="hero__link"
 					href={appHref(`/instances/browse?row=${encodeURIComponent(heroRow.rowId)}&label=${encodeURIComponent(displayName(heroRow))}`)}
-					use:tip={{ text: t('home.openInstance'), side: 'top' }}
+					use:tip={{ text: `${t('home.openInstance')} · ${displayName(heroRow)}`, side: 'top' }}
 					ondblclick={(e) => e.stopPropagation()}
 				>
-					{displayName(heroRow)}
+					{title}
 				</a>
 			</div>
 			<div class="hero__meta">{describeVersion(heroRow.sourceVersionId)}</div>
@@ -134,6 +140,7 @@
 	}
 
 	.hero__info {
+		container-type: inline-size;
 		flex: 1;
 		min-width: 0;
 		-webkit-user-select: none;
@@ -150,6 +157,11 @@
 		white-space: nowrap;
 	}
 
+	.hero__title:has(.hero__link) {
+		overflow: visible;
+		margin-inline: -6px;
+	}
+
 	.hero__meta {
 		margin-top: 3px;
 		color: var(--ui-text-soft);
@@ -163,6 +175,17 @@
 	}
 
 	.hero__link {
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		white-space: normal;
+		font-size: clamp(17px, 7.5cqi, 24px);
+		line-height: 1.25;
+		border-radius: 8px;
+		padding: 4px 6px;
 		color: inherit;
 		text-decoration: none;
 		transition: color 0.15s ease;
@@ -170,6 +193,7 @@
 
 	.hero__link:hover {
 		color: var(--ui-accent);
+		background: var(--ui-accent-tint);
 	}
 
 	.hero__title--ghost,

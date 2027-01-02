@@ -1,140 +1,117 @@
 {
 	"ru": [
-		"Окно: Хочешь, чтобы лаунчер ждал тебя в трее? Включи автозапуск в настройках окна. Показывать ли статус в Discord до открытия окна, решаешь отдельно",
-		"Окно: Мешает персонаж слева? В разделе «Меню и главная» замени его маленькой кнопкой скина. Точки в настройках подскажут, где искать новое",
-		"Волосы: Переработали все 19 причёсок. Стоишь на месте — волосы не шевелятся. Побежал или повернул голову — пряди мягко качнутся и улягутся",
-		"Discord: Выбрал сборку? Друзья увидят её название, версию Minecraft и загрузчик вместо набора букв и цифр"
+		"Геймпады: Теперь запускать сборки можно прямо с дивана. Подключи геймпад Xbox, PlayStation или Nintendo Switch и нажми любую кнопку. Лаунчер подскажет управление, а Пиксель будет следить за твоим выбором",
+		"Геймпады: Левым стиком выбирай, правым листай. В каталоге можно переходить от мода к моду, а теги и кнопки открывать отдельно. Для поиска есть экранная клавиатура",
+		"Геймпады: С геймпада можно менять громкость, открывать настройки и заглядывать к друзьям. Двинь мышкой, чтобы вернуться к курсору"
 	],
 	"en": [
-		"Window: In Launcher window, you can start BM Launcher in the background when you sign in. You choose separately whether to show your Discord activity before opening the window",
-		"Window: Want more room on the left? Replace the character with a small skin button in Menu and Home. Dots in Settings point to new options",
-		"Hair: All 19 hairstyles got a makeover. Hair stays still when you do. Run or turn your head and the strands sway together, then settle",
-		"Discord: Discord now shows the instance name, Minecraft version and mod loader instead of a string of letters and numbers"
+		"Gamepads: Launch an instance from the couch. Connect an Xbox, PlayStation or Nintendo Switch controller and press any button. Button hints appear and Pixel follows your selection",
+		"Gamepads: Use the left stick to navigate and the right to scroll. Browse mods one by one, open tags and actions separately, or search with the on-screen keyboard",
+		"Gamepads: Adjust the volume, open Settings or check on friends. Move the mouse to switch back to the cursor"
 	],
 	"uk": [
-		"Вікно: У розділі «Вікно лаунчера» можна ввімкнути фоновий запуск під час входу в систему. Окремо обери, чи показувати статус у Discord до відкриття вікна",
-		"Вікно: Персонаж зліва заважає? У розділі «Меню та головна» заміни його маленькою кнопкою скіна. Крапки в налаштуваннях підкажуть, де шукати нове",
-		"Зачіски: Переробили всі 19 зачісок. Коли стоїш, волосся нерухоме. Побіжиш або повернеш голову — пасма м’яко гойднуться й уляжуться",
-		"Discord: У Discord замість набору літер і цифр тепер видно назву збірки, версію Minecraft і завантажувач"
+		"Геймпади: Запускай збірки просто з дивана. Під’єднай геймпад Xbox, PlayStation або Nintendo Switch і натисни будь-яку кнопку. Лаунчер покаже підказки, а Піксель стежитиме за твоїм вибором",
+		"Геймпади: Лівим стіком вибирай, правим гортай. Переходь від мода до мода, відкривай теги й дії окремо та шукай за допомогою екранної клавіатури",
+		"Геймпади: Змінюй гучність, відкривай налаштування й зазирай до друзів. Посунь мишку, щоб повернутися до курсора"
 	],
 	"be": [
-		"Акно: У раздзеле «Акно лаўнчара» можна ўключыць фонавы запуск пры ўваходзе ў сістэму. Асобна вырашы, ці паказваць статус у Discord да адкрыцця акна",
-		"Акно: Перашкаджае персанаж злева? Замяні яго маленькай кнопкай скіна ў наладах меню. Кропкі падкажуць, дзе шукаць новыя налады",
-		"Валасы: Перарабілі ўсе 19 прычосак. Калі стаіш, валасы нерухомыя. Пабяжыш ці павернеш галаву — пасмы мякка гайдануцца і ўлягуцца",
-		"Discord: У Discord замест набору літар і лічбаў цяпер відаць назву зборкі, версію Minecraft і загрузчык"
+		"Геймпады: Запускай зборкі проста з канапы. Падлучы геймпад Xbox, PlayStation ці Nintendo Switch і націсні любую кнопку. Лаўнчар пакажа падказкі, а Піксель будзе сачыць за тваім выбарам",
+		"Геймпады: Левым стыкам выбірай, правым гартай. Пераходзь ад мода да мода, адкрывай цэтлікі і дзеянні асобна ды шукай з экраннай клавіятурай",
+		"Геймпады: Мяняй гучнасць, адкрывай налады і зазірай да сяброў. Паварушы мышкай, каб вярнуцца да курсора"
 	],
 	"de": [
-		"Fenster: In den Fenstereinstellungen kannst du BM Launcher bei der Anmeldung im Hintergrund starten lassen. Ob Discord schon vor dem Öffnen des Fensters deinen Status zeigt, bestimmst du separat",
-		"Fenster: Stört dich die Figur links? Ersetze sie in den Menüeinstellungen durch eine kleine Skin-Schaltfläche. Punkte markieren neue Einstellungen",
-		"Frisuren: Alle 19 Frisuren wurden überarbeitet. Im Stand ruhen die Haare. Wenn du läufst oder den Kopf drehst, schwingen die Strähnen sanft mit und kommen wieder zur Ruhe",
-		"Discord: Discord zeigt jetzt den Namen der Instanz, die Minecraft-Version und den Modloader statt einer langen Zeichenfolge"
+		"Gamepads: Starte deine Instanz vom Sofa aus. Verbinde einen Controller für Xbox, PlayStation oder Nintendo Switch und drücke eine Taste. Der Launcher zeigt die Tastenbelegung und Pixel folgt deiner Auswahl",
+		"Gamepads: Links navigieren, rechts scrollen. Wechsle direkt von Mod zu Mod und öffne Tags und Aktionen bei Bedarf. Für die Suche gibt es eine Bildschirmtastatur",
+		"Gamepads: Ändere die Lautstärke, öffne die Einstellungen oder schau bei deinen Freunden vorbei. Bewege die Maus, um wieder den Mauszeiger zu nutzen"
 	],
 	"fr": [
-		"Fenêtre: Dans les réglages de la fenêtre, tu peux lancer BM Launcher en arrière-plan à l’ouverture de session. Tu choisis séparément si Discord affiche ton statut avant l’ouverture de la fenêtre",
-		"Fenêtre: Le personnage à gauche te gêne ? Remplace-le par un petit bouton de skin dans les réglages du menu. Des points indiquent les nouvelles options",
-		"Coiffures: Les 19 coiffures ont été retravaillées. À l’arrêt, les cheveux restent immobiles. Quand tu cours ou tournes la tête, les mèches se balancent doucement puis retombent",
-		"Discord: Discord affiche désormais le nom de l’instance, la version de Minecraft et le chargeur de mods à la place d’une suite de lettres et de chiffres"
+		"Manettes: Lance une instance depuis ton canapé. Branche une manette Xbox, PlayStation ou Nintendo Switch et appuie sur un bouton. Les commandes s’affichent et Pixel suit ta sélection",
+		"Manettes: Navigue avec le stick gauche et fais défiler avec le droit. Passe d’un mod à l’autre, ouvre les tags et les actions à part et utilise le clavier virtuel pour tes recherches",
+		"Manettes: Règle le volume, ouvre les paramètres ou retrouve tes amis. Bouge la souris pour reprendre la main"
 	],
 	"es": [
-		"Ventana: En los ajustes de la ventana puedes hacer que BM Launcher se inicie en segundo plano al iniciar sesión. Tú decides si Discord muestra tu estado antes de abrir la ventana",
-		"Ventana: ¿Te estorba el personaje de la izquierda? Cámbialo por un botón pequeño de skin en los ajustes del menú. Los puntos señalan las opciones nuevas",
-		"Peinados: Hemos retocado los 19 peinados. Si no te mueves, el pelo tampoco. Al correr o girar la cabeza, los mechones se balancean suavemente y vuelven a su sitio",
-		"Discord: Discord ahora muestra el nombre de la instancia, la versión de Minecraft y el cargador de mods en lugar de una serie de letras y números"
+		"Mandos: Inicia una instancia desde el sofá. Conecta un mando de Xbox, PlayStation o Nintendo Switch y pulsa cualquier botón. Verás los controles y Pixel seguirá tu selección",
+		"Mandos: Usa el stick izquierdo para elegir y el derecho para desplazarte. Pasa de un mod a otro, abre las etiquetas y acciones por separado y busca con el teclado en pantalla",
+		"Mandos: Ajusta el volumen, abre los ajustes o visita a tus amigos. Mueve el ratón para volver al cursor"
 	],
 	"it": [
-		"Finestra: Nelle impostazioni della finestra puoi avviare BM Launcher in background all’accesso. Scegli a parte se mostrare lo stato su Discord prima di aprire la finestra",
-		"Finestra: Il personaggio a sinistra ti dà fastidio? Nelle impostazioni del menu puoi sostituirlo con un piccolo pulsante per la skin. I puntini indicano le nuove opzioni",
-		"Acconciature: Abbiamo rivisto tutte e 19 le acconciature. Quando ti fermi, anche i capelli si fermano. Se corri o giri la testa, le ciocche oscillano dolcemente e tornano a posto",
-		"Discord: Discord ora mostra il nome dell’istanza, la versione di Minecraft e il mod loader al posto di una sequenza di lettere e numeri"
+		"Controller: Avvia un’istanza dal divano. Collega un controller Xbox, PlayStation o Nintendo Switch e premi un tasto. Vedrai i comandi e Pixel seguirà la tua selezione",
+		"Controller: Usa la levetta sinistra per scegliere e la destra per scorrere. Passa da una mod all’altra, apri tag e azioni separatamente e cerca con la tastiera su schermo",
+		"Controller: Regola il volume, apri le impostazioni o passa a trovare gli amici. Muovi il mouse per tornare al cursore"
 	],
 	"pt": [
-		"Janela: Nas configurações da janela, você pode iniciar o BM Launcher em segundo plano ao entrar no sistema. Você escolhe separadamente se quer mostrar o status no Discord antes de abrir a janela",
-		"Janela: O personagem à esquerda atrapalha? Troque por um pequeno botão de skin nas configurações do menu. Os pontos indicam as opções novas",
-		"Penteados: Refizemos os 19 penteados. Quando você para, o cabelo também para. Ao correr ou virar a cabeça, as mechas balançam de leve e voltam ao lugar",
-		"Discord: O Discord agora mostra o nome da instância, a versão do Minecraft e o carregador de mods em vez de uma sequência de letras e números"
+		"Controles: Inicie uma instância sem sair do sofá. Conecte um controle de Xbox, PlayStation ou Nintendo Switch e aperte qualquer botão. Os comandos aparecem e o Pixel acompanha sua seleção",
+		"Controles: Use o analógico esquerdo para navegar e o direito para rolar. Passe de um mod para outro, abra as tags e ações separadamente e pesquise com o teclado virtual",
+		"Controles: Ajuste o volume, abra as configurações ou veja seus amigos. Mova o mouse para voltar ao cursor"
 	],
 	"pl": [
-		"Okno: W ustawieniach okna możesz włączyć uruchamianie BM Launchera w tle po zalogowaniu. Osobno zdecydujesz, czy Discord ma pokazywać status przed otwarciem okna",
-		"Okno: Postać po lewej przeszkadza? W ustawieniach menu zastąp ją małym przyciskiem skórki. Kropki wskazują nowe opcje",
-		"Fryzury: Poprawiliśmy wszystkie 19 fryzur. Gdy stoisz, włosy się nie ruszają. Gdy biegniesz lub obracasz głowę, pasma lekko falują i wracają na miejsce",
-		"Discord: Discord pokazuje teraz nazwę instancji, wersję Minecrafta i program ładujący mody zamiast ciągu liter i cyfr"
+		"Kontrolery: Uruchom instancję prosto z kanapy. Podłącz pada Xbox, PlayStation lub Nintendo Switch i naciśnij dowolny przycisk. Pojawią się podpowiedzi, a Pixel będzie śledzić Twój wybór",
+		"Kontrolery: Lewym drążkiem wybierasz, prawym przewijasz. Przechodź od moda do moda, osobno otwieraj tagi i akcje, a do wyszukiwania używaj klawiatury ekranowej",
+		"Kontrolery: Zmień głośność, otwórz ustawienia lub zajrzyj do znajomych. Porusz myszą, by wrócić do kursora"
 	],
 	"sv": [
-		"Fönster: I fönsterinställningarna kan du låta BM Launcher starta i bakgrunden när du loggar in. Du väljer separat om Discord ska visa din status innan du öppnar fönstret",
-		"Fönster: Är figuren till vänster i vägen? Byt ut den mot en liten skinknapp i menyinställningarna. Prickar visar var det finns nya inställningar",
-		"Frisyrer: Alla 19 frisyrer har gjorts om. När du står still är håret stilla. När du springer eller vrider på huvudet svajar håret mjukt och lägger sig igen",
-		"Discord: Discord visar nu instansens namn, Minecraft-versionen och moddladdaren i stället för en rad bokstäver och siffror"
+		"Handkontroller: Starta en instans från soffan. Anslut en handkontroll för Xbox, PlayStation eller Nintendo Switch och tryck på valfri knapp. Knapptips visas och Pixel följer ditt val",
+		"Handkontroller: Navigera med vänster spak och rulla med höger. Hoppa från mod till mod, öppna taggar och åtgärder separat och sök med skärmtangentbordet",
+		"Handkontroller: Justera volymen, öppna inställningarna eller titta in hos dina vänner. Rör på musen för att återgå till muspekaren"
 	],
 	"lv": [
-		"Logs: Loga iestatījumos vari ieslēgt BM Launcher palaišanu fonā, piesakoties sistēmā. Atsevišķi izvēlies, vai Discord rādīs tavu statusu jau pirms loga atvēršanas",
-		"Logs: Traucē tēls kreisajā pusē? Izvēlnes iestatījumos aizstāj to ar mazu apvalka pogu. Punktiņi norāda uz jaunajiem iestatījumiem",
-		"Matu frizūras: Pārveidojām visas 19 frizūras. Kad stāvi, mati nekustas. Skrienot vai pagriežot galvu, šķipsnas viegli sašūpojas un atkal nostājas vietā",
-		"Discord: Discord tagad burtu un ciparu virknes vietā rāda komplekta nosaukumu, Minecraft versiju un modu ielādētāju"
+		"Spēļu pultis: Palaid spēli no dīvāna. Pievieno Xbox, PlayStation vai Nintendo Switch pulti un nospied jebkuru pogu. Parādīsies pogu norādes, un Pixel sekos tavai izvēlei",
+		"Spēļu pultis: Ar kreiso sviru izvēlies, ar labo ritini. Pārej no viena moda uz nākamo, atsevišķi atver birkas un darbības un meklē ar ekrāna tastatūru",
+		"Spēļu pultis: Maini skaļumu, atver iestatījumus vai apskati draugu sarakstu. Pakustini peli, lai atgrieztos pie kursora"
 	],
 	"vi": [
-		"Cửa sổ: Trong cài đặt cửa sổ, bạn có thể cho BM Launcher chạy nền khi đăng nhập. Bạn có thể chọn riêng việc hiển thị trạng thái Discord trước khi mở cửa sổ",
-		"Cửa sổ: Nhân vật bên trái chiếm chỗ? Hãy thay bằng nút trang phục nhỏ trong cài đặt menu. Các dấu chấm giúp bạn tìm tùy chọn mới",
-		"Kiểu tóc: Cả 19 kiểu tóc đều được làm lại. Khi bạn đứng yên, tóc cũng đứng yên. Khi bạn chạy hoặc quay đầu, các lọn tóc khẽ đung đưa rồi trở về vị trí cũ",
-		"Discord: Discord giờ hiển thị tên bản chơi, phiên bản Minecraft và trình tải mod thay cho chuỗi chữ và số"
+		"Tay cầm: Khởi chạy bản chơi ngay từ ghế sofa. Kết nối tay cầm Xbox, PlayStation hoặc Nintendo Switch rồi nhấn nút bất kỳ. Các nút điều khiển sẽ hiện ra và Pixel sẽ nhìn theo lựa chọn của bạn",
+		"Tay cầm: Dùng cần trái để chọn và cần phải để cuộn. Chuyển giữa các mod, mở riêng thẻ và thao tác hoặc tìm kiếm bằng bàn phím ảo",
+		"Tay cầm: Chỉnh âm lượng, mở cài đặt hoặc xem danh sách bạn bè. Di chuột để quay lại dùng con trỏ"
 	],
 	"ja": [
-		"ウィンドウ: ウィンドウ設定で、ログイン時に BM Launcher をバックグラウンドで起動できます。ウィンドウを開く前に Discord にステータスを表示するかどうかも個別に選べます",
-		"ウィンドウ: 左のキャラクターが邪魔なら、メニュー設定で小さなスキンボタンに切り替えられます。新しい設定は丸印が目印です",
-		"ヘアスタイル: 全19種類の髪型を作り直しました。立ち止まると髪も止まり、走ったり顔を向けたりすると髪がふわっと揺れて元に戻ります",
-		"Discord: Discord に英数字の羅列ではなく、インスタンス名、Minecraft のバージョン、Mod ローダーが表示されます"
+		"ゲームパッド: ソファに座ったままインスタンスを起動。Xbox、PlayStation、Nintendo Switch のコントローラーを接続してボタンを押すと、操作ガイドが表示され、ピクセルが選択した項目を目で追います",
+		"ゲームパッド: 左スティックで選択、右スティックでスクロール。MOD から MOD へ直接移動し、タグや操作は必要なときだけ開けます。検索には画面キーボードが使えます",
+		"ゲームパッド: 音量の調整や設定の変更、フレンドの確認もできます。マウスを動かすとカーソル操作に戻ります"
 	],
 	"zh": [
-		"窗口: 在窗口设置中可让 BM Launcher 在登录系统时于后台启动。还可以单独选择是否在打开窗口前就显示 Discord 状态",
-		"窗口: 左边的角色挡住了视线？在菜单设置中把它换成小皮肤按钮。跟着小圆点就能找到新增的设置",
-		"发型: 重新制作了全部 19 款发型。站着不动时头发也会静止，跑步或转头时发束会轻轻摆动，然后自然落下",
-		"Discord: Discord 现在会显示实例名称、Minecraft 版本和模组加载器，不再是一串字母和数字"
+		"游戏手柄: 坐在沙发上就能启动整合包。连接 Xbox、PlayStation 或 Nintendo Switch 手柄，按任意键即可显示操作提示，Pixel 的目光也会跟随你的选择",
+		"游戏手柄: 左摇杆选择，右摇杆滚动。浏览目录时可以直接在模组之间切换，按需打开标签和操作，还能用屏幕键盘搜索",
+		"游戏手柄: 用手柄调节音量、打开设置或查看好友。移动鼠标即可切回光标操作"
 	],
 	"zh-Hant": [
-		"視窗: 在視窗設定中可讓 BM Launcher 在登入系統時於背景啟動。還能單獨選擇是否在開啟視窗前就顯示 Discord 狀態",
-		"視窗: 左邊的角色擋住畫面了嗎？到選單設定把它換成小型外觀按鈕。跟著小圓點就能找到新增的設定",
-		"髮型: 重新製作了全部 19 款髮型。站著不動時頭髮也會靜止，跑步或轉頭時髮束會輕輕擺動，再自然落下",
-		"Discord: Discord 現在會顯示實例名稱、Minecraft 版本和模組載入器，不再是一串英文字母和數字"
+		"遊戲手把: 坐在沙發上就能啟動模組包。連接 Xbox、PlayStation 或 Nintendo Switch 手把，按任意鍵即可顯示操作提示，Pixel 的目光也會跟著你的選擇移動",
+		"遊戲手把: 左搖桿選擇，右搖桿捲動。瀏覽目錄時可直接在模組之間切換，按需開啟標籤和操作，也能用螢幕鍵盤搜尋",
+		"遊戲手把: 用手把調整音量、開啟設定或查看好友。移動滑鼠即可切回游標操作"
 	],
 	"kk": [
-		"Терезе: Терезе баптауларында жүйеге кіргенде BM Launcher қолданбасын фонда іске қосуды қосуға болады. Терезе ашылғанға дейін Discord-та күйіңді көрсетуді бөлек таңдайсың",
-		"Терезе: Сол жақтағы кейіпкер кедергі келтіре ме? Мәзір баптауларында оны шағын скин түймесімен ауыстыр. Нүктелер жаңа баптауларды көрсетеді",
-		"Шаш үлгілері: 19 шаш үлгісінің бәрін қайта жасадық. Орныңда тұрғанда шаш қозғалмайды. Жүгіргенде немесе басыңды бұрғанда шаш сәл тербеліп, орнына түседі",
-		"Discord: Discord енді әріптер мен сандар тізбегінің орнына жинақ атауын, Minecraft нұсқасын және мод жүктеушісін көрсетеді"
+		"Геймпадтар: Жинақты диванда отырып іске қос. Xbox, PlayStation немесе Nintendo Switch геймпадын қосып, кез келген түймені бас. Басқару нұсқаулары шығады, ал Пиксель таңдауыңа көз салып отырады",
+		"Геймпадтар: Сол жақ таяқшамен таңда, оң жақпен айналдыр. Бір модтан екіншісіне өтіп, тегтер мен әрекеттерді бөлек аш. Іздеу үшін экрандық пернетақтаны пайдалан",
+		"Геймпадтар: Дыбыс деңгейін өзгерт, баптауларды аш немесе достарыңды қара. Меңзерге оралу үшін тінтуірді қозға"
 	],
 	"tt": [
-		"Тәрәзә: Тәрәзә көйләүләрендә системага кергәндә BM Launcher программасын фонда эшләтеп җибәрүне кабыза аласың. Тәрәзәне ачканчы Discord статусын күрсәтергәме икәнен аерым сайла",
-		"Тәрәзә: Сул яктагы персонаж комачаулыймы? Меню көйләүләрендә аны кечкенә скин төймәсенә алыштыр. Нокталар яңа көйләүләрне табарга ярдәм итә",
-		"Чәч: 19 чәч рәвешенең барысын да яңадан эшләдек. Тыныч кына торганда чәч селкенми. Йөгергәндә яки башыңны борганда чәч бераз тирбәлә дә урынына ята",
-		"Discord: Discord хәзер хәрефләр һәм саннар тезмәсе урынына җыелма исемен, Minecraft версиясен һәм мод йөкләгечен күрсәтә"
+		"Геймпадлар: Җыелманы диваннан тормыйча эшләтеп җибәр. Xbox, PlayStation яки Nintendo Switch геймпадын тоташтыр да теләсә кайсы төймәгә бас. Идарә итү киңәшләре күренер, ә Пиксель синең сайлавыңны күзәтер",
+		"Геймпадлар: Сул таякчык белән сайла, уң таякчык белән битне әйләндер. Модтан модка күч, тегларны һәм гамәлләрне аерым ач. Эзләү өчен экран клавиатурасын куллан",
+		"Геймпадлар: Тавыш көчен үзгәрт, көйләүләрне ач яки дусларыңа күз сал. Курсорга кайту өчен тычканны хәрәкәтләндер"
 	],
 	"tr": [
-		"Pencere: Pencere ayarlarından oturum açtığında BM Launcher’ın arka planda başlamasını sağlayabilirsin. Pencereyi açmadan önce Discord durumunun gösterilip gösterilmeyeceğini ayrıca seçebilirsin",
-		"Pencere: Soldaki karakter yer mi kaplıyor? Menü ayarlarından onu küçük bir görünüm düğmesiyle değiştir. Noktalar yeni ayarları gösterir",
-		"Saçlar: 19 saç modelinin tamamını yeniledik. Durduğunda saçların da duruyor. Koştuğunda veya başını çevirdiğinde saç tutamları hafifçe sallanıp yerine oturuyor",
-		"Discord: Discord artık harf ve rakam dizisi yerine paket adını, Minecraft sürümünü ve mod yükleyicisini gösteriyor"
+		"Oyun kumandaları: Koltuktan kalkmadan oyunu başlat. Xbox, PlayStation veya Nintendo Switch kumandanı bağlayıp bir tuşa bas. Tuş ipuçları görünür ve Pixel seçimini gözleriyle takip eder",
+		"Oyun kumandaları: Sol çubukla seç, sağ çubukla kaydır. Modlar arasında doğrudan geçiş yap, etiketleri ve işlemleri ayrı aç. Aramak için ekran klavyesini kullan",
+		"Oyun kumandaları: Sesi ayarla, ayarları aç veya arkadaşlarına göz at. İmlece dönmek için fareyi hareket ettir"
 	],
 	"ko": [
-		"창: 창 설정에서 로그인할 때 BM Launcher를 백그라운드로 시작할 수 있어요. 창을 열기 전부터 Discord에 활동을 표시할지도 따로 선택할 수 있어요",
-		"창: 왼쪽 캐릭터가 거슬리나요? 메뉴 설정에서 작은 스킨 버튼으로 바꿔 보세요. 새 설정에는 점이 표시돼요",
-		"헤어스타일: 헤어스타일 19종을 모두 새로 다듬었어요. 가만히 서 있으면 머리카락도 멈추고 달리거나 고개를 돌리면 부드럽게 흔들리다 제자리로 돌아와요",
-		"Discord: Discord에 영문과 숫자가 뒤섞인 ID 대신 인스턴스 이름, Minecraft 버전, 모드 로더가 표시돼요"
+		"게임패드: 소파에서 바로 인스턴스를 실행하세요. Xbox, PlayStation 또는 Nintendo Switch 컨트롤러를 연결하고 아무 버튼이나 누르면 조작 안내가 나타나고 픽셀이 선택한 항목을 눈으로 따라가요",
+		"게임패드: 왼쪽 스틱으로 선택하고 오른쪽 스틱으로 스크롤하세요. 모드 사이를 바로 이동하고 태그와 작업은 따로 열 수 있어요. 검색할 때는 화면 키보드를 사용하세요",
+		"게임패드: 볼륨을 조절하거나 설정을 열고 친구 목록도 확인하세요. 마우스를 움직이면 커서로 돌아와요"
 	],
 	"cs": [
-		"Okno: V nastavení okna můžeš zapnout spouštění BM Launcheru na pozadí po přihlášení. Zvlášť si zvolíš, jestli má Discord ukazovat stav už před otevřením okna",
-		"Okno: Překáží ti postava vlevo? V nastavení nabídky ji nahraď malým tlačítkem skinu. Tečky tě navedou k novým volbám",
-		"Účesy: Přepracovali jsme všech 19 účesů. Když stojíš, vlasy se nehýbou. Při běhu nebo otočení hlavy se prameny lehce zhoupnou a zase se ustálí",
-		"Discord: Discord teď místo změti písmen a číslic ukazuje název instance, verzi Minecraftu a zavaděč modů"
+		"Gamepady: Spusť instanci přímo z pohovky. Připoj ovladač pro Xbox, PlayStation nebo Nintendo Switch a stiskni libovolné tlačítko. Zobrazí se nápověda k ovládání a Pixel bude sledovat tvůj výběr",
+		"Gamepady: Levou páčkou vybíráš, pravou posouváš stránku. Přecházej mezi mody, štítky a akce otevírej zvlášť a vyhledávej pomocí klávesnice na obrazovce",
+		"Gamepady: Uprav hlasitost, otevři nastavení nebo se podívej na přátele. Pohybem myši se vrátíš ke kurzoru"
 	],
 	"hu": [
-		"Ablak: Az ablak beállításainál bekapcsolhatod, hogy a BM Launcher bejelentkezéskor elinduljon a háttérben. Külön választhatsz, hogy a Discord már az ablak megnyitása előtt mutassa-e az állapotodat",
-		"Ablak: Útban van a bal oldali karakter? A menü beállításainál lecserélheted egy kis kinézetgombra. Pontok jelzik az új beállításokat",
-		"Frizurák: Mind a 19 frizurát átdolgoztuk. Ha egy helyben állsz, a hajad sem mozog. Futáskor vagy fejfordításkor a tincsek lágyan meglendülnek, majd visszasimulnak",
-		"Discord: A Discord most betűk és számok helyett a példány nevét, a Minecraft verzióját és a modbetöltőt mutatja"
+		"Kontrollerek: Indítsd el a játékot a kanapéról. Csatlakoztass egy Xbox, PlayStation vagy Nintendo Switch kontrollert, és nyomj meg egy gombot. Megjelennek a gombtippek, Pixel pedig a tekintetével követi a kijelölést",
+		"Kontrollerek: A bal karral választhatsz, a jobbal görgethetsz. Lépj közvetlenül a modok között, nyisd meg külön a címkéket és a műveleteket, és keress a képernyő-billentyűzettel",
+		"Kontrollerek: Állítsd a hangerőt, nyisd meg a beállításokat vagy nézd meg a barátaidat. Mozgasd meg az egeret a kurzorhoz való visszatéréshez"
 	],
 	"nl": [
-		"Venster: In de vensterinstellingen kun je BM Launcher bij het aanmelden op de achtergrond laten starten. Je kiest apart of Discord je status al laat zien voordat je het venster opent",
-		"Venster: Staat het personage links in de weg? Vervang het in de menu-instellingen door een kleine skinknop. Stipjes wijzen je de weg naar nieuwe opties",
-		"Kapsels: Alle 19 kapsels zijn vernieuwd. Als je stilstaat, blijft je haar ook stil. Als je rent of je hoofd draait, bewegen de lokken zachtjes mee en vallen ze weer op hun plek",
-		"Discord: Discord toont nu de naam van de instantie, de Minecraft-versie en de modloader in plaats van een reeks letters en cijfers"
+		"Controllers: Start een instantie vanaf de bank. Sluit een controller voor Xbox, PlayStation of Nintendo Switch aan en druk op een knop. Je ziet meteen de bediening en Pixel volgt je selectie",
+		"Controllers: Kies met de linkerstick en scrol met de rechterstick. Ga van mod naar mod, open tags en acties apart en zoek met het schermtoetsenbord",
+		"Controllers: Pas het volume aan, open de instellingen of kijk bij je vrienden. Beweeg de muis om de cursor weer te gebruiken"
 	]
 }

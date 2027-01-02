@@ -3,12 +3,17 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { music } from '#lib/music/music.svelte.ts';
 
-	let { row = false, narrow = false, onenter, onleave }: { row?: boolean; narrow?: boolean; onenter: (at: HTMLElement) => void; onleave: () => void } = $props();
+	let { row = false, narrow = false, onenter, onleave }: { row?: boolean; narrow?: boolean; onenter: (at: HTMLElement, immediate?: boolean) => void; onleave: () => void } = $props();
 
 	const label = $derived(t(music.on ? 'music.off' : 'music.on'));
 </script>
 
-<button type="button" class="note" class:note--row={row} class:note--narrow={narrow} class:note--off={!music.on} aria-label={label} aria-pressed={music.on} onpointerenter={(e) => onenter(e.currentTarget)} onpointerleave={onleave} onclick={() => music.set(!music.on)}>
+<button type="button" class="note" data-pad-music class:note--row={row} class:note--narrow={narrow} class:note--off={!music.on} aria-label={label} aria-pressed={music.on} onpointerenter={(e) => onenter(e.currentTarget)} onpointerleave={onleave} onclick={() => music.set(!music.on)}
+	onkeydown={e => {
+		if (e.key !== 'ContextMenu') return;
+		e.preventDefault();
+		onenter(e.currentTarget, true);
+	}}>
 	<span class="icon"><Music size={row ? 19 : 16} strokeWidth={1.8} /></span>
 	{#if row && !narrow}<span>{t('settings.music.title')}</span>{/if}
 </button>

@@ -167,7 +167,7 @@
 
 <div class="editor">
 	<header class="top">
-		<button type="button" class="ui-btn square" aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp('/workshop')}><ArrowLeft size={18} /></button>
+		<button type="button" class="ui-btn square" data-pad-back aria-label={t('banners.back')} use:tip={{ text: t('banners.back'), side: 'bottom' }} onclick={() => void navigateApp('/workshop')}><ArrowLeft size={18} /></button>
 		<h1>{t('workshop.songs.title')}</h1>
 		<input class="name" maxlength={LONGEST_NAME} placeholder={t('songs.name')} aria-label={t('songs.name')} bind:value={song.name} />
 		<span class="gap"></span>

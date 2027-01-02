@@ -73,7 +73,8 @@
 	});
 </script>
 
-<button type="button" class="card" class:card--selected={selected} class:card--plain={!item && !kit} style:--tint={tint} aria-pressed={selected} onclick={onpick} onpointerenter={enter} onpointerleave={leave}>
+<button type="button" class="card" class:card--selected={selected} class:card--plain={!item && !kit} style:--tint={tint} aria-pressed={selected} onclick={onpick} onpointerenter={enter} onpointerleave={leave}
+	onfocus={() => { if (document.documentElement.dataset.pad) enter(); }} onblur={leave}>
 	<div class="card__view" bind:this={host} use:watch>
 		{#if !still}<span class="card__ghost" aria-hidden="true"><Ghost size={34} strokeWidth={1.5} /></span>{/if}
 		{#if still}<img class="card__still" class:card__still--hidden={live} src={still} alt="" draggable="false" />{/if}

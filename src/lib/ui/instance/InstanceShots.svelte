@@ -107,7 +107,7 @@
 
 {#if open !== null && shots[open]}
 	{@const s = shots[open]}
-	<div class="viewer" transition:fade={{ duration: 120 }} role="presentation">
+	<div class="viewer" data-pad-menu transition:fade={{ duration: 120 }} role="presentation">
 		<div class="viewer__bar" role="presentation" onclick={(e) => e.stopPropagation()}>
 			{#if MAC}<MacClose onclick={() => (open = null)} />{/if}
 			<span class="viewer__name">{when(s.modified)}</span>

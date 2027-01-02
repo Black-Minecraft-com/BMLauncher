@@ -56,7 +56,9 @@
 		active = Math.max(0, options.findIndex((o) => o.value === value));
 		open = true;
 		await tick();
-		panel?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
+		const option = panel?.querySelector<HTMLElement>('[data-active="true"]');
+		option?.scrollIntoView({ block: 'nearest' });
+		if (document.documentElement.dataset.pad) option?.focus({ preventScroll: true });
 	}
 
 	function close() {
@@ -93,6 +95,7 @@
 			e.preventDefault();
 			e.stopPropagation();
 			close();
+			button?.focus();
 		} else if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			step(1);
@@ -169,6 +172,8 @@
 				data-active={i === active}
 				disabled={o.disabled}
 				onpointerenter={() => (active = i)}
+				onfocus={() => (active = i)}
+				onkeydown={(e) => { if (e.key === 'Escape') onKey(e); }}
 				onclick={() => choose(o)}
 			>
 				<span class="select__label">

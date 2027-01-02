@@ -172,7 +172,7 @@
 
 <div class="editor" class:editor--wide={drawing.wide}>
 	<header class="top">
-		<button type="button" class="ui-btn square" aria-label={t('draw.back')} use:tip={{ text: t('draw.back'), side: 'bottom' }} onclick={() => drawing.leave()}><ArrowLeft size={18} /></button>
+		<button type="button" class="ui-btn square" data-pad-back aria-label={t('draw.back')} use:tip={{ text: t('draw.back'), side: 'bottom' }} onclick={() => drawing.leave()}><ArrowLeft size={18} /></button>
 		<div class="title">
 			<input class="title__name" type="text" maxlength="32" spellcheck="false" aria-label={t('draw.name')} placeholder={t('draw.mine')} value={drawing.name} oninput={(e) => drawing.rename(e.currentTarget.value)} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 			<span class="title__state" class:title__state--bad={drawing.draft === 'failed'} aria-live="polite">{t(status)}</span>

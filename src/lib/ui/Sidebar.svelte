@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import { page } from '$app/state';
 	import { fly } from 'svelte/transition';
@@ -99,8 +99,16 @@
 	let musicTimer: ReturnType<typeof setTimeout> | undefined;
 	let myMusic = $state(false);
 
-	function musicEnter(at: HTMLElement) {
+	async function musicEnter(at: HTMLElement, immediate = false) {
 		clearTimeout(musicTimer);
+		if (immediate) {
+			musicAt = at;
+			await tick();
+			const panel = document.querySelector<HTMLElement>('[data-music-panel]');
+			const first = panel?.querySelector<HTMLElement>('[role="slider"]') ?? panel?.querySelector<HTMLElement>('[role="switch"]');
+			first?.focus({ preventScroll: true });
+			return;
+		}
 		musicTimer = setTimeout(() => (musicAt = at), 220);
 	}
 
@@ -340,6 +348,7 @@
 			type="button"
 			class="nav__item"
 			class:nav__item--active={settingsDialog.open}
+			data-pad-settings
 			class:has-news={settingsNews.any}
 			aria-label={t('nav.settings')}
 			use:tip={named(t('nav.settings'))}
@@ -366,6 +375,11 @@
 	{@const at = musicAt}
 	<MusicCard
 		anchor={at}
+		onclose={() => {
+			clearTimeout(musicTimer);
+			musicAt = null;
+			at.focus({ preventScroll: true });
+		}}
 		onenter={() => musicEnter(at)}
 		onleave={musicLeave}
 		onmine={() => {

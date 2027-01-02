@@ -225,7 +225,7 @@
 		<button type="button" class="ui-btn" onclick={exit}>{t('browse.toList')}</button>
 	{:else}
 		<header class="head">
-			<button type="button" class="ui-icon-btn" aria-label={t('browse.backTip')} use:tip={{ text: t('browse.backTip'), side: 'bottom' }} onclick={exit}>
+			<button type="button" class="ui-icon-btn" data-pad-back aria-label={t('browse.backTip')} use:tip={{ text: t('browse.backTip'), side: 'bottom' }} onclick={exit}>
 				<ArrowLeft size={17} />
 			</button>
 			<LockSticker locked={!!row?.locked} size={20}>
@@ -328,7 +328,7 @@
 				<button type="button" class="ui-btn" onclick={() => openInstanceSettings(row.rowId)}>
 					<SlidersHorizontal size={15} /> {t('instance.tab.settings')}
 				</button>
-				<button type="button" class="ui-btn ui-btn--accent ui-ears" disabled={busy} onclick={play}><span class="ui-ears__skin" aria-hidden="true"></span>
+				<button type="button" class="ui-btn ui-btn--accent ui-ears" data-pad-primary disabled={busy} onclick={play}><span class="ui-ears__skin" aria-hidden="true"></span>
 					<Play size={15} /> {t('common.play')}
 				</button>
 			{/if}

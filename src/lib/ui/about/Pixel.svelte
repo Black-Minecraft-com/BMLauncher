@@ -6,6 +6,7 @@
 	import { tilted } from '../tilt';
 	import { closeHover } from '../closeHover.svelte.ts';
 	import { playHover } from '../playHover.svelte.ts';
+	import { padMode } from '../padMode.svelte.ts';
 	import { untrack } from 'svelte';
 
 	let {
@@ -81,11 +82,42 @@
 	let ry = $state(0);
 
 	function onMove(e: PointerEvent) {
+		aim(e.clientX, e.clientY);
+	}
+
+	function aim(x: number, y: number) {
 		if (!follow || !el) return;
 		const r = el.getBoundingClientRect();
-		rx = Math.max(-1, Math.min(1, ((e.clientX - (r.left + r.width / 2)) / innerWidth) * 2));
-		ry = Math.max(-1, Math.min(1, ((e.clientY - (r.top + r.height / 2)) / innerHeight) * 2));
+		rx = Math.max(-1, Math.min(1, ((x - (r.left + r.width / 2)) / innerWidth) * 2));
+		ry = Math.max(-1, Math.min(1, ((y - (r.top + r.height / 2)) / innerHeight) * 2));
 	}
+
+	$effect(() => {
+		if (!follow || !padMode.family || !el) return;
+		const model = cat;
+		let frame = 0;
+		function update() {
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				const target = document.activeElement;
+				if (!padMode.family || !target || target === document.body) return;
+				const box = target.getBoundingClientRect();
+				aim(box.left + box.width / 2, box.top + box.height / 2);
+				model?.look(rx, ry);
+			});
+		}
+		update();
+		document.addEventListener('focusin', update);
+		document.addEventListener('scroll', update, true);
+		window.addEventListener('resize', update);
+		return () => {
+			cancelAnimationFrame(frame);
+			document.removeEventListener('focusin', update);
+			document.removeEventListener('scroll', update, true);
+			window.removeEventListener('resize', update);
+		};
+	});
 
 	const LINES = 8;
 

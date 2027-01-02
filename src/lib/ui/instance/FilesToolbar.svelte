@@ -19,6 +19,7 @@
 	<button
 		type="button"
 		class="ui-icon-btn"
+		data-pad-up
 		aria-label={t('browse.back')}
 		use:tip={{ text: browser.path.length ? t('browse.upTip') : t('browse.backTip'), side: 'bottom' }}
 		onclick={() => browser.back()}

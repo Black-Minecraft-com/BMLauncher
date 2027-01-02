@@ -41,7 +41,10 @@
 	import { APP_NAME } from '#lib/ui/nav.ts';
 	import { applyFur, applyPalette, applyStraight, applyTheme, readFur, readPalette, readStraight, readTheme, watchSystemTheme } from '#lib/ui/theme.ts';
 	import { tellLauncherLang } from '#lib/ui/settings/newLook.svelte.ts';
-	import { intlTag } from '#lib/i18n/index.svelte.ts';
+	import { watchPads } from '#lib/ui/gamepadNav.ts';
+	import { padMode } from '#lib/ui/padMode.svelte.ts';
+	import PadKeyboard from '#lib/ui/PadKeyboard.svelte';
+	import { t, intlTag } from '#lib/i18n/index.svelte.ts';
 	import { trayBridge } from '#lib/ui/tray.svelte.ts';
 	import { macMenu } from '#lib/ui/macMenu.svelte.ts';
 	import { discordPresenceTexts } from '#lib/ui/discordPresence.svelte.ts';
@@ -86,6 +89,9 @@
 		if (!bare) tellLauncherLang();
 	});
 
+	const gamepad = $derived(padMode.family);
+	let padInput = $state<HTMLInputElement>();
+
 	onMount(() => {
 		applyTheme(readTheme(), false);
 		applyFur(readFur(), false);
@@ -111,6 +117,7 @@
 		const stopClicks = logUiClicks(() => readable(page.url));
 		parentGate.start();
 		const stopAway = windowAway.start();
+		const stopPads = watchPads(kind => padMode.family = kind, input => padInput = input);
 		const stopMusic = music.start();
 		if (page.url.pathname === '/' && !page.url.search) {
 			const target = startRedirectTarget();
@@ -125,6 +132,7 @@
 		return () => {
 			stopSplash();
 			stopAway();
+			stopPads?.();
 			stopMusic();
 			stopTheme();
 			stopErrorLog();
@@ -178,10 +186,95 @@
 	<DeepLinkHost />
 	<WorldCallHost />
 	<CreateInstanceHost />
+	{#if padInput}
+		<PadKeyboard input={padInput} onclose={() => padInput = undefined} />
+	{:else if gamepad}
+		<div class="pad-help" aria-hidden="true">
+			<span class="pad-stick"><kbd>LS ↕↔</kbd><kbd>RS ↕</kbd>{t('pad.scroll')}</span>
+			<kbd>{gamepad === 'ps' ? '✕' : gamepad === 'switch' ? 'B' : 'A'}</kbd>{t('common.select')}
+			<kbd>{gamepad === 'ps' ? '○' : gamepad === 'switch' ? 'A' : 'B'}</kbd>{t('browse.back')}
+			<span class="pad-nav"><kbd>{gamepad === 'ps' ? 'L1 / R1' : gamepad === 'switch' ? 'L / R' : 'LB / RB'}</kbd>{t('nav.sections')}</span>
+			<span class="pad-music"><kbd>{gamepad === 'ps' ? '□' : gamepad === 'switch' ? 'Y' : 'X'}</kbd>{t('settings.music.title')}</span>
+			<span class="pad-play"><kbd>{gamepad === 'ps' ? '□' : gamepad === 'switch' ? 'Y' : 'X'}</kbd>{t('common.play')}</span>
+			<span class="pad-actions"><kbd>{gamepad === 'ps' ? '□' : gamepad === 'switch' ? 'Y' : 'X'}</kbd>{t('content.col.actions')}</span>
+			<span class="pad-slider"><kbd>← →</kbd></span>
+			<span class="pad-settings"><kbd>{gamepad === 'ps' ? 'Options' : gamepad === 'switch' ? '+' : '☰'}</kbd>{t('nav.settings')}</span>
+		</div>
+	{/if}
 </div>
 {/if}
 
 <style>
+	:global(html[data-pad] :focus:not([role="dialog"], body, html)),
+	:global(html[data-pad] .switch:focus-within) {
+		outline: 2px solid var(--ui-accent) !important;
+		outline-offset: -2px !important;
+		scroll-margin: 8px 8px 54px;
+	}
+
+	:global(html[data-pad] :is(.ui-btn--accent, .ui-ears, .tab--active, .titlebar__btn--close, .keys button):focus) {
+		outline-color: currentColor !important;
+	}
+
+	:global(html[data-pad] .frame .ui-ears:focus .ui-ears__skin::before) {
+		animation: none !important;
+	}
+
+	.pad-help {
+		position: fixed;
+		bottom: 10px;
+		right: 14px;
+		z-index: 10000;
+		display: flex;
+		flex-wrap: wrap;
+		max-width: calc(100vw - 28px);
+		align-items: center;
+		gap: 6px;
+		padding: 7px 13px;
+		border-radius: 14px;
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		box-shadow: 0 3px 18px #0004;
+		font-size: 12px;
+		font-weight: 600;
+		pointer-events: none;
+	}
+
+	.pad-help span {
+		display: none;
+		align-items: center;
+		gap: 6px;
+		margin-left: 8px;
+	}
+
+	.pad-help .pad-stick,
+	.pad-help .pad-nav,
+	.pad-help .pad-settings,
+	.frame:has(:global([data-pad-music]:focus)) .pad-music,
+	.frame:has(:global([data-pad-project]:focus button:enabled)) .pad-actions,
+	.frame:has(:global(li:focus-within [data-pad-play]), :global(.hero:focus-within [data-pad-primary])) .pad-play,
+	.frame:has(:global([role="slider"]:focus)) .pad-slider {
+		display: inline-flex;
+	}
+
+	.frame:has(:global([data-pad-music]:focus), :global([role="slider"]:focus), :global([data-music-panel]:focus-within)) .pad-nav,
+	.frame:has(:global([aria-modal="true"]), :global([data-pad-menu]), :global([data-music-panel]:focus-within)) .pad-settings {
+		display: none;
+	}
+
+	.pad-help kbd {
+		padding: 2px 6px;
+		border-radius: 8px;
+		color: var(--ui-on-accent);
+		background: var(--ui-accent);
+		font: inherit;
+		font-weight: 800;
+	}
+
+	.pad-help kbd:not(:first-child) {
+		margin-left: 8px;
+	}
+
 	.frame {
 		position: relative;
 		isolation: isolate;

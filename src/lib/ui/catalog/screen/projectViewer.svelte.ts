@@ -45,11 +45,19 @@ export class ProjectViewer {
 		if (this.#options.pinned && !isPack) void this.#versions.of(hit.projectId).catch(() => undefined);
 		await tick();
 		this.#search.scroller?.scrollTo({ top: 0 });
+		if (document.documentElement.dataset.pad && this.hit?.projectId === hit.projectId) {
+			this.#search.scroller?.querySelector<HTMLElement>('button.back')?.focus({ preventScroll: true });
+		}
 	}
 
 	async close() {
+		const id = this.hit?.projectId;
 		this.hit = null;
 		await restoreScroll(this.#search.scroller, this.listScroll);
+		await tick();
+		if (id && !this.hit && document.documentElement.dataset.pad) {
+			this.#search.scroller?.querySelector<HTMLElement>(`[data-pad-project="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+		}
 	}
 
 	async pickRow(hit: Hit) {

@@ -51,7 +51,7 @@
 		<PixelSays>{t('catalog.pixel.layout', { typed: search.guess.typed.trim(), meant: search.guess.meant })}</PixelSays>
 	{/if}
 	{#key `${type}-${result.page}-${result.total}`}
-		<div class:grid={tiles} class:list={!tiles} class:list--dim={loading}>
+		<div data-pad-results class:grid={tiles} class:list={!tiles} class:list--dim={loading}>
 			{#each result.hits as hit, i (`${hit.projectId}:${i}`)}
 				<ProjectCard
 					{hit}
